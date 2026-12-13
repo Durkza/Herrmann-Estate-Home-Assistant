@@ -5,7 +5,7 @@
 #   alert     (red):   CO or a water leak
 #   attention (amber): man door unlocked at night or while away,
 #                      a prize waiting to be handed out,
-#                      laundry finished
+#                      laundry finished, rent not in after the 5th
 #   ok        (green): "All good"
 # Missing devices are ignored, so this works before everything is connected.
 # =============================================================================
@@ -26,7 +26,8 @@ template:
           {% set prizes = (states('counter.parker_prizes_waiting') | int(0)) + (states('counter.preston_prizes_waiting') | int(0)) %}
           {% set laundry = states('sensor.washer_status') | lower in ['end', 'finished', 'complete', 'done']
                            or states('sensor.dryer_status') | lower in ['end', 'finished', 'complete', 'done'] %}
-          {% if alerts %}alert{% elif door or prizes > 0 or laundry %}attention{% else %}ok{% endif %}
+          {% set rent_late = states('sensor.rent_status') is search('not in yet') %}
+          {% if alerts %}alert{% elif door or prizes > 0 or laundry or rent_late %}attention{% else %}ok{% endif %}
         attributes:
           message: >-
             {% set names = {'binary_sensor.entryway_co_detector': 'CO detected!',
@@ -47,5 +48,8 @@ template:
             {% endif %}
             {% if states('sensor.dryer_status') | lower in ['end', 'finished', 'complete', 'done'] %}
               {% set ns.m = ns.m + ['Dryer is done'] %}
+            {% endif %}
+            {% if states('sensor.rent_status') is search('not in yet') %}
+              {% set ns.m = ns.m + ['Rent: ' ~ states('sensor.rent_status')] %}
             {% endif %}
             {{ ns.m | join(' · ') if ns.m else 'All good' }}

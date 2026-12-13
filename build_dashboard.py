@@ -211,13 +211,78 @@ today = {"type": "grid", "cards": [
     }),
 ]}
 
-car_money = {"type": "grid", "cards": [
-    heading("Car & money", "mdi:car-electric"),
-    half(state("sensor.tesla_battery", "Tesla", "mdi:car-electric", C["ev"],
-               tap={"action": "more-info"})),
-    half(state("sensor.monarch_net_worth", "Net worth", "mdi:cash", C["money"],
+def bar(color, expr):
+    """Bubble style: fill the tile like a progress bar. `expr` is JS returning 0-100."""
+    return (
+        ".bubble-button-card-container { background: linear-gradient(90deg, "
+        f"color-mix(in srgb, {color} 32%, var(--bubble-main-background-color)) ${{Math.min(Math.max({expr}, 0), 100)}}%, "
+        f"var(--bubble-main-background-color) ${{Math.min(Math.max({expr}, 0), 100)}}%) !important; }}\n"
+        f".bubble-icon {{ color: {color} !important; }}"
+    )
+
+
+def money_tile(entity, name, icon, color, **kw):
+    return bubble("button", button_type="state", entity=entity, name=name, icon=icon,
+                  show_state=True, tap_action={"action": "navigate", "navigation_path": "#money"},
+                  styles=kw.pop("styles", tint(color)), **kw)
+
+
+SPEND_PCT = "parseFloat(hass.states['sensor.everyday_spending']?.attributes?.percent) || 0"
+SPEND_COLOR = (
+    "${(parseFloat(hass.states['sensor.everyday_spending']?.attributes?.percent) || 0) > "
+    "(parseFloat(hass.states['sensor.everyday_spending']?.attributes?.month_percent) || 0) + 10 ? "
+    f"'{C['attention']}' : '{C['ok']}'}}"
+)
+
+money = {"type": "grid", "cards": [
+    heading("Money", "mdi:cash"),
+    half(money_tile("sensor.net_worth", "Net worth", "mdi:chart-line", C["money"])),
+    half(money_tile("sensor.fire_progress", "FIRE", "mdi:flag-checkered", C["accent"],
+                    styles=bar(C["accent"], "parseFloat(state) || 0"))),
+    half(money_tile("sensor.cash_on_hand", "Cash", "mdi:cash-multiple", C["money"])),
+    half(money_tile("sensor.everyday_spending", "Spending", "mdi:cart-outline", C["ok"],
+                    styles=bar(C["ok"], SPEND_PCT).replace(f".bubble-icon {{ color: {C['ok']} !important; }}",
+                                                         f".bubble-icon {{ color: {SPEND_COLOR} !important; }}"))),
+    half(money_tile("sensor.rent_status", "Rentals", "mdi:home-city-outline", C["family"],
+                    styles=".bubble-icon { color: ${state.includes('not in') ? '" + C["attention"] + "' : '" + C["ok"] + "'} !important; }")),
+    half(money_tile("sensor.over_budget", "Over budget", "mdi:alert-circle-outline", C["ok"],
+                    styles=".bubble-icon { color: ${parseInt(state) > 0 ? '" + C["attention"] + "' : '" + C["ok"] + "'} !important; }")),
+]}
+
+car = {"type": "grid", "cards": [
+    heading("Car", "mdi:car-electric"),
+    full(state("sensor.tesla_battery", "Model Y", "mdi:car-electric", C["ev"],
                tap={"action": "more-info"})),
 ]}
+
+MONEY_POPUP_MD = (
+    "{% set nw = state_attr('sensor.net_worth', 'assets') | float(0) %}"
+    "| | |\n|---|---:|\n"
+    "| Assets | ${{ '{:,.0f}'.format(state_attr('sensor.net_worth', 'assets') | float(0)) }} |\n"
+    "| Debts | ${{ '{:,.0f}'.format(state_attr('sensor.net_worth', 'liabilities') | float(0) | abs) }} |\n"
+    "| Invested | ${{ '{:,.0f}'.format(states('sensor.invested') | float(0)) }} |\n"
+    "| Cash | ${{ '{:,.0f}'.format(states('sensor.cash_on_hand') | float(0)) }} |\n"
+    "| Cards owed | ${{ '{:,.0f}'.format(states('sensor.credit_cards_owed') | float(0)) }} |\n"
+    "| FIRE | {{ states('sensor.fire_progress') }}% of ${{ '{:,.0f}'.format(states('input_number.fire_target') | float(0)) }}"
+    " · ${{ '{:,.0f}'.format(state_attr('sensor.fire_progress', 'to_go') | float(0)) }} to go |\n\n"
+    "**Everyday spending** ${{ '{:,.0f}'.format(states('sensor.everyday_spending') | float(0)) }} of "
+    "${{ '{:,.0f}'.format(state_attr('sensor.everyday_spending', 'planned') | float(0)) }}"
+    " ({{ state_attr('sensor.everyday_spending', 'percent') }}% spent, {{ state_attr('sensor.everyday_spending', 'month_percent') }}% of the month gone)\n\n"
+    "{% set o = state_attr('sensor.over_budget', 'categories') or [] %}"
+    "{% if o %}**Over budget:** {{ o | join(', ') }}{% else %}No categories over budget ✓{% endif %}\n\n"
+    "**Rentals:** {{ states('sensor.rent_status') }} · **Net worth this week:** "
+    "{{ '{:+,.0f}'.format(states('sensor.net_worth_this_week') | float(0)) }}\n\n"
+    "<small>Monarch updated {{ relative_time(states('sensor.monarch_last_update') | as_datetime) if states('sensor.monarch_last_update') not in ['unknown','unavailable'] else 'not yet' }} ago</small>"
+)
+
+money_popup = popup("#money", "Money", "mdi:cash", [
+    {"type": "markdown", "content": MONEY_POPUP_MD},
+    state("sensor.groceries_budget_remaining", "Groceries left", "mdi:cart", C["meals"]),
+    state("sensor.restaurants_budget_remaining", "Restaurants left", "mdi:silverware-fork-knife", C["meals"]),
+    state("sensor.amazon_budget_remaining", "Amazon left", "mdi:package-variant", "#FF8C1A"),
+    state("sensor.shopping_budget_remaining", "Shopping left", "mdi:shopping", "#FF8C1A"),
+    {"type": "entities", "entities": ["input_number.fire_target"]},
+])
 
 rooms = {"type": "grid", "cards": [
     heading("First floor", "mdi:home-floor-1"),
@@ -324,8 +389,8 @@ popups = [
     ]),
 ]
 
-home_sections = [header, household, quick, climate, today, car_money, rooms,
-                 {"type": "grid", "cards": [full(p) for p in popups]}]
+home_sections = [header, household, quick, climate, today, money, car, rooms,
+                 {"type": "grid", "cards": [full(p) for p in popups + [money_popup]]}]
 
 # ---------------------------------------------------------------- calendar view
 CAL_ENTITIES = [

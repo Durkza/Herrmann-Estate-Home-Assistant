@@ -12,13 +12,14 @@ Star Jar card) before handoff.
 | Area | What you get | File |
 | --- | --- | --- |
 | Look and feel | visionOS / Liquid Glass theme, automatic light/dark, Bubble Card throughout, one color per kind of thing, things glow only while on | `packages/theme.yaml`, `build_dashboard.py` |
-| Home screen | Greeting, calm status pill (green / amber / red), who's home, weather, household (house mode, SNOO, white noise, dinner, to-do), quick actions, climate, today's calendar, Tesla and money, rooms by floor with pop-ups | `dashboards/family.yaml` |
+| Home screen | Greeting, calm status pill (green / amber / red), who's home, weather, household (house mode, SNOO, white noise, dinner, to-do), quick actions, climate, today's calendar, money, car, rooms by floor with pop-ups | `dashboards/family.yaml` |
 | Calendar | Skylight-style week across the full iPad width, color per person, add events from the tablet, Family To-Do and Groceries lists, tonight's dinner, link to Herrmann Kitchen | `dashboards/family.yaml`, `packages/family_calendar.yaml` |
 | Star Jar | Kid sticker chart: 10 spots per boy, every star stamps a spot with a full-screen celebration (confetti, big star, "Great job, Parker!", chime) on every screen. 10 stars fills the jar, then it empties into a prize with a bigger party. Tap the gift when the prize is handed over | `www/star-jar-card.js`, `packages/star_jar.yaml` |
 | House mode | Home / Away / Night; Away when both phones leave, Home when someone returns; Goodnight and Good morning one-tap scenes | `packages/house_mode.yaml` |
 | Status pill | Red for CO or leaks, amber for an unlocked door at night/away, a prize waiting, or laundry done, otherwise "All good" | `packages/house_status.yaml` |
 | Lights | Outside lights sunset → midnight; Kitchen, Main Floor, Upstairs, All Inside, Holiday groups | `packages/outside_lights.yaml`, `packages/light_groups.yaml` |
 | Alerts | Both phones + both iPads; CO and leaks break through silent mode | `packages/notifications.yaml` |
+| Money | Net worth, FIRE progress bar, cash, everyday spending vs plan (bar turns amber when ahead of the month), rentals paid, categories over budget; tap for a full breakdown. Late rent shows on the status pill | `packages/money.yaml` |
 | Irrigation | The two B-hyve sides never water at the same time | `packages/irrigation.yaml` |
 
 | Star Jar | Celebration | Calendar |

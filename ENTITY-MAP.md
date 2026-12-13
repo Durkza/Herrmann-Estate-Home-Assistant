@@ -100,12 +100,22 @@ keep its entity type and update the three dashboard lines that reference it.
 | Meals | `calendar.meals` | Remote Calendar (Herrmann Kitchen feed) or Local Calendar "Meals" |
 | Family to-do, Groceries | `todo.family_to_do`, `todo.groceries` | Local To-do integration (two lists) |
 | Tesla battery | `sensor.tesla_battery` | Teslemetry or Tesla Fleet |
-| Net worth | `sensor.monarch_net_worth` | Monarch Money (pick the account/net-worth sensor and rename it) |
 | Drip zones | `switch.left_drip_zone`, `switch.right_drip_zone` | Orbit B-hyve (HACS) |
 | Pet feeder | `sensor.pet_feeder_status` | Tuya, if the PETZERO feeder pairs to Smart Life |
 | Paul's office display | `media_player.pauls_office_display` | Google Cast |
 | Weather | `weather.forecast_home` | Created automatically at onboarding |
 | People | `person.paul`, `person.lyss`, `person.parker`, `person.preston` | Settings > People (add UniFi + phone trackers to Paul and Lyss; Parker and Preston need no login, just a photo) |
+
+## Monarch Money (nothing to rename)
+
+The Monarch Money integration creates one `..._balance` sensor per account and
+`..._budget_actual / _planned / _remaining` sensors per budget category. `packages/money.yaml`
+finds them automatically and builds: `sensor.net_worth` (with assets and liabilities),
+`sensor.cash_on_hand`, `sensor.invested`, `sensor.credit_cards_owed`, `sensor.fire_progress`
+(against `input_number.fire_target`, default $3.75M), `sensor.everyday_spending` (Groceries,
+Restaurants, Amazon, Shopping vs plan), `sensor.over_budget`, `sensor.rent_status` (234 and 236
+Maple Ridge income, checked after the 5th) and `sensor.net_worth_this_week`.
+If a Monarch account or category is renamed, update the keyword lists in `money.yaml`.
 
 ## Created by these config files (nothing to rename)
 

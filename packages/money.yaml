@@ -1,0 +1,211 @@
+# =============================================================================
+# Money at a glance, from the Monarch Money integration
+# -----------------------------------------------------------------------------
+# What the integration gives HA (cloud, refreshed every 4 hours):
+#   - one Balance sensor per account          -> sensor.<account>_balance
+#   - per budget category, this month only    -> sensor.<category>_budget_actual
+#                                                 sensor.<category>_budget_planned
+#                                                 sensor.<category>_budget_remaining
+# Everything below is built from those, so it keeps working as accounts and
+# categories change. Matching is by name (see the keyword lists), so a renamed
+# account in Monarch may need its keyword added here.
+# =============================================================================
+
+input_number:
+  fire_target:
+    name: FIRE target (invested)
+    icon: mdi:flag-checkered
+    min: 500000
+    max: 10000000
+    step: 50000
+    mode: box
+    unit_of_measurement: "$"
+
+automation:
+  # One-time default: $150k/yr spend x 25 = $3.75M. Edit the helper anytime.
+  - id: money_fire_target_default
+    alias: Money - default FIRE target
+    mode: single
+    triggers:
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: template
+        value_template: "{{ states('input_number.fire_target') | float(0) <= 500000 }}"
+    actions:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.fire_target
+        data:
+          value: 3750000
+
+template:
+  # Recalculated every 5 minutes (Monarch itself refreshes every 4 hours).
+  # A timed trigger is used because Monarch's sensors can load after these.
+  - triggers:
+      - trigger: time_pattern
+        minutes: /5
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+      - trigger: state
+        entity_id: input_number.fire_target
+    sensor:
+      # ---------------------------------------------------------------- balances
+      - name: Net worth
+        unique_id: money_net_worth
+        default_entity_id: sensor.net_worth
+        icon: mdi:chart-line
+        unit_of_measurement: "$"
+        state_class: measurement
+        state: >-
+          {% set ids = integration_entities('monarch_money') | select('search', '_balance$') | list %}
+          {{ ids | map('states') | map('float', 0) | sum | round(0) }}
+        availability: >-
+          {{ integration_entities('monarch_money') | select('search', '_balance$') | list | count > 0 }}
+        attributes:
+          assets: >-
+            {% set ids = integration_entities('monarch_money') | select('search', '_balance$') | list %}
+            {{ ids | map('states') | map('float', 0) | select('gt', 0) | sum | round(0) }}
+          liabilities: >-
+            {% set ids = integration_entities('monarch_money') | select('search', '_balance$') | list %}
+            {{ ids | map('states') | map('float', 0) | select('lt', 0) | sum | round(0) }}
+
+      - name: Cash on hand
+        unique_id: money_cash_on_hand
+        default_entity_id: sensor.cash_on_hand
+        icon: mdi:cash-multiple
+        unit_of_measurement: "$"
+        state_class: measurement
+        # checking, savings and the Vanguard cash account
+        state: >-
+          {% set ids = integration_entities('monarch_money') | select('search', '_balance$')
+             | select('search', 'checking|savings|cash_plus|cash_management') | reject('search', 'hsa') | list %}
+          {{ ids | map('states') | map('float', 0) | sum | round(0) }}
+
+      - name: Invested
+        unique_id: money_invested
+        default_entity_id: sensor.invested
+        icon: mdi:finance
+        unit_of_measurement: "$"
+        state_class: measurement
+        # brokerage, IRAs, 401ks, HSA investments, treasuries
+        state: >-
+          {% set ids = integration_entities('monarch_money') | select('search', '_balance$')
+             | select('search', 'ira|brokerage|401|403|hsa_mutual|webull|treasury|fidelity|principal') | list %}
+          {{ ids | map('states') | map('float', 0) | sum | round(0) }}
+
+      - name: Credit cards owed
+        unique_id: money_cards_owed
+        default_entity_id: sensor.credit_cards_owed
+        icon: mdi:credit-card-outline
+        unit_of_measurement: "$"
+        # negative balances that aren't mortgages, HELOCs, loans or equity splits
+        state: >-
+          {% set ids = integration_entities('monarch_money') | select('search', '_balance$')
+             | reject('search', 'mortgage|heloc|loan|equity') | list %}
+          {{ (ids | map('states') | map('float', 0) | select('lt', 0) | sum | abs) | round(0) }}
+
+      - name: FIRE progress
+        unique_id: money_fire_progress
+        default_entity_id: sensor.fire_progress
+        icon: mdi:flag-checkered
+        unit_of_measurement: "%"
+        state: >-
+          {% set t = states('input_number.fire_target') | float(0) %}
+          {{ ((states('sensor.invested') | float(0)) / t * 100) | round(1) if t > 0 else 0 }}
+        attributes:
+          to_go: >-
+            {{ [ (states('input_number.fire_target') | float(0)) - (states('sensor.invested') | float(0)), 0 ] | max | round(0) }}
+
+      # ---------------------------------------------------------------- budget
+      # Everyday (flexible) spending: the categories that move day to day
+      - name: Everyday spending
+        unique_id: money_everyday_spending
+        default_entity_id: sensor.everyday_spending
+        icon: mdi:cart-outline
+        unit_of_measurement: "$"
+        state: >-
+          {% set cats = ['groceries', 'restaurants', 'amazon', 'shopping'] %}
+          {% set ns = namespace(t=0) %}
+          {% for c in cats %}{% set ns.t = ns.t + states('sensor.' ~ c ~ '_budget_actual') | float(0) %}{% endfor %}
+          {{ ns.t | round(0) }}
+        attributes:
+          planned: >-
+            {% set cats = ['groceries', 'restaurants', 'amazon', 'shopping'] %}
+            {% set ns = namespace(t=0) %}
+            {% for c in cats %}{% set ns.t = ns.t + states('sensor.' ~ c ~ '_budget_planned') | float(0) %}{% endfor %}
+            {{ ns.t | round(0) }}
+          percent: >-
+            {% set cats = ['groceries', 'restaurants', 'amazon', 'shopping'] %}
+            {% set ns = namespace(a=0, p=0) %}
+            {% for c in cats %}
+              {% set ns.a = ns.a + states('sensor.' ~ c ~ '_budget_actual') | float(0) %}
+              {% set ns.p = ns.p + states('sensor.' ~ c ~ '_budget_planned') | float(0) %}
+            {% endfor %}
+            {{ (ns.a / ns.p * 100) | round(0) if ns.p > 0 else 0 }}
+          month_percent: "{{ (now().day / ((now().replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)).day * 100) | round(0) }}"
+
+      # Expense categories that are over budget this month
+      - name: Over budget
+        unique_id: money_over_budget
+        default_entity_id: sensor.over_budget
+        icon: mdi:alert-circle-outline
+        state: >-
+          {% set ids = integration_entities('monarch_money') | select('search', '_budget_remaining$')
+             | reject('search', 'income|paycheck|interest|transfer|^sensor\\.buy_') | list %}
+          {{ ids | map('states') | map('float', 0) | select('lt', -5) | list | count }}
+        attributes:
+          categories: >-
+            {% set ids = integration_entities('monarch_money') | select('search', '_budget_remaining$')
+               | reject('search', 'income|paycheck|interest|transfer|^sensor\\.buy_') | list %}
+            {% set ns = namespace(o=[]) %}
+            {% for e in ids if states(e) | float(0) < -5 %}
+              {% set ns.o = ns.o + [ e | replace('sensor.', '') | replace('_budget_remaining', '') | replace('_', ' ') | title ] %}
+            {% endfor %}
+            {{ ns.o }}
+
+      # Rentals: has this month's rent landed? (checked after the 5th)
+      - name: Rent status
+        unique_id: money_rent_status
+        default_entity_id: sensor.rent_status
+        icon: mdi:home-city-outline
+        state: >-
+          {% set props = {'234': '234_maple_ridge_income', '236': '236_maple_ridge_income'} %}
+          {% set ns = namespace(late=[]) %}
+          {% for label, c in props.items() %}
+            {% set a = states('sensor.' ~ c ~ '_budget_actual') | float(0) %}
+            {% set p = states('sensor.' ~ c ~ '_budget_planned') | float(0) %}
+            {% if p > 0 and a < p and now().day > 5 %}{% set ns.late = ns.late + [label] %}{% endif %}
+          {% endfor %}
+          {{ ns.late | join(' & ') ~ ' not in yet' if ns.late else 'All in' }}
+
+      - name: Monarch last update
+        unique_id: money_last_update
+        default_entity_id: sensor.monarch_last_update
+        icon: mdi:cloud-sync-outline
+        device_class: timestamp
+        state: >-
+          {% set ages = integration_entities('monarch_money') | select('search', '_age$')
+             | map('states') | reject('in', ['unknown', 'unavailable']) | list %}
+          {{ (ages | sort)[0] if ages else none }}
+
+  # Weekly change in net worth (needs a week of history after install)
+  - sensor:
+      - name: Net worth this week
+        unique_id: money_net_worth_week
+        default_entity_id: sensor.net_worth_this_week
+        icon: mdi:trending-up
+        unit_of_measurement: "$"
+        state: "{{ (states('sensor.net_worth_change_7d') | float(0)) | round(0) }}"
+
+sensor:
+  - platform: statistics
+    name: Net worth change 7d
+    unique_id: money_net_worth_change_7d
+    entity_id: sensor.net_worth
+    state_characteristic: change
+    max_age:
+      days: 7
+    sampling_size: 2000
