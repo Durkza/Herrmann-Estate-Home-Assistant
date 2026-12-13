@@ -1,0 +1,29 @@
+template:
+  - sensor:
+      - {name: 'vanguard_brokerage_balance', unique_id: m1, state: '250000', unit_of_measurement: '$'}
+      - {name: 'roth_ira_paul_balance', unique_id: m2, state: '100000', unit_of_measurement: '$'}
+      - {name: 'pnc_checking_balance', unique_id: m3, state: '15000', unit_of_measurement: '$'}
+      - {name: 'vanguard_cash_plus_account_balance', unique_id: m4, state: '50000', unit_of_measurement: '$'}
+      - {name: 'primary_heloc_balance', unique_id: m5, state: '-200000', unit_of_measurement: '$'}
+      - {name: 'chase_sapphire_preferred_balance', unique_id: m6, state: '-500', unit_of_measurement: '$'}
+      - {name: '363_crest_lane_balance', unique_id: m7, state: '900000', unit_of_measurement: '$'}
+      - {name: 'mortgage_loan_3281_balance', unique_id: m8, state: '-600000', unit_of_measurement: '$'}
+      - {name: 'hsa_mutual_funds_balance', unique_id: m9, state: '30000', unit_of_measurement: '$'}
+      - {name: 'groceries_budget_actual', unique_id: m10, state: '450', unit_of_measurement: '$'}
+      - {name: 'groceries_budget_planned', unique_id: m11, state: '1100', unit_of_measurement: '$'}
+      - {name: 'groceries_budget_remaining', unique_id: m12, state: '650', unit_of_measurement: '$'}
+      - {name: 'restaurants_budget_actual', unique_id: m13, state: '300', unit_of_measurement: '$'}
+      - {name: 'restaurants_budget_planned', unique_id: m14, state: '600', unit_of_measurement: '$'}
+      - {name: 'restaurants_budget_remaining', unique_id: m15, state: '300', unit_of_measurement: '$'}
+      - {name: 'amazon_budget_actual', unique_id: m16, state: '590', unit_of_measurement: '$'}
+      - {name: 'amazon_budget_planned', unique_id: m17, state: '500', unit_of_measurement: '$'}
+      - {name: 'amazon_budget_remaining', unique_id: m18, state: '-90', unit_of_measurement: '$'}
+      - {name: 'shopping_budget_actual', unique_id: m19, state: '650', unit_of_measurement: '$'}
+      - {name: 'shopping_budget_planned', unique_id: m20, state: '500', unit_of_measurement: '$'}
+      - {name: 'shopping_budget_remaining', unique_id: m21, state: '-150', unit_of_measurement: '$'}
+      - {name: '234_maple_ridge_income_budget_actual', unique_id: m22, state: '2359', unit_of_measurement: '$'}
+      - {name: '234_maple_ridge_income_budget_planned', unique_id: m23, state: '2359', unit_of_measurement: '$'}
+      - {name: '234_maple_ridge_income_budget_remaining', unique_id: m24, state: '0', unit_of_measurement: '$'}
+      - {name: '236_maple_ridge_income_budget_actual', unique_id: m25, state: '0', unit_of_measurement: '$'}
+      - {name: '236_maple_ridge_income_budget_planned', unique_id: m26, state: '2200', unit_of_measurement: '$'}
+      - {name: '236_maple_ridge_income_budget_remaining', unique_id: m27, state: '2200', unit_of_measurement: '$'}

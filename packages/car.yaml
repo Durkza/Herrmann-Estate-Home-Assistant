@@ -1,0 +1,128 @@
+# =============================================================================
+# Car: Tesla Model Y through the Tesla Wall Connector (Gen 3, local)
+# -----------------------------------------------------------------------------
+# The Wall Connector integration is local and free: it reports whether the car
+# is plugged in, whether it's charging, power, and energy. It can't control
+# charging and doesn't know the car's battery level. Bluetooth or Tesla Fleet
+# can be added later for that (see README).
+# Rename the Wall Connector entities to match ENTITY-MAP.md.
+# =============================================================================
+
+input_number:
+  electricity_rate:
+    name: Electricity rate
+    icon: mdi:currency-usd
+    min: 0.05
+    max: 0.60
+    step: 0.005
+    mode: box
+    unit_of_measurement: "$/kWh"
+
+input_boolean:
+  car_plug_in_reminder:
+    name: Plug-in reminder
+    icon: mdi:ev-plug-tesla
+
+utility_meter:
+  car_charging_month:
+    name: Car charging this month
+    unique_id: car_charging_month
+    source: sensor.wall_connector_energy
+    cycle: monthly
+
+template:
+  - sensor:
+      - name: Car charging status
+        unique_id: car_charging_status
+        default_entity_id: sensor.car_charging_status
+        icon: >-
+          {% if is_state('binary_sensor.wall_connector_charging', 'on') %}mdi:battery-charging
+          {% elif is_state('binary_sensor.wall_connector_vehicle_connected', 'on') %}mdi:ev-plug-tesla
+          {% else %}mdi:power-plug-off-outline{% endif %}
+        state: >-
+          {% if is_state('binary_sensor.wall_connector_charging', 'on') %}Charging
+          {% elif is_state('binary_sensor.wall_connector_vehicle_connected', 'on') %}Plugged in
+          {% elif states('binary_sensor.wall_connector_vehicle_connected') in ['unknown', 'unavailable'] %}Unknown
+          {% else %}Not plugged in{% endif %}
+
+      - name: Car charging power
+        unique_id: car_charging_power
+        default_entity_id: sensor.car_charging_power
+        icon: mdi:flash
+        unit_of_measurement: kW
+        device_class: power
+        state: >-
+          {% set p = states('sensor.wall_connector_power') | float(0) %}
+          {% set u = state_attr('sensor.wall_connector_power', 'unit_of_measurement') %}
+          {{ (p / 1000 if u == 'W' else p) | round(1) }}
+
+      - name: Car charging cost this month
+        unique_id: car_charging_cost_month
+        default_entity_id: sensor.car_charging_cost_month
+        icon: mdi:cash
+        unit_of_measurement: "$"
+        state: >-
+          {{ ((states('sensor.car_charging_this_month') | float(0)) * (states('input_number.electricity_rate') | float(0))) | round(2) }}
+
+automation:
+  - id: car_defaults
+    alias: Car - defaults
+    mode: single
+    triggers:
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: template
+        value_template: "{{ states('input_number.electricity_rate') | float(0) <= 0.05 }}"
+    actions:
+      # Typical western PA residential rate; set your real one in the Car pop-up
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.electricity_rate
+        data:
+          value: 0.17
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.car_plug_in_reminder
+
+  # 9:30 pm: car home but not plugged in (the Wall Connector can't see a car
+  # that's away, so this only nudges; turn the reminder off from the Car card).
+  - id: car_plug_in_reminder
+    alias: Car - plug-in reminder
+    mode: single
+    triggers:
+      - trigger: time
+        at: "21:30:00"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.car_plug_in_reminder
+        state: "on"
+      - condition: state
+        entity_id: binary_sensor.wall_connector_vehicle_connected
+        state: "off"
+    actions:
+      - action: notify.family_phones
+        data:
+          title: "🔌 Plug in the Model Y?"
+          message: "The Tesla isn't plugged in tonight."
+
+  - id: car_charging_finished
+    alias: Car - charging finished
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.wall_connector_charging
+        from: "on"
+        to: "off"
+        for: "00:02:00"
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.wall_connector_vehicle_connected
+        state: "on"
+      - condition: template
+        value_template: "{{ states('sensor.wall_connector_session_energy') | float(0) > 1 }}"
+    actions:
+      - action: notify.family_phones
+        data:
+          title: "🔋 Model Y finished charging"
+          message: "Added {{ states('sensor.wall_connector_session_energy') | float(0) | round(1) }} kWh this session."

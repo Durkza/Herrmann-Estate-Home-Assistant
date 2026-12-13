@@ -1,0 +1,13 @@
+# TEST ONLY: stand-in Tesla Wall Connector
+input_boolean:
+  d_wc_connected: {initial: true}
+  d_wc_charging: {initial: true}
+template:
+  - binary_sensor:
+      - {name: wall_connector_vehicle_connected, unique_id: wc1, state: "{{ is_state('input_boolean.d_wc_connected','on') }}"}
+      - {name: wall_connector_charging, unique_id: wc2, state: "{{ is_state('input_boolean.d_wc_charging','on') }}"}
+  - sensor:
+      - {name: wall_connector_power, unique_id: wc3, state: "11400", unit_of_measurement: W, device_class: power}
+      - {name: wall_connector_session_energy, unique_id: wc4, state: "18.6", unit_of_measurement: kWh, device_class: energy}
+      - {name: wall_connector_energy, unique_id: wc5, state: "8421.3", unit_of_measurement: kWh, device_class: energy, state_class: total_increasing}
+      - {name: wall_connector_status, unique_id: wc6, state: "charging"}

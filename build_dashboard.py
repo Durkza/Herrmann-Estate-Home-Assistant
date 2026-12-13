@@ -250,10 +250,30 @@ money = {"type": "grid", "cards": [
 ]}
 
 car = {"type": "grid", "cards": [
-    heading("Car", "mdi:car-electric"),
-    full(state("sensor.tesla_battery", "Model Y", "mdi:car-electric", C["ev"],
-               tap={"action": "more-info"})),
+    heading("Model Y", "mdi:car-electric"),
+    half(bubble("button", button_type="state", entity="sensor.car_charging_status", name="Tesla",
+                show_state=True, tap_action={"action": "navigate", "navigation_path": "#car"},
+                styles=(".bubble-icon { color: ${state === 'Charging' ? '" + C["ev"] + "' : state === 'Plugged in' ? '"
+                        + C["ok"] + "' : state === 'Not plugged in' ? '" + C["attention"] + "' : ''} !important; }\n"
+                        ".bubble-button-card-container { background: ${state === 'Charging' ? 'color-mix(in srgb, "
+                        + C["ev"] + " 22%, var(--bubble-main-background-color))' : ''} !important; }"))),
+    half(state("sensor.car_charging_power", "Power", "mdi:flash", C["ev"],
+               tap={"action": "navigate", "navigation_path": "#car"})),
+    half(state("sensor.wall_connector_session_energy", "This charge", "mdi:battery-plus-variant", C["ev"],
+               tap={"action": "navigate", "navigation_path": "#car"})),
+    half(state("sensor.car_charging_cost_month", "This month", "mdi:cash", C["money"],
+               tap={"action": "navigate", "navigation_path": "#car"})),
 ]}
+
+car_popup = popup("#car", "Model Y", "mdi:car-electric", [
+    state("sensor.car_charging_status", "Status", "mdi:ev-plug-tesla", C["ev"]),
+    state("sensor.car_charging_power", "Charging power", "mdi:flash", C["ev"]),
+    state("sensor.wall_connector_session_energy", "Added this charge", "mdi:battery-plus-variant", C["ev"]),
+    state("sensor.car_charging_this_month", "Charged this month", "mdi:lightning-bolt", C["ev"]),
+    state("sensor.car_charging_cost_month", "Cost this month", "mdi:cash", C["money"]),
+    toggle("input_boolean.car_plug_in_reminder", "9:30 pm plug-in reminder", "mdi:bell-ring", C["attention"]),
+    {"type": "entities", "entities": ["input_number.electricity_rate", "sensor.wall_connector_status"]},
+])
 
 MONEY_POPUP_MD = (
     "{% set nw = state_attr('sensor.net_worth', 'assets') | float(0) %}"
@@ -390,7 +410,7 @@ popups = [
 ]
 
 home_sections = [header, household, quick, climate, today, money, car, rooms,
-                 {"type": "grid", "cards": [full(p) for p in popups + [money_popup]]}]
+                 {"type": "grid", "cards": [full(p) for p in popups + [money_popup, car_popup]]}]
 
 # ---------------------------------------------------------------- calendar view
 CAL_ENTITIES = [

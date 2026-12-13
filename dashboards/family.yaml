@@ -384,21 +384,62 @@ views:
   - type: grid
     cards:
     - type: heading
-      heading: Car
+      heading: Model Y
       heading_style: title
       icon: mdi:car-electric
     - type: custom:bubble-card
       card_type: button
       button_type: state
-      entity: sensor.tesla_battery
-      name: Model Y
-      icon: mdi:car-electric
+      entity: sensor.car_charging_status
+      name: Tesla
+      show_state: true
+      tap_action:
+        action: navigate
+        navigation_path: '#car'
+      styles: |-
+        .bubble-icon { color: ${state === 'Charging' ? '#2DD4BF' : state === 'Plugged in' ? '#34D399' : state === 'Not plugged in' ? '#FBBF24' : ''} !important; }
+        .bubble-button-card-container { background: ${state === 'Charging' ? 'color-mix(in srgb, #2DD4BF 22%, var(--bubble-main-background-color))' : ''} !important; }
+      grid_options:
+        columns: 6
+    - type: custom:bubble-card
+      card_type: button
+      button_type: state
+      entity: sensor.car_charging_power
+      name: Power
+      icon: mdi:flash
       show_state: true
       styles: '.bubble-icon { color: #2DD4BF !important; }'
       tap_action:
-        action: more-info
+        action: navigate
+        navigation_path: '#car'
       grid_options:
-        columns: 12
+        columns: 6
+    - type: custom:bubble-card
+      card_type: button
+      button_type: state
+      entity: sensor.wall_connector_session_energy
+      name: This charge
+      icon: mdi:battery-plus-variant
+      show_state: true
+      styles: '.bubble-icon { color: #2DD4BF !important; }'
+      tap_action:
+        action: navigate
+        navigation_path: '#car'
+      grid_options:
+        columns: 6
+    - type: custom:bubble-card
+      card_type: button
+      button_type: state
+      entity: sensor.car_charging_cost_month
+      name: This month
+      icon: mdi:cash
+      show_state: true
+      styles: '.bubble-icon { color: #34D399 !important; }'
+      tap_action:
+        action: navigate
+        navigation_path: '#car'
+      grid_options:
+        columns: 6
   - type: grid
     cards:
     - type: heading
@@ -1268,6 +1309,69 @@ views:
       - type: entities
         entities:
         - input_number.fire_target
+      grid_options:
+        columns: 12
+    - type: custom:bubble-card
+      card_type: pop-up
+      hash: '#car'
+      name: Model Y
+      icon: mdi:car-electric
+      cards:
+      - type: custom:bubble-card
+        card_type: button
+        button_type: state
+        entity: sensor.car_charging_status
+        name: Status
+        icon: mdi:ev-plug-tesla
+        show_state: true
+        styles: '.bubble-icon { color: #2DD4BF !important; }'
+      - type: custom:bubble-card
+        card_type: button
+        button_type: state
+        entity: sensor.car_charging_power
+        name: Charging power
+        icon: mdi:flash
+        show_state: true
+        styles: '.bubble-icon { color: #2DD4BF !important; }'
+      - type: custom:bubble-card
+        card_type: button
+        button_type: state
+        entity: sensor.wall_connector_session_energy
+        name: Added this charge
+        icon: mdi:battery-plus-variant
+        show_state: true
+        styles: '.bubble-icon { color: #2DD4BF !important; }'
+      - type: custom:bubble-card
+        card_type: button
+        button_type: state
+        entity: sensor.car_charging_this_month
+        name: Charged this month
+        icon: mdi:lightning-bolt
+        show_state: true
+        styles: '.bubble-icon { color: #2DD4BF !important; }'
+      - type: custom:bubble-card
+        card_type: button
+        button_type: state
+        entity: sensor.car_charging_cost_month
+        name: Cost this month
+        icon: mdi:cash
+        show_state: true
+        styles: '.bubble-icon { color: #34D399 !important; }'
+      - type: custom:bubble-card
+        card_type: button
+        button_type: switch
+        entity: input_boolean.car_plug_in_reminder
+        name: 9:30 pm plug-in reminder
+        icon: mdi:bell-ring
+        show_state: true
+        styles: |-
+          .bubble-icon { color: ${(state === 'on') ? '#FBBF24' : ''} !important; }
+          .bubble-button-card-container { background: ${(state === 'on') ? 'color-mix(in srgb, #FBBF24 22%, var(--bubble-main-background-color))' : ''} !important; }
+          .bubble-button-background { background-color: ${(state === 'on') ? '#FBBF24' : ''} !important; opacity: .45 !important; }
+      - type: entities
+        entities:
+        - input_number.electricity_rate
+        - sensor.wall_connector_status
       grid_options:
         columns: 12
 - title: Calendar

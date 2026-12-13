@@ -99,12 +99,25 @@ keep its entity type and update the three dashboard lines that reference it.
 | School calendar(s) | `calendar.school` | Remote Calendar integration (school iCal link) |
 | Meals | `calendar.meals` | Remote Calendar (Herrmann Kitchen feed) or Local Calendar "Meals" |
 | Family to-do, Groceries | `todo.family_to_do`, `todo.groceries` | Local To-do integration (two lists) |
-| Tesla battery | `sensor.tesla_battery` | Teslemetry or Tesla Fleet |
 | Drip zones | `switch.left_drip_zone`, `switch.right_drip_zone` | Orbit B-hyve (HACS) |
 | Pet feeder | `sensor.pet_feeder_status` | Tuya, if the PETZERO feeder pairs to Smart Life |
 | Paul's office display | `media_player.pauls_office_display` | Google Cast |
 | Weather | `weather.forecast_home` | Created automatically at onboarding |
 | People | `person.paul`, `person.lyss`, `person.parker`, `person.preston` | Settings > People (add UniFi + phone trackers to Paul and Lyss; Parker and Preston need no login, just a photo) |
+
+## Tesla Wall Connector (Gen 3, local)
+
+| Wall Connector entity | Rename to |
+| --- | --- |
+| Vehicle connected | `binary_sensor.wall_connector_vehicle_connected` |
+| Contactor closed (charging) | `binary_sensor.wall_connector_charging` |
+| Total power | `sensor.wall_connector_power` |
+| Session energy | `sensor.wall_connector_session_energy` |
+| Energy (lifetime) | `sensor.wall_connector_energy` |
+| Status | `sensor.wall_connector_status` |
+
+`packages/car.yaml` builds `sensor.car_charging_status`, `sensor.car_charging_power`,
+`sensor.car_charging_this_month` and `sensor.car_charging_cost_month`.
 
 ## Monarch Money (nothing to rename)
 
