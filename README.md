@@ -1,0 +1,80 @@
+# Herrmann Estate · Home Assistant
+
+Configuration for the Herrmann house: one clean interface for Paul, Lyss and the caregivers,
+on phones and two wall iPads. Built from the requirements doc and tested on a real Home
+Assistant instance (with the visionOS theme, Bubble Card, Calendar Card Pro and the custom
+Star Jar card) before handoff.
+
+![Home on the 13-inch iPad](docs/screenshots/tablet13_home.png)
+
+## What's in v1
+
+| Area | What you get | File |
+| --- | --- | --- |
+| Look and feel | visionOS / Liquid Glass theme, automatic light/dark, Bubble Card throughout, one color per kind of thing, things glow only while on | `packages/theme.yaml`, `build_dashboard.py` |
+| Home screen | Greeting, calm status pill (green / amber / red), who's home, weather, household (house mode, SNOO, white noise, dinner, to-do), quick actions, climate, today's calendar, Tesla and money, rooms by floor with pop-ups | `dashboards/family.yaml` |
+| Calendar | Skylight-style week across the full iPad width, color per person, add events from the tablet, Family To-Do and Groceries lists, tonight's dinner, link to Herrmann Kitchen | `dashboards/family.yaml`, `packages/family_calendar.yaml` |
+| Star Jar | Kid sticker chart: 10 spots per boy, every star stamps a spot with a full-screen celebration (confetti, big star, "Great job, Parker!", chime) on every screen. 10 stars fills the jar, then it empties into a prize with a bigger party. Tap the gift when the prize is handed over | `www/star-jar-card.js`, `packages/star_jar.yaml` |
+| House mode | Home / Away / Night; Away when both phones leave, Home when someone returns; Goodnight and Good morning one-tap scenes | `packages/house_mode.yaml` |
+| Status pill | Red for CO or leaks, amber for an unlocked door at night/away, a prize waiting, or laundry done, otherwise "All good" | `packages/house_status.yaml` |
+| Lights | Outside lights sunset → midnight; Kitchen, Main Floor, Upstairs, All Inside, Holiday groups | `packages/outside_lights.yaml`, `packages/light_groups.yaml` |
+| Alerts | Both phones + both iPads; CO and leaks break through silent mode | `packages/notifications.yaml` |
+| Irrigation | The two B-hyve sides never water at the same time | `packages/irrigation.yaml` |
+
+| Star Jar | Celebration | Calendar |
+| --- | --- | --- |
+| ![](docs/screenshots/tablet13_starjar.png) | ![](docs/screenshots/phone_celebrate.png) | ![](docs/screenshots/tablet13_calendar.png) |
+
+## Install (after the VM runbook in the requirements doc)
+
+1. **Onboard HA**: Paul (admin) and Lyss logins, home location Mars, PA, US units.
+2. **Add-ons**: Samba share and Studio Code Server (or File editor).
+3. **HACS**, then from HACS install:
+   - Bubble Card (Dashboard)
+   - Calendar Card Pro (Dashboard)
+   - visionOS theme (Theme) and the `uix` integration it uses
+4. **Copy this repo into `/config`** over the Samba share: `packages/`, `dashboards/`, `www/`.
+   Merge `configuration.yaml` into the existing one (keep `default_config:`).
+5. **Add the Star Jar card resource**: Settings → Dashboards → ⋮ → Resources → Add
+   `/local/star-jar-card.js` as a JavaScript module.
+6. **Check and restart**: Developer tools → YAML → Check configuration → Restart.
+   The Star Jar works now, with no devices needed.
+7. **Integrations** (one at a time): TP-Link Kasa, Google Nest, Google Calendar, Remote Calendar
+   (school feed), Local To-do (Family To-Do, Groceries), VeSync, Tuya, Govee, LG ThinQ,
+   Samsung Smart TV, Roborock, UniFi Network, Happiest Baby Snoo, Monarch Money, Google Cast;
+   from HACS: GE Home, Kidde HomeSafe, Pura, Orbit B-hyve, Eufy Security.
+8. **Rename and place devices** with `ENTITY-MAP.md`. Convert Kasa light switches with
+   Helpers → "Change device type of a switch" → Light first.
+9. **People**: add Parker and Preston (photos show on their Star Jar cards); attach Paul's and
+   Lyss's phones and UniFi trackers to their people.
+10. **Phones**: install the Companion app on both iPhones, name them as in the map, allow
+    notifications and Critical Alerts, set "Home" as the default dashboard.
+
+## Wall iPads (kitchen 13", hallway 11")
+
+- SimpliDock flush in-wall, powered from the PoE switch through a PoE-to-USB-C splitter.
+- iPad Settings → Battery → Charging Optimization: **80% limit**.
+- Companion app named "Kitchen iPad" / "Hallway iPad", signed in with the shared tablet login
+  (non-admin), default dashboard "Home".
+- Companion app → Settings → **Kiosk mode** on: hides the sidebar and status bar, clock
+  screensaver at night, wakes on camera motion.
+- Turn on Guided Access (Settings → Accessibility) so the app stays in front.
+- Tap the screen once after each restart so the Star Jar chime is allowed to play.
+
+## Changing things
+
+- **Layout**: edit `build_dashboard.py`, run `python3 build_dashboard.py`, copy
+  `dashboards/family.yaml` over. Or edit the YAML directly.
+- **Star goal**: `goal: 10` in the dashboard and `goal: 10 # STAR GOAL` in `packages/star_jar.yaml`.
+- **Avatars**: emoji in `build_dashboard.py` (🦖 Parker, 🚀 Preston); a person photo wins if set.
+- **Colors**: the `C = {...}` palette at the top of `build_dashboard.py`.
+
+## Testing locally
+
+`dev/demo_entities.yaml` creates fake devices with the real entity IDs so the dashboard can be
+previewed on a throwaway HA instance. Never copy it to the real house.
+
+## Not in v1 (backlog in the requirements doc)
+
+AI daily brief, Herrmann Kitchen hosted on Unraid, Levoit flashing, Tesla BLE board, Bluetooth
+proxies, leak sensors, UniFi doorbell, basement theater mode, kids' chores.

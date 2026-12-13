@@ -1,0 +1,51 @@
+# =============================================================================
+# House status: the "calm by default" pill at the top of the dashboard
+# -----------------------------------------------------------------------------
+# State: ok / attention / alert. Attribute `message` says what needs you.
+#   alert     (red):   CO or a water leak
+#   attention (amber): man door unlocked at night or while away,
+#                      a prize waiting to be handed out,
+#                      laundry finished
+#   ok        (green): "All good"
+# Missing devices are ignored, so this works before everything is connected.
+# =============================================================================
+
+template:
+  - sensor:
+      - name: House status
+        unique_id: house_status
+        icon: >-
+          {% set s = this.state if this is defined else 'ok' %}
+          {{ {'alert': 'mdi:alert-octagon', 'attention': 'mdi:alert-circle-outline'}.get(s, 'mdi:check-circle') }}
+        state: >-
+          {% set alerts = ['binary_sensor.entryway_co_detector', 'binary_sensor.laundry_leak',
+                           'binary_sensor.water_heater_leak', 'binary_sensor.kitchen_sink_leak']
+                          | select('is_state', 'on') | list %}
+          {% set night_or_away = states('input_select.house_mode') in ['Night', 'Away'] %}
+          {% set door = is_state('lock.man_door', 'unlocked') and night_or_away %}
+          {% set prizes = (states('counter.parker_prizes_waiting') | int(0)) + (states('counter.preston_prizes_waiting') | int(0)) %}
+          {% set laundry = states('sensor.washer_status') | lower in ['end', 'finished', 'complete', 'done']
+                           or states('sensor.dryer_status') | lower in ['end', 'finished', 'complete', 'done'] %}
+          {% if alerts %}alert{% elif door or prizes > 0 or laundry %}attention{% else %}ok{% endif %}
+        attributes:
+          message: >-
+            {% set names = {'binary_sensor.entryway_co_detector': 'CO detected!',
+                            'binary_sensor.laundry_leak': 'Leak: laundry',
+                            'binary_sensor.water_heater_leak': 'Leak: water heater',
+                            'binary_sensor.kitchen_sink_leak': 'Leak: kitchen sink'} %}
+            {% set ns = namespace(m=[]) %}
+            {% for e, n in names.items() if is_state(e, 'on') %}{% set ns.m = ns.m + [n] %}{% endfor %}
+            {% if is_state('lock.man_door', 'unlocked') and states('input_select.house_mode') in ['Night', 'Away'] %}
+              {% set ns.m = ns.m + ['Man door unlocked'] %}
+            {% endif %}
+            {% set p = states('counter.parker_prizes_waiting') | int(0) %}
+            {% set q = states('counter.preston_prizes_waiting') | int(0) %}
+            {% if p > 0 %}{% set ns.m = ns.m + ['Parker has a prize waiting'] %}{% endif %}
+            {% if q > 0 %}{% set ns.m = ns.m + ['Preston has a prize waiting'] %}{% endif %}
+            {% if states('sensor.washer_status') | lower in ['end', 'finished', 'complete', 'done'] %}
+              {% set ns.m = ns.m + ['Washer is done'] %}
+            {% endif %}
+            {% if states('sensor.dryer_status') | lower in ['end', 'finished', 'complete', 'done'] %}
+              {% set ns.m = ns.m + ['Dryer is done'] %}
+            {% endif %}
+            {{ ns.m | join(' · ') if ns.m else 'All good' }}

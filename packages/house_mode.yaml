@@ -1,0 +1,117 @@
+# =============================================================================
+# House mode, presence, and the goodnight / good morning scenes
+# -----------------------------------------------------------------------------
+# House mode: Home, Away, Night.
+#   - Away when both Paul and Lyss leave (phone presence from UniFi + the
+#     Companion app, attached to each person in Settings > People).
+#     Caregivers home with the kids? Flip mode back to Home on the tablet.
+#   - Home when either comes back, or after Good morning.
+#   - Night after Goodnight.
+# Scenes are scripts so they show as one-tap buttons on the dashboard.
+# =============================================================================
+
+input_select:
+  house_mode:
+    name: House mode
+    icon: mdi:home-switch
+    options:
+      - Home
+      - Away
+      - Night
+
+template:
+  - sensor:
+      - name: People home
+        unique_id: people_home
+        icon: mdi:account-group
+        state: >-
+          {{ ['person.paul', 'person.lyss'] | select('is_state', 'home') | list | count }}
+
+script:
+  goodnight:
+    alias: Goodnight
+    icon: mdi:weather-night
+    mode: single
+    sequence:
+      - action: light.turn_off
+        target:
+          entity_id: light.all_inside_lights
+      - action: switch.turn_off
+        target:
+          entity_id: switch.holiday_lights
+      - action: cover.close_cover
+        target:
+          entity_id:
+            - cover.master_left_shade
+            - cover.master_right_shade
+        continue_on_error: true
+      - action: lock.lock
+        target:
+          entity_id: lock.man_door
+        continue_on_error: true
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.house_mode
+        data:
+          option: Night
+
+  good_morning:
+    alias: Good morning
+    icon: mdi:weather-sunny
+    mode: single
+    sequence:
+      - action: cover.open_cover
+        target:
+          entity_id:
+            - cover.master_left_shade
+            - cover.master_right_shade
+        continue_on_error: true
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.house_mode
+        data:
+          option: Home
+
+automation:
+  - id: house_mode_away_when_everyone_leaves
+    alias: House mode - away when Paul and Lyss leave
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: sensor.people_home
+        to: "0"
+        for: "00:10:00"
+    actions:
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.house_mode
+        data:
+          option: Away
+      - action: script.notify_house
+        data:
+          title: "🏠 Everyone's out"
+          message: >-
+            House set to Away.
+            {% set on = expand('light.all_inside_lights') | selectattr('state', 'eq', 'on') | list | count %}
+            {% if on > 0 %}{{ on }} light group(s) still on. {% endif %}
+            {% if is_state('lock.man_door', 'unlocked') %}Man door is unlocked.{% endif %}
+
+  - id: house_mode_home_when_someone_arrives
+    alias: House mode - home when someone arrives
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id:
+          - person.paul
+          - person.lyss
+        to: home
+    conditions:
+      - condition: state
+        entity_id: input_select.house_mode
+        state: Away
+    actions:
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.house_mode
+        data:
+          option: Home

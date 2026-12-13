@@ -1,0 +1,61 @@
+# =============================================================================
+# Family calendar helpers: tonight's dinner and today's agenda count
+# -----------------------------------------------------------------------------
+# Calendars themselves are added in the UI (they can't be YAML):
+#   - Google Calendar integration: Paul, Lyss, Family (shared)
+#   - Remote Calendar integration: each school's iCal feed
+#   - Meals: the Herrmann Kitchen meal plan feed (Remote Calendar) or a
+#     Local Calendar named "Meals" until the app publishes one
+#   - Local To-do integration: "Family To-Do" and "Groceries" lists
+# Entity IDs expected: calendar.family, calendar.paul, calendar.lyss,
+# calendar.school, calendar.meals, todo.family_to_do, todo.groceries
+# =============================================================================
+
+template:
+  - triggers:
+      - trigger: time_pattern
+        minutes: /15
+      - trigger: homeassistant
+        event: start
+    actions:
+      # Only ask calendars that exist yet, so this works before they're added
+      - variables:
+          have_meals: "{{ states('calendar.meals') not in ['unknown', 'unavailable'] }}"
+          agenda_cals: >-
+            {{ ['calendar.family', 'calendar.paul', 'calendar.lyss', 'calendar.school']
+               | select('has_value') | list }}
+      - if: "{{ have_meals }}"
+        then:
+          - action: calendar.get_events
+            target:
+              entity_id: calendar.meals
+            data:
+              start_date_time: "{{ today_at('00:00') }}"
+              end_date_time: "{{ today_at('23:59') }}"
+            response_variable: meals
+      - if: "{{ agenda_cals | count > 0 }}"
+        then:
+          - action: calendar.get_events
+            target:
+              entity_id: "{{ agenda_cals }}"
+            data:
+              start_date_time: "{{ now() }}"
+              end_date_time: "{{ today_at('23:59') }}"
+            response_variable: agenda
+    sensor:
+      - name: Tonight's dinner
+        unique_id: tonights_dinner
+        default_entity_id: sensor.tonights_dinner
+        icon: mdi:silverware-fork-knife
+        state: >-
+          {% set ev = (meals or {}).get('calendar.meals', {}).get('events', []) %}
+          {% set dinner = ev | selectattr('summary', 'search', '(?i)dinner') | list %}
+          {% set pick = (dinner or ev) %}
+          {{ (pick[-1].summary | regex_replace('(?i)^dinner:?\\s*', ''))[:250] if pick else 'Not planned yet' }}
+      - name: Events left today
+        unique_id: events_left_today
+        icon: mdi:calendar-today
+        state: >-
+          {% set ns = namespace(n=0) %}
+          {% for cal, data in (agenda or {}).items() %}{% set ns.n = ns.n + data.events | count %}{% endfor %}
+          {{ ns.n }}

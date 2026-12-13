@@ -1,0 +1,50 @@
+# =============================================================================
+# Outside lights: on at sunset, off at midnight, every day
+# -----------------------------------------------------------------------------
+# Also catches up after a restart or power blip: if HA starts between sunset
+# and midnight, the lights come back on.
+# Target entity: light.outside_lights (the Kasa "Outside Lights" switch,
+# converted to a light with the "Switch as X" helper; see ENTITY-MAP.md).
+# =============================================================================
+
+automation:
+  - id: outside_lights_sunset_to_midnight
+    alias: Outside lights - sunset to midnight
+    description: On at sunset, off at midnight; catches up after a restart.
+    mode: single
+    triggers:
+      - trigger: sun
+        event: sunset
+        id: "on"
+      - trigger: time
+        at: "00:00:00"
+        id: "off"
+      - trigger: homeassistant
+        event: start
+        id: catch_up
+    actions:
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: "on"
+            sequence:
+              - action: light.turn_on
+                target:
+                  entity_id: light.outside_lights
+          - conditions:
+              - condition: trigger
+                id: "off"
+            sequence:
+              - action: light.turn_off
+                target:
+                  entity_id: light.outside_lights
+          - conditions:
+              - condition: trigger
+                id: catch_up
+              # "after sunset" holds from sunset until midnight
+              - condition: sun
+                after: sunset
+            sequence:
+              - action: light.turn_on
+                target:
+                  entity_id: light.outside_lights

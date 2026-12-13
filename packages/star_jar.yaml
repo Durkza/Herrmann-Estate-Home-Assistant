@@ -1,0 +1,238 @@
+# =============================================================================
+# Star Jar v2: good-behavior stars for Parker and Preston
+# -----------------------------------------------------------------------------
+# - Each boy has a jar with 10 spots. Every star fills a spot.
+# - When the jar is full (10 stars) it stays full for a few seconds so the
+#   boys see it, then empties and adds a prize "waiting to be given".
+# - Tap the gift on the card once the prize is handed over.
+# - All-time star totals are kept for fun.
+# - The dashboard card (www/star-jar-card.js) celebrates on every screen.
+# No add-ons or HACS needed. Uses only built-in helpers.
+# To change the goal, edit STAR GOAL below and `goal:` in the dashboard card.
+# =============================================================================
+
+counter:
+  parker_stars:
+    name: Parker's star jar
+    icon: mdi:star
+    initial: 0
+    minimum: 0
+    restore: true
+  preston_stars:
+    name: Preston's star jar
+    icon: mdi:star
+    initial: 0
+    minimum: 0
+    restore: true
+  parker_prizes_waiting:
+    name: Parker's prizes waiting
+    icon: mdi:gift
+    initial: 0
+    minimum: 0
+    restore: true
+  preston_prizes_waiting:
+    name: Preston's prizes waiting
+    icon: mdi:gift
+    initial: 0
+    minimum: 0
+    restore: true
+  parker_total_stars:
+    name: Parker's all-time stars
+    icon: mdi:star-circle
+    initial: 0
+    minimum: 0
+    restore: true
+  preston_total_stars:
+    name: Preston's all-time stars
+    icon: mdi:star-circle
+    initial: 0
+    minimum: 0
+    restore: true
+
+input_text:
+  star_jar_reason:
+    name: Star reason (optional)
+    icon: mdi:comment-text-outline
+    min: 0
+    max: 100
+
+script:
+  star_jar_add:
+    alias: Star Jar - give a star
+    icon: mdi:star-plus
+    mode: queued
+    max: 20
+    fields:
+      child:
+        name: Child
+        required: true
+        selector:
+          select:
+            options:
+              - label: Parker
+                value: parker
+              - label: Preston
+                value: preston
+    sequence:
+      - variables:
+          goal: 10 # STAR GOAL
+          jar: "counter.{{ child }}_stars"
+          kid: "{{ child | title }}"
+          reason: >-
+            {% set r = states('input_text.star_jar_reason') %}
+            {{ '' if r in ['', 'unknown', 'unavailable'] else r }}
+      - action: counter.increment
+        target:
+          entity_id:
+            - "{{ jar }}"
+            - "counter.{{ child }}_total_stars"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.star_jar_reason
+        data:
+          value: ""
+      - action: logbook.log
+        data:
+          name: Star Jar
+          message: "{{ kid }} earned a star{{ ' for ' ~ reason if reason else '' }}"
+          entity_id: "{{ jar }}"
+      - event: star_jar_star_added
+        event_data:
+          child: "{{ child }}"
+          reason: "{{ reason }}"
+      # Jar full: let everyone see the full jar, then empty it into a prize
+      - if:
+          - condition: template
+            value_template: "{{ states(jar) | int(0) >= goal }}"
+        then:
+          - delay: "00:00:03"
+          - action: counter.set_value
+            target:
+              entity_id: "{{ jar }}"
+            data:
+              value: 0
+          - action: counter.increment
+            target:
+              entity_id: "counter.{{ child }}_prizes_waiting"
+          - action: logbook.log
+            data:
+              name: Star Jar
+              message: "{{ kid }} filled the jar and earned a prize!"
+              entity_id: "counter.{{ child }}_prizes_waiting"
+          - event: star_jar_prize_earned
+            event_data:
+              child: "{{ child }}"
+
+  star_jar_remove:
+    alias: Star Jar - take a star away
+    icon: mdi:star-minus
+    mode: queued
+    fields:
+      child:
+        name: Child
+        required: true
+        selector:
+          select:
+            options:
+              - label: Parker
+                value: parker
+              - label: Preston
+                value: preston
+    sequence:
+      - variables:
+          jar: "counter.{{ child }}_stars"
+          kid: "{{ child | title }}"
+          reason: >-
+            {% set r = states('input_text.star_jar_reason') %}
+            {{ '' if r in ['', 'unknown', 'unavailable'] else r }}
+      # Nothing to remove from an empty jar
+      - condition: template
+        value_template: "{{ states(jar) | int(0) > 0 }}"
+      - action: counter.decrement
+        target:
+          entity_id:
+            - "{{ jar }}"
+            - "counter.{{ child }}_total_stars"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.star_jar_reason
+        data:
+          value: ""
+      - action: logbook.log
+        data:
+          name: Star Jar
+          message: "{{ kid }} lost a star{{ ' for ' ~ reason if reason else '' }}"
+          entity_id: "{{ jar }}"
+      - event: star_jar_star_removed
+        event_data:
+          child: "{{ child }}"
+          reason: "{{ reason }}"
+
+  star_jar_prize_given:
+    alias: Star Jar - prize given
+    icon: mdi:gift-open
+    mode: queued
+    fields:
+      child:
+        name: Child
+        required: true
+        selector:
+          select:
+            options:
+              - label: Parker
+                value: parker
+              - label: Preston
+                value: preston
+    sequence:
+      - variables:
+          waiting: "counter.{{ child }}_prizes_waiting"
+          kid: "{{ child | title }}"
+      - condition: template
+        value_template: "{{ states(waiting) | int(0) > 0 }}"
+      - action: counter.decrement
+        target:
+          entity_id: "{{ waiting }}"
+      - action: logbook.log
+        data:
+          name: Star Jar
+          message: "{{ kid }} got a prize"
+          entity_id: "{{ waiting }}"
+      - event: star_jar_prize_given
+        event_data:
+          child: "{{ child }}"
+
+# Rolling history of the last 25 star events (shown in the parents' section)
+template:
+  - triggers:
+      - trigger: event
+        event_type: star_jar_star_added
+        id: added
+      - trigger: event
+        event_type: star_jar_star_removed
+        id: removed
+      - trigger: event
+        event_type: star_jar_prize_earned
+        id: earned
+      - trigger: event
+        event_type: star_jar_prize_given
+        id: given
+    sensor:
+      - name: Star Jar history
+        unique_id: star_jar_history
+        icon: mdi:history
+        state: "{{ now().isoformat() }}"
+        attributes:
+          events: >-
+            {% set kid = trigger.event.data.child | title %}
+            {% set r = trigger.event.data.get('reason', '') %}
+            {% if trigger.id == 'added' %}
+              {% set msg = '⭐ ' ~ kid ~ ' got a star' ~ (' · ' ~ r if r else '') %}
+            {% elif trigger.id == 'removed' %}
+              {% set msg = kid ~ ' lost a star' ~ (' · ' ~ r if r else '') %}
+            {% elif trigger.id == 'earned' %}
+              {% set msg = '🎉 ' ~ kid ~ ' filled the jar! Prize earned' %}
+            {% else %}
+              {% set msg = '🎁 ' ~ kid ~ ' got his prize' %}
+            {% endif %}
+            {% set old = (this.attributes.events if this is defined and this.attributes is defined and this.attributes.events is defined else []) %}
+            {{ ([{'when': now().strftime('%a %-I:%M %p'), 'what': msg}] + old)[:25] }}

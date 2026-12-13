@@ -1,0 +1,22 @@
+# =============================================================================
+# Theme: visionOS / Liquid Glass (installed from HACS)
+# -----------------------------------------------------------------------------
+# Sets the house theme on every start so all phones and tablets match.
+# The theme switches light/dark automatically with each device's setting.
+# Requires in configuration.yaml:
+#   frontend:
+#     themes: !include_dir_merge_named themes
+# =============================================================================
+
+automation:
+  - id: set_house_theme
+    alias: Set house theme on start
+    mode: single
+    triggers:
+      - trigger: homeassistant
+        event: start
+    actions:
+      - action: frontend.set_theme
+        continue_on_error: true
+        data:
+          name: visionos

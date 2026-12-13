@@ -1,0 +1,42 @@
+# =============================================================================
+# Irrigation guard: the two B-hyve sides never water at the same time
+# -----------------------------------------------------------------------------
+# Watering schedules stay in the B-hyve app for now. If one side starts while
+# the other is running, HA stops the new one, waits for the first to finish,
+# then starts it again (B-hyve's default manual run time).
+# Zone entities come from the Orbit B-hyve integration (HACS); rename them to
+# match ENTITY-MAP.md. Later this moves to Zigbee valves with HA schedules.
+# =============================================================================
+
+automation:
+  - id: irrigation_no_overlap
+    alias: Irrigation - never water both sides at once
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id:
+          - switch.left_drip_zone
+          - switch.right_drip_zone
+        from: "off"
+        to: "on"
+    variables:
+      other: >-
+        {{ 'switch.right_drip_zone' if trigger.entity_id == 'switch.left_drip_zone' else 'switch.left_drip_zone' }}
+    conditions:
+      - condition: template
+        value_template: "{{ is_state(other, 'on') }}"
+    actions:
+      - action: switch.turn_off
+        target:
+          entity_id: "{{ trigger.entity_id }}"
+      - action: logbook.log
+        data:
+          name: Irrigation
+          message: "Held {{ trigger.entity_id }} until the other side finishes"
+      - wait_template: "{{ is_state(other, 'off') }}"
+        timeout: "02:00:00"
+        continue_on_timeout: false
+      - delay: "00:02:00" # let water pressure recover
+      - action: switch.turn_on
+        target:
+          entity_id: "{{ trigger.entity_id }}"

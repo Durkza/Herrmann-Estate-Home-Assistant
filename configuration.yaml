@@ -1,0 +1,25 @@
+# =============================================================================
+# Herrmann house - Home Assistant configuration
+# -----------------------------------------------------------------------------
+# On the new HAOS VM, merge these lines into the existing configuration.yaml
+# (keep default_config and anything HA already put there).
+# =============================================================================
+
+default_config:
+
+homeassistant:
+  # Each feature lives in its own file under packages/
+  packages: !include_dir_named packages
+
+frontend:
+  # visionOS / Liquid Glass theme from HACS installs into themes/
+  themes: !include_dir_merge_named themes
+
+lovelace:
+  dashboards:
+    family-home:
+      mode: yaml
+      title: Home
+      icon: mdi:home-heart
+      show_in_sidebar: true
+      filename: dashboards/family.yaml

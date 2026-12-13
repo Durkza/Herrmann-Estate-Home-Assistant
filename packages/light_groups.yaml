@@ -1,0 +1,62 @@
+# =============================================================================
+# Light groups: by floor, whole house, kitchen, and holiday
+# -----------------------------------------------------------------------------
+# Rooms themselves come from HA "Areas" (set up in the UI), so a group is only
+# defined where one button should control several fixtures.
+# Every Kasa wall switch that runs a light should first be turned into a light
+# entity with Settings > Helpers > "Change device type of a switch"
+# (Switch as X). That keeps all lighting under light.* so groups, dimmers
+# and dashboards treat them the same.
+# =============================================================================
+
+light:
+  # Kitchen: Google Home's "Kitchen Lights" group. Add kitchen_2 if it exists.
+  - platform: group
+    name: Kitchen Lights
+    unique_id: group_kitchen_lights
+    entities:
+      - light.kitchen_midway
+      - light.kitchen_3
+
+  # Main floor (first floor)
+  - platform: group
+    name: Main Floor Lights
+    unique_id: group_main_floor_lights
+    entities:
+      - light.kitchen_lights
+      - light.dining_room_lights
+      - light.living_room_lights
+
+  # Upstairs (second floor)
+  - platform: group
+    name: Upstairs Lights
+    unique_id: group_upstairs_lights
+    entities:
+      - light.master_bedroom_lights
+      - light.master_closet_light
+      - light.game_room_light
+      - light.parker_room_lights
+      - light.preston_room_lights
+
+  # Whole house, inside only (outside lights run on their own schedule)
+  - platform: group
+    name: All Inside Lights
+    unique_id: group_all_inside_lights
+    entities:
+      - light.main_floor_lights
+      - light.upstairs_lights
+
+switch:
+  # Holiday: every Christmas wreath, the tree and the outside Christmas switches.
+  # One button turns the season on or off. Add wreath 3 if it turns up.
+  - platform: group
+    name: Holiday Lights
+    unique_id: group_holiday_lights
+    entities:
+      - switch.christmas_wreath_1
+      - switch.christmas_wreath_2
+      - switch.christmas_wreath_4
+      - switch.christmas_wreath_5
+      - switch.downstairs_tree
+      - switch.outside_christmas_1
+      - switch.outside_christmas_2

@@ -1,0 +1,115 @@
+# =============================================================================
+# Alerts: Paul's and Lyss's phones plus the wall tablets
+# -----------------------------------------------------------------------------
+# Every alert goes to both phones and both iPads (HA Companion app installed on
+# each). Critical alerts (CO, leaks) break through silent mode / Focus on
+# iPhone and iPad and play at full volume.
+# The notify target names come from each device's Companion app; rename them
+# here if yours differ (Settings > Devices > Mobile App).
+# =============================================================================
+
+notify:
+  - platform: group
+    name: family_phones
+    services:
+      - action: mobile_app_paul_iphone
+      - action: mobile_app_lyss_iphone
+  - platform: group
+    name: wall_tablets
+    services:
+      - action: mobile_app_kitchen_ipad
+      - action: mobile_app_hallway_ipad
+
+script:
+  notify_house:
+    alias: Notify house (phones + tablets)
+    icon: mdi:bell-ring
+    mode: queued
+    fields:
+      title:
+        name: Title
+        required: true
+        selector:
+          text:
+      message:
+        name: Message
+        required: true
+        selector:
+          text:
+      critical:
+        name: Critical (breaks through silent mode)
+        default: false
+        selector:
+          boolean:
+    sequence:
+      - variables:
+          push_data: >-
+            {% if critical | default(false) %}
+              {{ {'push': {'sound': {'name': 'default', 'critical': 1, 'volume': 1.0}}, 'tag': 'critical'} }}
+            {% else %}
+              {{ {} }}
+            {% endif %}
+      - action: notify.family_phones
+        data:
+          title: "{{ title }}"
+          message: "{{ message }}"
+          data: "{{ push_data }}"
+      - action: notify.wall_tablets
+        data:
+          title: "{{ title }}"
+          message: "{{ message }}"
+          data: "{{ push_data }}"
+
+automation:
+  # Kidde CO detector (Entryway). Entity name to confirm after the Kidde
+  # HomeSafe integration is added; see ENTITY-MAP.md.
+  - id: alert_co_detected
+    alias: Alert - CO detected
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.entryway_co_detector
+        to: "on"
+    actions:
+      - action: script.notify_house
+        data:
+          title: "⚠️ Carbon monoxide detected"
+          message: "The Entryway CO detector is alarming. Get everyone outside and call 911."
+          critical: true
+
+  # Doorbell press (Google Nest doorbell today; UniFi Protect later).
+  - id: alert_doorbell
+    alias: Alert - doorbell
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id: event.front_doorbell_chime
+        not_from:
+          - unavailable
+          - unknown
+    actions:
+      - action: script.notify_house
+        data:
+          title: "🔔 Doorbell"
+          message: "Someone is at the front door."
+      # Avoid a burst of alerts from repeated presses
+      - delay: "00:00:30"
+
+  # Leak sensors (planned purchase). Add each sensor here when installed.
+  - id: alert_water_leak
+    alias: Alert - water leak
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id:
+          - binary_sensor.laundry_leak
+          - binary_sensor.water_heater_leak
+          - binary_sensor.kitchen_sink_leak
+        to: "on"
+    actions:
+      - action: script.notify_house
+        data:
+          title: "💧 Water leak"
+          message: "{{ state_attr(trigger.entity_id, 'friendly_name') or trigger.entity_id }} detected water."
+          critical: true

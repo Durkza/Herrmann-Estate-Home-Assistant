@@ -1,0 +1,61 @@
+# TEST ONLY: fake devices with the real entity IDs, to preview the dashboard
+input_boolean:
+  d_kitchen_midway: {initial: true}
+  d_kitchen_3: {initial: true}
+  d_dining: {initial: false}
+  d_living: {initial: true}
+  d_master: {initial: false}
+  d_closet: {initial: false}
+  d_game: {initial: false}
+  d_parker: {initial: true}
+  d_preston: {initial: false}
+  d_outside: {initial: true}
+  d_lyss_office: {initial: false}
+  d_heat_down: {initial: true}
+  d_heat_up: {initial: false}
+  d_lock: {initial: true}
+person:
+  - name: Paul
+    id: paul
+  - name: Lyss
+    id: lyss
+  - name: Parker
+    id: parker
+  - name: Preston
+    id: preston
+template:
+  - light:
+      - {name: kitchen_midway, unique_id: d1, state: "{{ is_state('input_boolean.d_kitchen_midway','on') }}", turn_on: {action: input_boolean.turn_on, target: {entity_id: input_boolean.d_kitchen_midway}}, turn_off: {action: input_boolean.turn_off, target: {entity_id: input_boolean.d_kitchen_midway}}}
+      - {name: kitchen_3, unique_id: d2, state: "{{ is_state('input_boolean.d_kitchen_3','on') }}", turn_on: {action: input_boolean.turn_on, target: {entity_id: input_boolean.d_kitchen_3}}, turn_off: {action: input_boolean.turn_off, target: {entity_id: input_boolean.d_kitchen_3}}}
+      - {name: dining_room_lights, unique_id: d3, state: "{{ is_state('input_boolean.d_dining','on') }}", turn_on: {action: input_boolean.turn_on, target: {entity_id: input_boolean.d_dining}}, turn_off: {action: input_boolean.turn_off, target: {entity_id: input_boolean.d_dining}}}
+      - {name: living_room_lights, unique_id: d4, state: "{{ is_state('input_boolean.d_living','on') }}", turn_on: {action: input_boolean.turn_on, target: {entity_id: input_boolean.d_living}}, turn_off: {action: input_boolean.turn_off, target: {entity_id: input_boolean.d_living}}}
+      - {name: master_bedroom_lights, unique_id: d5, state: "{{ is_state('input_boolean.d_master','on') }}", turn_on: {action: input_boolean.turn_on, target: {entity_id: input_boolean.d_master}}, turn_off: {action: input_boolean.turn_off, target: {entity_id: input_boolean.d_master}}}
+      - {name: master_closet_light, unique_id: d6, state: "{{ is_state('input_boolean.d_closet','on') }}", turn_on: {action: input_boolean.turn_on, target: {entity_id: input_boolean.d_closet}}, turn_off: {action: input_boolean.turn_off, target: {entity_id: input_boolean.d_closet}}}
+      - {name: game_room_light, unique_id: d7, state: "{{ is_state('input_boolean.d_game','on') }}", turn_on: {action: input_boolean.turn_on, target: {entity_id: input_boolean.d_game}}, turn_off: {action: input_boolean.turn_off, target: {entity_id: input_boolean.d_game}}}
+      - {name: parker_room_lights, unique_id: d8, state: "{{ is_state('input_boolean.d_parker','on') }}", turn_on: {action: input_boolean.turn_on, target: {entity_id: input_boolean.d_parker}}, turn_off: {action: input_boolean.turn_off, target: {entity_id: input_boolean.d_parker}}}
+      - {name: preston_room_lights, unique_id: d9, state: "{{ is_state('input_boolean.d_preston','on') }}", turn_on: {action: input_boolean.turn_on, target: {entity_id: input_boolean.d_preston}}, turn_off: {action: input_boolean.turn_off, target: {entity_id: input_boolean.d_preston}}}
+      - {name: outside_lights, unique_id: d10, state: "{{ is_state('input_boolean.d_outside','on') }}", turn_on: {action: input_boolean.turn_on, target: {entity_id: input_boolean.d_outside}}, turn_off: {action: input_boolean.turn_off, target: {entity_id: input_boolean.d_outside}}}
+      - {name: lyss_office_lights, unique_id: d11, state: "{{ is_state('input_boolean.d_lyss_office','on') }}", turn_on: {action: input_boolean.turn_on, target: {entity_id: input_boolean.d_lyss_office}}, turn_off: {action: input_boolean.turn_off, target: {entity_id: input_boolean.d_lyss_office}}}
+  - lock:
+      - {name: man_door, unique_id: d12, state: "{{ is_state('input_boolean.d_lock','on') }}", lock: {action: input_boolean.turn_on, target: {entity_id: input_boolean.d_lock}}, unlock: {action: input_boolean.turn_off, target: {entity_id: input_boolean.d_lock}}}
+  - sensor:
+      - {name: snoo_state, unique_id: d13, state: "Asleep"}
+      - {name: tesla_battery, unique_id: d14, state: "78", unit_of_measurement: "%", device_class: battery}
+      - {name: monarch_net_worth, unique_id: d15, state: "1234567", unit_of_measurement: "$"}
+      - {name: washer_status, unique_id: d16, state: "Off"}
+      - {name: temp_down, unique_id: d17, state: "70", unit_of_measurement: "°F", device_class: temperature}
+      - {name: temp_up, unique_id: d18, state: "68", unit_of_measurement: "°F", device_class: temperature}
+  - weather:
+      - {name: forecast_home, unique_id: d19, condition_template: "partlycloudy", temperature_template: "{{ 34 }}", humidity_template: "{{ 60 }}", temperature_unit: "°F",
+         forecast_daily_template: "{{ [{'datetime': (now()+timedelta(days=1)).isoformat(),'condition':'snowy','temperature':31,'templow':22},{'datetime': (now()+timedelta(days=2)).isoformat(),'condition':'sunny','temperature':38,'templow':25},{'datetime': (now()+timedelta(days=3)).isoformat(),'condition':'cloudy','temperature':41,'templow':30}] }}"}
+switch:
+  - platform: template
+    switches:
+      sophie_sound_machine: {value_template: "{{ true }}", turn_on: [], turn_off: []}
+      christmas_wreath_1: {value_template: "{{ true }}", turn_on: [], turn_off: []}
+      downstairs_tree: {value_template: "{{ true }}", turn_on: [], turn_off: []}
+      heater_down: {value_template: "{{ is_state('input_boolean.d_heat_down','on') }}", turn_on: {action: input_boolean.turn_on, target: {entity_id: input_boolean.d_heat_down}}, turn_off: {action: input_boolean.turn_off, target: {entity_id: input_boolean.d_heat_down}}}
+      heater_up: {value_template: "{{ is_state('input_boolean.d_heat_up','on') }}", turn_on: {action: input_boolean.turn_on, target: {entity_id: input_boolean.d_heat_up}}, turn_off: {action: input_boolean.turn_off, target: {entity_id: input_boolean.d_heat_up}}}
+climate:
+  - {platform: generic_thermostat, name: downstairs, unique_id: d20, heater: switch.heater_down, target_sensor: sensor.temp_down, target_temp: 71}
+  - {platform: generic_thermostat, name: upstairs, unique_id: d21, heater: switch.heater_up, target_sensor: sensor.temp_up, target_temp: 69}

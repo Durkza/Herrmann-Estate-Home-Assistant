@@ -1,0 +1,422 @@
+"""Generate dashboards/family.yaml for the Herrmann house (v1).
+
+Design rules (from the requirements doc + the "Wall Panel Design Language"):
+  - Calm by default: a green "All good" pill; amber = attention, red = act now.
+  - One color per kind of thing, everywhere; things glow only while active.
+  - Summary, then pop-up: the home screen summarizes, rooms open Bubble pop-ups.
+  - Phones first; the same sections reflow to 3-4 columns on the 13" and 11" iPads.
+  - visionOS / Liquid Glass theme does the glass, blur and automatic dark/light.
+Run:  python3 build_dashboard.py   (writes dashboards/family.yaml)
+"""
+import os
+import yaml
+
+# ---------------------------------------------------------------- colors
+C = {
+    # people
+    "paul": "#3B82F6", "lyss": "#EC4899", "parker": "#22C55E",
+    "preston": "#F97316", "sophie": "#A855F7", "family": "#14B8A6",
+    "school": "#EAB308", "meals": "#EF4444",
+    # roles
+    "light": "#FBBF24", "climate": "#38BDF8", "ok": "#34D399", "attention": "#FBBF24",
+    "alert": "#FF5D7A", "ev": "#2DD4BF", "accent": "#8D7BFF", "holiday": "#EF4444",
+    "money": "#34D399", "baby": "#A855F7",
+}
+
+
+def glow(color, on_states=("on",)):
+    """Bubble style: icon + soft fill in `color` only while the entity is active."""
+    cond = " || ".join(f"state === '{s}'" for s in on_states)
+    return (
+        f".bubble-icon {{ color: ${{({cond}) ? '{color}' : ''}} !important; }}\n"
+        f".bubble-button-card-container {{ background: ${{({cond}) ? 'color-mix(in srgb, {color} 22%, var(--bubble-main-background-color))' : ''}} !important; }}"
+    )
+
+
+def tint(color):
+    return f".bubble-icon {{ color: {color} !important; }}"
+
+
+def bubble(card_type, **kw):
+    c = {"type": "custom:bubble-card", "card_type": card_type}
+    c.update(kw)
+    return c
+
+
+def light(entity, name, icon="mdi:lightbulb-group", slider=True):
+    return bubble("button", button_type="slider" if slider else "switch",
+                  entity=entity, name=name, icon=icon, show_state=True,
+                  styles=glow(C["light"]))
+
+
+def toggle(entity, name, icon, color, on_states=("on",)):
+    cond = " || ".join(f"state === '{s}'" for s in on_states)
+    return bubble("button", button_type="switch", entity=entity, name=name,
+                  icon=icon, show_state=True,
+                  styles=glow(color, on_states) + (
+                      f"\n.bubble-button-background {{ background-color: ${{({cond}) ? '{color}' : ''}} !important; opacity: .45 !important; }}"))
+
+
+def state(entity, name, icon, color=None, tap=None, **kw):
+    c = bubble("button", button_type="state", entity=entity, name=name,
+               icon=icon, show_state=True, **kw)
+    if color:
+        c["styles"] = tint(color)
+    if tap:
+        c["tap_action"] = tap
+    return c
+
+
+def action_btn(name, icon, script, color):
+    return bubble("button", button_type="name", name=name, icon=icon,
+                  tap_action={"action": "perform-action", "perform_action": script},
+                  styles=tint(color))
+
+
+def room(entity, name, icon, hash_):
+    """Room tile: glows amber while its lights are on; tap opens the room."""
+    return bubble("button", button_type="state", entity=entity, name=name,
+                  icon=icon, show_state=True, styles=glow(C["light"]),
+                  tap_action={"action": "navigate", "navigation_path": hash_},
+                  hold_action={"action": "toggle"})
+
+
+def popup(hash_, name, icon, cards, entity=None):
+    """Bubble Card v3.2+ standalone pop-up."""
+    p = bubble("pop-up", hash=hash_, name=name, icon=icon, cards=cards)
+    if entity:
+        p["entity"] = entity
+    return p
+
+
+def heading(text, icon=None):
+    h = {"type": "heading", "heading": text, "heading_style": "title"}
+    if icon:
+        h["icon"] = icon
+    return h
+
+
+def cols(card, n):
+    card["grid_options"] = {"columns": n}
+    return card
+
+
+def half(card):
+    return cols(card, 6)
+
+
+def full(card):
+    return cols(card, 12)
+
+
+def person(entity, name, color):
+    """Who's home: colored when home, faded when away."""
+    return bubble(
+        "button", button_type="state", entity=entity, name=name, icon="mdi:account",
+        show_state=True, tap_action={"action": "more-info"},
+        styles=(
+            f".bubble-icon-container {{ box-shadow: 0 0 0 3px {color}; }}\n"
+            f".bubble-icon {{ color: {color} !important; }}\n"
+            ".bubble-button-card-container { opacity: ${state === 'home' ? 1 : 0.45}; }"
+        ),
+    )
+
+
+# ---------------------------------------------------------------- home view
+GREETING = {
+    "type": "markdown", "text_only": True,
+    "content": (
+        "{% set h = now().hour %}\n"
+        "# {{ 'Good morning' if h < 12 else 'Good afternoon' if h < 17 else 'Good evening' }}\n"
+        "{{ now().strftime('%A, %B %-d') }}"
+    ),
+}
+
+STATUS_PILL = bubble(
+    "button", button_type="state", entity="sensor.house_status",
+    name="{{ state_attr('sensor.house_status', 'message') or 'All good' }}",
+    show_state=False, show_icon=True,
+    tap_action={"action": "more-info"},
+    styles=(
+        ".bubble-button-card-container { background: ${state === 'alert' ? "
+        f"'color-mix(in srgb, {C['alert']} 30%, var(--bubble-main-background-color))' : state === 'attention' ? "
+        f"'color-mix(in srgb, {C['attention']} 24%, var(--bubble-main-background-color))' : "
+        f"'color-mix(in srgb, {C['ok']} 16%, var(--bubble-main-background-color))'}} !important; }}\n"
+        ".bubble-icon { color: ${state === 'alert' ? "
+        f"'{C['alert']}' : state === 'attention' ? '{C['attention']}' : '{C['ok']}'}} !important; }}\n"
+        ".bubble-name { font-weight: 700; }"
+    ),
+)
+
+header = {"type": "grid", "cards": [
+    full(GREETING),
+    full(STATUS_PILL),
+    cols(person("person.paul", "Paul", C["paul"]), 6),
+    cols(person("person.lyss", "Lyss", C["lyss"]), 6),
+    full({"type": "weather-forecast", "entity": "weather.forecast_home", "name": "Mars, PA",
+          "show_forecast": True, "forecast_type": "daily"}),
+]}
+
+household = {"type": "grid", "cards": [
+    heading("Household", "mdi:home-heart"),
+    full(bubble("select", entity="input_select.house_mode", name="House mode",
+                icon="mdi:home-switch", styles=tint(C["accent"]))),
+    half(state("sensor.snoo_state", "SNOO", "mdi:cradle", C["baby"])),
+    half(state("switch.sophie_sound_machine", "White noise", "mdi:music-note",
+               C["baby"], tap={"action": "toggle"})),
+    half(state("sensor.tonights_dinner", "Dinner", "mdi:silverware-fork-knife",
+               C["meals"], tap={"action": "navigate", "navigation_path": "/family-home/calendar"})),
+    half(state("todo.family_to_do", "To-do", "mdi:format-list-checks", C["family"],
+               tap={"action": "navigate", "navigation_path": "/family-home/calendar"})),
+]}
+
+quick = {"type": "grid", "cards": [
+    heading("Quick actions", "mdi:flash"),
+    half(toggle("light.all_inside_lights", "All lights", "mdi:home-lightbulb", C["light"])),
+    half(toggle("light.outside_lights", "Outside", "mdi:outdoor-lamp", C["light"])),
+    half(action_btn("Goodnight", "mdi:weather-night", "script.goodnight", C["accent"])),
+    half(action_btn("Good morning", "mdi:weather-sunny", "script.good_morning", C["light"])),
+    half(toggle("switch.holiday_lights", "Holiday", "mdi:pine-tree", C["holiday"])),
+    half(state("lock.man_door", "Man door", "mdi:lock", tap={"action": "more-info"},
+               styles=".bubble-icon { color: ${state === 'locked' ? '" + C["ok"] + "' : '" + C["alert"] + "'} !important; }")),
+    half(state("vacuum.robot_vacuum", "Vacuum", "mdi:robot-vacuum", C["accent"],
+               tap={"action": "more-info"})),
+    half(bubble("button", button_type="name", name="Star Jar", icon="mdi:star-face",
+                tap_action={"action": "navigate", "navigation_path": "/family-home/star-jar"},
+                styles=tint("#F5A524"))),
+]}
+
+climate = {"type": "grid", "cards": [
+    heading("Climate", "mdi:thermostat"),
+    full(bubble("climate", entity="climate.downstairs", name="Downstairs", show_state=True,
+                styles=tint(C["climate"]))),
+    full(bubble("climate", entity="climate.upstairs", name="Upstairs", show_state=True,
+                styles=tint(C["climate"]))),
+]}
+
+today = {"type": "grid", "cards": [
+    heading("Today", "mdi:calendar-today"),
+    full({
+        "type": "custom:calendar-card-pro",
+        "entities": [
+            {"entity": "calendar.family", "color": C["family"], "label": "👪"},
+            {"entity": "calendar.paul", "color": C["paul"], "label": "P"},
+            {"entity": "calendar.lyss", "color": C["lyss"], "label": "L"},
+            {"entity": "calendar.school", "color": C["school"], "label": "🏫"},
+            {"entity": "calendar.meals", "color": C["meals"], "label": "🍽️"},
+        ],
+        "view": "list", "days_to_show": 2, "show_empty_today": True,
+        "background_color": "transparent",
+        "tap_action": {"action": "navigate", "navigation_path": "/family-home/calendar"},
+    }),
+]}
+
+car_money = {"type": "grid", "cards": [
+    heading("Car & money", "mdi:car-electric"),
+    half(state("sensor.tesla_battery", "Tesla", "mdi:car-electric", C["ev"],
+               tap={"action": "more-info"})),
+    half(state("sensor.monarch_net_worth", "Net worth", "mdi:cash", C["money"],
+               tap={"action": "more-info"})),
+]}
+
+rooms = {"type": "grid", "cards": [
+    heading("First floor", "mdi:home-floor-1"),
+    half(room("light.kitchen_lights", "Kitchen", "mdi:countertop", "#kitchen")),
+    half(room("light.dining_room_lights", "Dining", "mdi:table-chair", "#dining")),
+    half(room("light.living_room_lights", "Living Room", "mdi:sofa", "#living-room")),
+    half(room("binary_sensor.entryway_co_detector", "Entryway", "mdi:door", "#entryway")),
+    half(room("media_player.pauls_office_display", "Paul's Office", "mdi:desk", "#paul-office")),
+    half(room("light.lyss_office_lights", "Lyss's Office", "mdi:desk", "#lyss-office")),
+    heading("Second floor", "mdi:home-floor-2"),
+    half(room("light.master_bedroom_lights", "Master", "mdi:bed-king", "#master")),
+    half(room("switch.sophie_sound_machine", "Sophie", "mdi:baby-face-outline", "#sophie")),
+    half(room("light.parker_room_lights", "Parker", "mdi:teddy-bear", "#parker")),
+    half(room("light.preston_room_lights", "Preston", "mdi:rocket-launch", "#preston")),
+    half(room("light.game_room_light", "Game Room", "mdi:controller", "#game-room")),
+    half(room("sensor.washer_status", "Laundry", "mdi:washing-machine", "#laundry")),
+    heading("Outside & basement", "mdi:pine-tree"),
+    half(room("light.outside_lights", "Outside", "mdi:home-outline", "#outside")),
+    half(room("sensor.pet_feeder_status", "Pet feeder", "mdi:paw", "#basement")),
+]}
+
+popups = [
+    popup("#kitchen", "Kitchen", "mdi:countertop", [
+        light("light.kitchen_lights", "Kitchen lights"),
+        state("sensor.upper_oven_status", "Upper oven", "mdi:stove", "#FF8C1A"),
+        state("sensor.lower_oven_status", "Lower oven", "mdi:stove", "#FF8C1A"),
+        state("sensor.tonights_dinner", "Tonight's dinner", "mdi:silverware-fork-knife", C["meals"]),
+        {"type": "todo-list", "entity": "todo.groceries", "title": "Groceries"},
+    ], entity="light.kitchen_lights"),
+    popup("#dining", "Dining Room", "mdi:table-chair", [
+        light("light.dining_room_lights", "Dining lights"),
+    ], entity="light.dining_room_lights"),
+    popup("#living-room", "Living Room", "mdi:sofa", [
+        light("light.living_room_lights", "Living room lights"),
+        bubble("climate", entity="climate.downstairs", name="Downstairs", show_state=True,
+               styles=tint(C["climate"])),
+        toggle("fan.living_room_purifier", "Purifier", "mdi:air-purifier", C["climate"]),
+        toggle("switch.downstairs_tree", "Christmas tree", "mdi:pine-tree", C["holiday"]),
+        bubble("media-player", entity="media_player.living_room_tv", name="TV"),
+    ], entity="light.living_room_lights"),
+    popup("#entryway", "Entryway", "mdi:door", [
+        state("binary_sensor.entryway_co_detector", "CO detector", "mdi:molecule-co",
+              styles=".bubble-icon { color: ${state === 'on' ? '" + C["alert"] + "' : '" + C["ok"] + "'} !important; }"),
+        state("lock.man_door", "Man door", "mdi:lock", tap={"action": "more-info"}),
+    ]),
+    popup("#paul-office", "Paul's Office", "mdi:desk", [
+        state("media_player.pauls_office_display", "Office display", "mdi:monitor"),
+    ]),
+    popup("#lyss-office", "Lyss's Office", "mdi:desk", [
+        light("light.lyss_office_lights", "Office lights"),
+    ]),
+    popup("#master", "Master Bedroom", "mdi:bed-king", [
+        light("light.master_bedroom_lights", "Bedroom lights"),
+        light("light.master_closet_light", "Closet light", "mdi:hanger", slider=False),
+        toggle("fan.master_bedroom_fan", "Ceiling fan", "mdi:ceiling-fan", C["climate"]),
+        bubble("cover", entity="cover.master_left_shade", name="Left shade",
+               icon_open="mdi:blinds-open", icon_close="mdi:blinds"),
+        bubble("cover", entity="cover.master_right_shade", name="Right shade",
+               icon_open="mdi:blinds-open", icon_close="mdi:blinds"),
+        bubble("climate", entity="climate.upstairs", name="Upstairs", show_state=True,
+               styles=tint(C["climate"])),
+        toggle("fan.master_purifier", "Purifier", "mdi:air-purifier", C["climate"]),
+        toggle("humidifier.master_humidifier", "Humidifier", "mdi:air-humidifier", C["climate"]),
+        toggle("switch.closet_outlet_1", "Closet outlet 1", "mdi:power-socket-us", C["light"]),
+        toggle("switch.closet_outlet_2", "Closet outlet 2", "mdi:power-socket-us", C["light"]),
+    ], entity="light.master_bedroom_lights"),
+    popup("#sophie", "Sophie's Room", "mdi:baby-face-outline", [
+        toggle("switch.sophie_sound_machine", "Sound machine", "mdi:music-note", C["sophie"]),
+        state("sensor.snoo_state", "SNOO", "mdi:cradle", C["sophie"]),
+    ]),
+    popup("#parker", "Parker's Room", "mdi:teddy-bear", [
+        light("light.parker_room_lights", "Lights"),
+        toggle("switch.parker_sound_machine", "Sound machine", "mdi:music-note", C["parker"]),
+        toggle("fan.parker_purifier", "Purifier", "mdi:air-purifier", C["climate"]),
+        toggle("humidifier.parker_humidifier", "Humidifier", "mdi:air-humidifier", C["climate"]),
+        toggle("switch.parker_outlet", "Outlet", "mdi:power-socket-us", C["light"]),
+    ], entity="light.parker_room_lights"),
+    popup("#preston", "Preston's Room", "mdi:rocket-launch", [
+        light("light.preston_room_lights", "Lights"),
+        toggle("switch.preston_sound_machine", "Sound machine", "mdi:music-note", C["preston"]),
+        toggle("switch.preston_outlet", "Outlet", "mdi:power-socket-us", C["light"]),
+    ], entity="light.preston_room_lights"),
+    popup("#game-room", "Game Room", "mdi:controller", [
+        light("light.game_room_light", "Game room light"),
+    ], entity="light.game_room_light"),
+    popup("#laundry", "Laundry", "mdi:washing-machine", [
+        state("sensor.washer_status", "Washer", "mdi:washing-machine", C["climate"]),
+        state("sensor.dryer_status", "Dryer", "mdi:tumble-dryer", "#FF8C1A"),
+    ]),
+    popup("#outside", "Outside", "mdi:home-outline", [
+        toggle("light.outside_lights", "Outside lights", "mdi:outdoor-lamp", C["light"]),
+        toggle("switch.holiday_lights", "All holiday lights", "mdi:pine-tree", C["holiday"]),
+        toggle("switch.outside_christmas_1", "Outside Christmas 1", "mdi:string-lights", C["holiday"]),
+        toggle("switch.outside_christmas_2", "Outside Christmas 2", "mdi:string-lights", C["holiday"]),
+        state("lock.man_door", "Man door", "mdi:lock",
+              tap={"action": "toggle", "confirmation": {"text": "Lock or unlock the man door?"}}),
+        {"type": "picture-entity", "entity": "camera.front_doorbell", "name": "Front door",
+         "camera_view": "auto"},
+        toggle("switch.left_drip_zone", "Left drip", "mdi:sprinkler-variant", C["climate"]),
+        toggle("switch.right_drip_zone", "Right drip", "mdi:sprinkler-variant", C["climate"]),
+    ], entity="light.outside_lights"),
+    popup("#basement", "Basement", "mdi:paw", [
+        state("sensor.pet_feeder_status", "Pet feeder", "mdi:paw", C["accent"]),
+    ]),
+]
+
+home_sections = [header, household, quick, climate, today, car_money, rooms,
+                 {"type": "grid", "cards": [full(p) for p in popups]}]
+
+# ---------------------------------------------------------------- calendar view
+CAL_ENTITIES = [
+    {"entity": "calendar.family", "color": C["family"], "label": "👪"},
+    {"entity": "calendar.paul", "color": C["paul"], "label": "P"},
+    {"entity": "calendar.lyss", "color": C["lyss"], "label": "L"},
+    {"entity": "calendar.school", "color": C["school"], "label": "🏫"},
+    {"entity": "calendar.meals", "color": C["meals"], "label": "🍽️"},
+]
+# Panel view so the week gets the full width of the 13" iPad
+calendar_panel = {"type": "vertical-stack", "cards": [
+    {
+        "type": "custom:calendar-card-pro",
+        "title": "Family calendar",
+        "entities": CAL_ENTITIES,
+        "view": "column", "days_to_show": 7, "show_empty_days": True,
+        "weather": {"entity": "weather.forecast_home", "position": "date"},
+        "toolbar": {"show": True, "navigation": True, "add_event": True,
+                    "view_switcher": True, "view_switcher_layouts": ["list", "column", "month"]},
+    },
+    {"type": "grid", "columns": 2, "square": False, "cards": [
+        {"type": "todo-list", "entity": "todo.family_to_do", "title": "Family to-do"},
+        {"type": "todo-list", "entity": "todo.groceries", "title": "Groceries"},
+    ]},
+    {"type": "grid", "columns": 2, "square": False, "cards": [
+        state("sensor.tonights_dinner", "Tonight's dinner", "mdi:silverware-fork-knife", C["meals"]),
+        bubble("button", button_type="name", name="Herrmann Kitchen", icon="mdi:chef-hat",
+               tap_action={"action": "url", "url_path": "https://claude.ai/artifact/GoWUmCecTf1ykWQFtJiaq9"},
+               styles=tint(C["meals"])),
+    ]},
+]}
+
+# ---------------------------------------------------------------- star jar view
+def star_card(kid, name, avatar):
+    return {"type": "custom:star-jar-card", "child": kid, "name": name, "avatar": avatar,
+            "person": f"person.{kid}", "color": C[kid], "goal": 10, "sound": True,
+            "fullscreen": True}
+
+
+star_sections = [
+    {"type": "grid", "cards": [full(star_card("parker", "Parker", "🦖"))]},
+    {"type": "grid", "cards": [full(star_card("preston", "Preston", "🚀"))]},
+    {"type": "grid", "cards": [
+        heading("For grown-ups", "mdi:account-supervisor"),
+        full({"type": "entities", "title": "Why the star?",
+              "entities": ["input_text.star_jar_reason"]}),
+        full({"type": "markdown", "title": "Recent stars", "content":
+              "{% set ev = state_attr('sensor.star_jar_history', 'events') or [] %}"
+              "{% for e in ev[:12] %}**{{ e.when }}** · {{ e.what }}\n\n{% else %}No stars yet.{% endfor %}"}),
+    ]},
+]
+
+dash = {
+    "title": "Home",
+    "views": [
+        {"title": "Home", "path": "home", "icon": "mdi:home", "type": "sections",
+         "max_columns": 4, "dense_section_placement": True, "sections": home_sections},
+        {"title": "Calendar", "path": "calendar", "icon": "mdi:calendar-heart", "type": "panel",
+         "cards": [calendar_panel]},
+        {"title": "Star Jar", "path": "star-jar", "icon": "mdi:star-face", "type": "sections",
+         "max_columns": 3, "sections": star_sections},
+    ],
+}
+
+HEADER = (
+    "# =============================================================================\n"
+    "# Herrmann house dashboard v1 (phones + kitchen 13\" iPad + hallway 11\" iPad)\n"
+    "# HACS: Bubble Card, Calendar Card Pro, visionOS theme. Local: star-jar-card.js\n"
+    "# Generated by build_dashboard.py; edit freely or regenerate.\n"
+    "# Entity IDs follow ENTITY-MAP.md; rename devices in HA to match.\n"
+    "# =============================================================================\n"
+)
+
+
+class Dumper(yaml.SafeDumper):
+    pass
+
+
+def _str(dumper, data):
+    if "\n" in data:
+        return dumper.represent_scalar("tag:yaml.org,2002:str", data, style="|")
+    return dumper.represent_scalar("tag:yaml.org,2002:str", data)
+
+
+Dumper.add_representer(str, _str)
+
+if __name__ == "__main__":
+    here = os.path.dirname(os.path.abspath(__file__))
+    out = os.path.join(here, "dashboards", "family.yaml")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w") as f:
+        f.write(HEADER)
+        yaml.dump(dash, f, Dumper=Dumper, sort_keys=False, allow_unicode=True, width=120)
+    print("wrote", out)

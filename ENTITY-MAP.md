@@ -1,0 +1,140 @@
+# Entity map: Google Home name → Home Assistant entity ID
+
+The config files and dashboard use the entity IDs below. When each device shows up in
+Home Assistant, open it (Settings → Devices & services → Entities), and set its
+**Entity ID**, **Area**, and **Name** to match. Everything then lights up automatically.
+
+**Kasa wall switches that run lights:** first convert them with
+Settings → Devices & services → Helpers → Create helper → **Change device type of a switch**
+(type: Light). Give the new light the entity ID listed here.
+
+## Floors and areas (Settings → Areas, labels & zones)
+
+| Floor | Areas |
+| --- | --- |
+| First floor | Entryway, Kitchen, Dining Room, Living Room, Paul's Office, Lyss's Office |
+| Second floor | Master Bedroom, Master Closet, Laundry Room, Game Room, Parker's Room, Preston's Room, Sophie's Room |
+| Basement | (add after the finish) Pet feeder for now |
+| Outside | Outside |
+
+Label: **Holiday** for all Christmas devices.
+
+## Lights
+
+| Google Home name | Entity ID | Area | Notes |
+| --- | --- | --- | --- |
+| Lyss's office light (if any) | `light.lyss_office_lights` | Lyss's Office | Placeholder tile until a light is added |
+| Midway Kitchen 1 | `light.kitchen_midway` | Kitchen | Kasa switch → Switch as X |
+| Kitchen 3 | `light.kitchen_3` | Kitchen | Offline today; find "Kitchen 2" too |
+| Kitchen Lights (group) | `light.kitchen_lights` | Kitchen | Created by light_groups.yaml |
+| Dining Room Lights | `light.dining_room_lights` | Dining Room | |
+| Living Room (dimmer, 51%) | `light.living_room_lights` | Living Room | |
+| Closet Light | `light.master_closet_light` | Master Closet | |
+| Game Room | `light.game_room_light` | Game Room | |
+| Master Bedroom Lights | `light.master_bedroom_lights` | Master Bedroom | |
+| Parker's Room Lights | `light.parker_room_lights` | Parker's Room | |
+| Preston's Room lights | `light.preston_room_lights` | Preston's Room | 2 fixtures in Google; group if separate |
+| Outside Lights | `light.outside_lights` | Outside | Drives sunset-to-midnight automation |
+
+Created by config: `light.main_floor_lights`, `light.upstairs_lights`, `light.all_inside_lights`.
+
+## Outlets and holiday
+
+| Google Home name | Entity ID | Area |
+| --- | --- | --- |
+| Christmas Wreath 1, 2, 4, 5 | `switch.christmas_wreath_1` … `_5` | Outside (label Holiday) |
+| Downstairs Tree | `switch.downstairs_tree` | Living Room (label Holiday) |
+| Outside Christmas Switch 1, 2 | `switch.outside_christmas_1`, `_2` | Outside (label Holiday) |
+| Closet Outlet 1, 2 | `switch.closet_outlet_1`, `_2` | Master Closet |
+| Outlet Switch (Parker) | `switch.parker_outlet` | Parker's Room |
+| Prestons Outlet | `switch.preston_outlet` | Preston's Room |
+
+Created by config: `switch.holiday_lights`.
+
+## Climate, air and fans
+
+| Google Home name | Entity ID | Area | Integration |
+| --- | --- | --- | --- |
+| Living Room thermostat | `climate.downstairs` | Living Room | Google Nest |
+| Master Bedroom thermostat | `climate.upstairs` | Master Bedroom | Google Nest |
+| Living Room Purifier | `fan.living_room_purifier` | Living Room | VeSync (move from Master in Google) |
+| Master Purifier | `fan.master_purifier` | Master Bedroom | VeSync (move from Living Room in Google) |
+| Parker's Purifier | `fan.parker_purifier` | Parker's Room | VeSync |
+| Master Humidifier | `humidifier.master_humidifier` | Master Bedroom | VeSync |
+| Parker's Humidifier | `humidifier.parker_humidifier` | Parker's Room | VeSync |
+| Fan / Fan Switch | `fan.master_bedroom_fan` | Master Bedroom | Keep one; hide the duplicate |
+| Left Shade, Right Shade | `cover.master_left_shade`, `cover.master_right_shade` | Master Bedroom | Levolor (hub TBD) |
+
+## Kids and baby
+
+| Device | Entity ID | Area | Integration |
+| --- | --- | --- | --- |
+| Sophie's white noise (Momcozy) | `switch.sophie_sound_machine` | Sophie's Room | Tuya / Tuya Local |
+| Preston's sound machine (Momcozy) | `switch.preston_sound_machine` | Preston's Room | Tuya / Tuya Local |
+| Parker's sound machine (Govee) | `switch.parker_sound_machine` | Parker's Room | Govee |
+| SNOO | `sensor.snoo_state` | Sophie's Room | Happiest Baby Snoo |
+| Parker's Room camera | `camera.parker_room` | Parker's Room | Confirm brand |
+
+If a sound machine shows up as a `light`, `fan` or `media_player` instead of a switch,
+keep its entity type and update the three dashboard lines that reference it.
+
+## Safety, security, appliances
+
+| Device | Entity ID | Area | Integration |
+| --- | --- | --- | --- |
+| CO Detector | `binary_sensor.entryway_co_detector` | Entryway | Kidde HomeSafe (HACS) |
+| Mandoor Lock | `lock.man_door` | Outside | Eufy Security add-on or Matter |
+| Outside doorbell | `camera.front_doorbell`, `event.front_doorbell_chime` | Outside | Google Nest |
+| Upper / Lower Oven | `sensor.upper_oven_status`, `sensor.lower_oven_status` | Kitchen | GE Home (SmartHQ) |
+| Washer / Dryer | `sensor.washer_status`, `sensor.dryer_status` | Laundry Room | LG ThinQ |
+| Living Room TV | `media_player.living_room_tv` | Living Room | Samsung Smart TV |
+| Roborock Saros 10R | `vacuum.robot_vacuum` | (no area) | Roborock |
+| Leak sensors (to buy) | `binary_sensor.laundry_leak`, `binary_sensor.water_heater_leak`, `binary_sensor.kitchen_sink_leak` | As named | Zigbee |
+
+## Calendars, lists, car, money, outdoor
+
+| Thing | Entity ID | How it's added |
+| --- | --- | --- |
+| Family / Paul / Lyss calendars | `calendar.family`, `calendar.paul`, `calendar.lyss` | Google Calendar integration |
+| School calendar(s) | `calendar.school` | Remote Calendar integration (school iCal link) |
+| Meals | `calendar.meals` | Remote Calendar (Herrmann Kitchen feed) or Local Calendar "Meals" |
+| Family to-do, Groceries | `todo.family_to_do`, `todo.groceries` | Local To-do integration (two lists) |
+| Tesla battery | `sensor.tesla_battery` | Teslemetry or Tesla Fleet |
+| Net worth | `sensor.monarch_net_worth` | Monarch Money (pick the account/net-worth sensor and rename it) |
+| Drip zones | `switch.left_drip_zone`, `switch.right_drip_zone` | Orbit B-hyve (HACS) |
+| Pet feeder | `sensor.pet_feeder_status` | Tuya, if the PETZERO feeder pairs to Smart Life |
+| Paul's office display | `media_player.pauls_office_display` | Google Cast |
+| Weather | `weather.forecast_home` | Created automatically at onboarding |
+| People | `person.paul`, `person.lyss`, `person.parker`, `person.preston` | Settings > People (add UniFi + phone trackers to Paul and Lyss; Parker and Preston need no login, just a photo) |
+
+## Created by these config files (nothing to rename)
+
+`counter.parker_stars`, `counter.preston_stars`, `counter.*_prizes_waiting`, `counter.*_total_stars`,
+`sensor.star_jar_history`, `sensor.house_status`, `sensor.people_home`, `sensor.tonights_dinner`,
+`sensor.events_left_today`, `input_select.house_mode`, `script.goodnight`, `script.good_morning`,
+light groups and `switch.holiday_lights`.
+
+## Phones and tablets (Companion app device names)
+
+| Device | Name in the app | Notify action |
+| --- | --- | --- |
+| Paul's iPhone | Paul iPhone | `notify.mobile_app_paul_iphone` |
+| Lyss's iPhone | Lyss iPhone | `notify.mobile_app_lyss_iphone` |
+| Kitchen iPad (13") | Kitchen iPad | `notify.mobile_app_kitchen_ipad` |
+| Hallway iPad (11") | Hallway iPad | `notify.mobile_app_hallway_ipad` |
+
+Set each device's name in the Companion app (App Settings → Companion App → Device name)
+before signing in, so the notify actions match.
+
+## Person colors
+
+| Person | Color |
+| --- | --- |
+| Paul | Blue `#3B82F6` |
+| Lyss | Pink `#EC4899` |
+| Parker | Green `#22C55E` |
+| Preston | Orange `#F97316` |
+| Sophie | Purple `#A855F7` |
+| Family / shared | Teal `#14B8A6` |
+| School | Yellow `#EAB308` |
+| Meals | Red `#EF4444` |
