@@ -55,6 +55,34 @@ script:
         data:
           option: Night
 
+  # Leaving the house (button on the wall iPads and phones). Holiday and outside
+  # lights are left alone so the house still looks lived-in.
+  leaving_home:
+    alias: Leaving the house
+    icon: mdi:home-export-outline
+    mode: single
+    sequence:
+      - action: light.turn_off
+        target:
+          entity_id: light.all_inside_lights
+      - action: lock.lock
+        target:
+          entity_id: lock.man_door
+        continue_on_error: true
+      - action: climate.set_preset_mode
+        target:
+          entity_id:
+            - climate.downstairs
+            - climate.upstairs
+        data:
+          preset_mode: eco
+        continue_on_error: true
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.house_mode
+        data:
+          option: Away
+
   good_morning:
     alias: Good morning
     icon: mdi:weather-sunny
@@ -115,3 +143,12 @@ automation:
           entity_id: input_select.house_mode
         data:
           option: Home
+      # undo Leaving's thermostat setback
+      - action: climate.set_preset_mode
+        target:
+          entity_id:
+            - climate.downstairs
+            - climate.upstairs
+        data:
+          preset_mode: none
+        continue_on_error: true

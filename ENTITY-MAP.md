@@ -85,7 +85,7 @@ keep its entity type and update the three dashboard lines that reference it.
 | --- | --- | --- | --- |
 | CO Detector | `binary_sensor.entryway_co_detector` | Entryway | Kidde HomeSafe (HACS) |
 | Mandoor Lock | `lock.man_door` | Outside | Eufy Security add-on or Matter |
-| Outside doorbell | `camera.front_doorbell`, `event.front_doorbell_chime` | Outside | Google Nest |
+| Outside doorbell | `camera.front_doorbell`, `event.front_doorbell_chime` | Outside | Google Nest. The chime event pops the live camera on the wall iPads |
 | Upper / Lower Oven | `sensor.upper_oven_status`, `sensor.lower_oven_status` | Kitchen | GE Home (SmartHQ) |
 | Washer / Dryer | `sensor.washer_status`, `sensor.dryer_status` | Laundry Room | LG ThinQ |
 | Living Room TV | `media_player.living_room_tv` | Living Room | Samsung Smart TV |

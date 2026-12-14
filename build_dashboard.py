@@ -172,6 +172,7 @@ household = {"type": "grid", "cards": [
 
 quick = {"type": "grid", "cards": [
     heading("Quick actions", "mdi:flash"),
+    full(action_btn("Leaving the house", "mdi:home-export-outline", "script.leaving_home", "#6366F1")),
     half(toggle("light.all_inside_lights", "All lights", "mdi:home-lightbulb", C["light"])),
     half(toggle("light.outside_lights", "Outside", "mdi:outdoor-lamp", C["light"])),
     half(action_btn("Goodnight", "mdi:weather-night", "script.goodnight", C["accent"])),
@@ -290,7 +291,8 @@ NAV_ITEMS = [
     {"name": CAR_NAME, "icon": "mdi:car-electric", "navigate": "/family-home/home#car"},
 ]
 # wall iPads (1000px+) show these tabs in the header; phones keep the floating bottom bar
-NAV = {"type": "custom:house-nav-card", "base": "/family-home", "items": NAV_ITEMS}
+NAV = {"type": "custom:house-nav-card", "base": "/family-home", "items": NAV_ITEMS,
+       "doorbell": {"camera": "camera.front_doorbell", "ring": "event.front_doorbell_chime", "name": "Front door"}}
 NAV_HOME = dict(NAV, hide_min_width=1000)
 
 HEADER_CARD = {
@@ -598,13 +600,22 @@ THERMOSTATS = {"type": "custom:house-climate-card", "zones": [
     {"entity": "climate.upstairs", "name": "Upstairs"},
 ]}
 
-# The four everyday buttons; the rest stay in the room pop-ups and on phones.
-WALL_ACTIONS = {"type": "custom:house-actions-card", "actions": [
+# Leaving (big) plus the four everyday buttons; the rest stay in the room pop-ups and on phones.
+LEAVING = {"name": "Leaving", "icon": "mdi:home-export-outline", "service": "script.leaving_home", "color": "#6366F1", "tall": True}
+WALL_ACTIONS = {"type": "custom:house-actions-card", "columns": 3, "tiles": True, "actions": [
+    LEAVING,
     {"name": "All lights", "icon": "mdi:home-lightbulb", "entity": "light.all_inside_lights", "color": C["light"]},
     {"name": "Outside", "icon": "mdi:outdoor-lamp", "entity": "light.outside_lights", "color": C["light"]},
     {"name": "Goodnight", "icon": "mdi:weather-night", "service": "script.goodnight", "color": C["accent"]},
-    {"name": "Good morning", "icon": "mdi:weather-sunny", "service": "script.good_morning", "color": C["light"]},
+    {"name": "Morning", "icon": "mdi:weather-sunny", "service": "script.good_morning", "color": C["light"]},
 ]}
+
+# Front doorbell: snapshot tile on the wall panel; a ring pops the live camera full screen
+# on the wall iPads (any tab, via the nav bar) for 90 seconds. Phones get the push notification.
+DOORBELL = {"camera": "camera.front_doorbell", "ring": "event.front_doorbell_chime", "name": "Front door",
+            "popup_min_width": 1000, "popup_seconds": 90}
+DOOR_TILE = {"type": "custom:house-door-card", **DOORBELL}
+THERMOSTATS_WALL = dict(THERMOSTATS, compact=True)
 
 ROOMS_COMPACT = dict(ROOMS_CARD, compact=True)
 EV_TILE = {"type": "custom:ev-card", "mode": "compact", "style": "app", "name": CAR_NAME, "navigate": "#car",
@@ -620,9 +631,9 @@ PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
          "breakpoints": [
              # 13" and 11" landscape: car + lists | today + money | rooms, thermostats across the bottom
              {"min_width": 1000, "columns": "1.25fr 1fr 0.9fr",
-              "rows": "auto minmax(0, 0.85fr) minmax(0, 1fr) auto auto",
+              "rows": "auto minmax(0, 1fr) minmax(0, 1fr) auto auto",
               "areas": ["header header header", "car today rooms", "lists today rooms", "lists money rooms",
-                        "climate climate quick"]},
+                        "climate door quick"]},
          ],
          "cards": [
              {"area": "header", "card": HEADER_CARD, "fit": "auto"},
@@ -631,7 +642,8 @@ PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
              {"area": "today", "card": TODAY_LIST, "scroll": True},
              {"area": "lists", "card": LISTS},
              {"area": "rooms", "card": ROOMS_COMPACT},
-             {"area": "climate", "card": THERMOSTATS, "fit": "auto"},
+             {"area": "climate", "card": THERMOSTATS_WALL, "fit": "auto"},
+             {"area": "door", "card": DOOR_TILE},
              {"area": "quick", "card": WALL_ACTIONS},
          ]}
 

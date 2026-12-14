@@ -29,13 +29,13 @@ views:
       breakpoints:
       - min_width: 1000
         columns: 1.25fr 1fr 0.9fr
-        rows: auto minmax(0, 0.85fr) minmax(0, 1fr) auto auto
+        rows: auto minmax(0, 1fr) minmax(0, 1fr) auto auto
         areas:
         - header header header
         - car today rooms
         - lists today rooms
         - lists money rooms
-        - climate climate quick
+        - climate door quick
       cards:
       - area: header
         card: &id002
@@ -385,20 +385,34 @@ views:
                 label: Feeder
           compact: true
       - area: climate
-        card: &id004
+        card:
           type: custom:house-climate-card
-          zones:
+          zones: &id004
           - entity: climate.downstairs
             name: Downstairs
           - entity: climate.upstairs
             name: Upstairs
-          grid_options:
-            columns: 12
+          compact: true
         fit: auto
+      - area: door
+        card:
+          type: custom:house-door-card
+          camera: camera.front_doorbell
+          ring: event.front_doorbell_chime
+          name: Front door
+          popup_min_width: 1000
+          popup_seconds: 90
       - area: quick
         card:
           type: custom:house-actions-card
+          columns: 3
+          tiles: true
           actions:
+          - name: Leaving
+            icon: mdi:home-export-outline
+            service: script.leaving_home
+            color: '#6366F1'
+            tall: true
           - name: All lights
             icon: mdi:home-lightbulb
             entity: light.all_inside_lights
@@ -411,7 +425,7 @@ views:
             icon: mdi:weather-night
             service: script.goodnight
             color: '#8D7BFF'
-          - name: Good morning
+          - name: Morning
             icon: mdi:weather-sunny
             service: script.good_morning
             color: '#FBBF24'
@@ -463,7 +477,10 @@ views:
       heading: Climate
       heading_style: title
       icon: mdi:thermostat
-    - *id004
+    - type: custom:house-climate-card
+      zones: *id004
+      grid_options:
+        columns: 12
     visibility: *id003
   - type: grid
     cards:
@@ -479,6 +496,17 @@ views:
       heading: Quick actions
       heading_style: title
       icon: mdi:flash
+    - type: custom:bubble-card
+      card_type: button
+      button_type: name
+      name: Leaving the house
+      icon: mdi:home-export-outline
+      tap_action:
+        action: perform-action
+        perform_action: script.leaving_home
+      styles: '.bubble-icon { color: #6366F1 !important; }'
+      grid_options:
+        columns: 12
     - type: custom:bubble-card
       card_type: button
       button_type: switch
@@ -1647,6 +1675,10 @@ views:
     - type: custom:house-nav-card
       base: /family-home
       items: *id007
+      doorbell: &id009
+        camera: camera.front_doorbell
+        ring: event.front_doorbell_chime
+        name: Front door
       hide_min_width: 1000
       grid_options:
         columns: 12
@@ -1731,10 +1763,11 @@ views:
           action: url
           url_path: https://claude.ai/artifact/GoWUmCecTf1ykWQFtJiaq9
         styles: '.bubble-icon { color: #EF4444 !important; }'
-    - &id009
+    - &id010
       type: custom:house-nav-card
       base: /family-home
       items: *id007
+      doorbell: *id009
       grid_options:
         columns: full
 - title: Star Jar
@@ -1791,5 +1824,5 @@ views:
         columns: 12
   - type: grid
     cards:
-    - *id009
+    - *id010
     column_span: 3
