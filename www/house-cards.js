@@ -747,7 +747,7 @@ class HouseHeroCard extends HTMLElement {
     const wins = (c.photo_windows || [])
       .map((w) => {
         const on = this._on(w.entity);
-        if (!on) return "";
+        if (!on) return dark ? `<div class="unlit" style="${box(w.x, w.y, w.w, w.h)}"></div>` : "";
         const glass = `background-image:url('${c.image}');background-size:${(IW / w.w) * 100}% ${(IH / w.h) * 100}%;background-position:${(w.x / (IW - w.w)) * 100}% ${(w.y / (IH - w.h)) * 100}%;`;
         return `<div class="win" style="${box(w.x, w.y, w.w, w.h)};${glass}opacity:${dark ? 1 : 0.55}"></div>
           ${dark ? `<div class="halo" style="${box(w.x - w.w * 0.6, w.y - w.h * 0.5, w.w * 2.2, w.h * 2)}"></div>` : ""}`;
@@ -777,7 +777,10 @@ class HouseHeroCard extends HTMLElement {
           .join("")
       : "";
 
-    const up = outside && dark
+    const facade = outside && dark && c.photo_facade
+      ? `<img class="facade" src="${c.image}" alt="" style="clip-path:polygon(${c.photo_facade.map(([x, y]) => `${pct(x, IW)} ${pct(y, IH)}`).join(",")})">`
+      : "";
+    const up = outside && dark && !c.photo_facade
       ? (c.photo_uplights || []).map(([x, yb, hh]) => `<div class="upl" style="${box(x - hh * 0.32, yb - hh, hh * 0.64, hh)}"></div>
           <div class="upsrc" style="${box(x - 10, yb - 6, 20, 10)}"></div>`).join("")
       : "";
@@ -807,10 +810,15 @@ class HouseHeroCard extends HTMLElement {
         .win { position:absolute; border-radius:2px;
           filter: brightness(1.55) sepia(1) saturate(2.6) hue-rotate(-14deg) contrast(1.05);
           box-shadow: 0 0 6px rgba(255,190,90,.6); }
+        .unlit { position:absolute; background: rgba(8,10,18,.78); border-radius:2px; }
         .halo { position:absolute; border-radius:50%; pointer-events:none; mix-blend-mode: screen;
           background: radial-gradient(closest-side, rgba(255,186,90,.40), rgba(255,170,70,.12) 55%, transparent 72%); }
         .lamp { position:absolute; border-radius:50%; mix-blend-mode: screen; pointer-events:none;
           background: radial-gradient(closest-side, rgba(255,205,120,.85), rgba(255,170,80,.25) 45%, transparent 75%); }
+        .stage img.facade { position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
+          filter: brightness(.9) sepia(.7) saturate(2.1) hue-rotate(-14deg) contrast(1.15);
+          -webkit-mask-image: linear-gradient(0deg, #000 0%, rgba(0,0,0,.92) 55%, rgba(0,0,0,.8) 100%);
+          mask-image: linear-gradient(0deg, #000 0%, rgba(0,0,0,.92) 55%, rgba(0,0,0,.8) 100%); }
         .upl { position:absolute; pointer-events:none; mix-blend-mode: screen; filter: blur(4px);
           background: radial-gradient(42% 100% at 50% 100%, rgba(255,220,160,.95), rgba(255,200,125,.5) 38%, rgba(255,190,110,.16) 68%, transparent 88%); }
         .upsrc { position:absolute; border-radius:50%; background: rgba(255,235,190,.8); box-shadow: 0 0 8px 3px rgba(255,210,140,.6); }
@@ -844,7 +852,7 @@ class HouseHeroCard extends HTMLElement {
         <div class="stage">
           <img src="${c.image}" alt="">
           <div class="tint"></div>
-          ${up}${wins}${lamps}${ev}${garland}${twinkle}
+          ${facade}${up}${wins}${lamps}${ev}${garland}${twinkle}
         </div>
         ${precip}
         <div class="shade"></div>

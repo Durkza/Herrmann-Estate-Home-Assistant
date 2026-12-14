@@ -141,31 +141,31 @@ views:
       car: sensor.car_charging_status
       navigate: '#outside'
       photo_windows:
-      - name: Upstairs 1
-        entity: light.parker_room_lights
+      - name: Sophie (left)
+        entity: light.sophie_room_lights
         x: 1274
         y: 521
         w: 60
         h: 108
-      - name: Upstairs 2
-        entity: light.parker_room_lights
+      - name: Sophie (right)
+        entity: light.sophie_room_lights
         x: 1421
         y: 521
         w: 60
         h: 108
-      - name: Upstairs center
-        entity: light.upstairs_hall_light
+      - name: Foyer
+        entity: null
         x: 1604
         y: 521
         w: 60
         h: 108
-      - name: Upstairs 4
+      - name: Preston (left)
         entity: light.preston_room_lights
         x: 1787
         y: 521
         w: 61
         h: 108
-      - name: Upstairs 5
+      - name: Preston (right)
         entity: light.preston_room_lights
         x: 1935
         y: 521
@@ -177,28 +177,46 @@ views:
         y: 549
         w: 44
         h: 72
-      - name: Front room
-        entity: light.dining_room_lights
+      - name: Lyss's office
+        entity: light.lyss_office_lights
         x: 1822
         y: 745
         w: 174
         h: 140
-      photo_uplights:
+      photo_facade:
+      - - 676
+        - 990
+      - - 668
+        - 688
+      - - 968
+        - 402
+      - - 1205
+        - 640
+      - - 1198
+        - 488
+      - - 1384
+        - 306
+      - - 1563
+        - 482
+      - - 1712
+        - 482
+      - - 1886
+        - 300
+      - - 2088
+        - 490
+      - - 2072
+        - 500
+      - - 2072
+        - 990
+      photo_lamps:
       - - 705
-        - 985
-        - 340
-      - - 1222
-        - 985
-        - 380
-      - - 1512
-        - 985
-        - 340
-      - - 1795
-        - 960
-        - 360
-      - - 2068
-        - 960
-        - 380
+        - 790
+      - - 1205
+        - 795
+      - - 1523
+        - 800
+      - - 1695
+        - 768
       photo_twinkle:
       - - 1790
         - 900

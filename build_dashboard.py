@@ -306,17 +306,21 @@ HERO = {"type": "custom:house-hero-card", "caption": "Herrmann Estate", "height"
         "holiday": "switch.holiday_lights", "outside": "light.outside_lights",
         "car": "sensor.car_charging_status", "navigate": "#outside",
         "photo_windows": [
-            {"name": "Upstairs 1", "entity": "light.parker_room_lights", "x": 1274, "y": 521, "w": 60, "h": 108},
-            {"name": "Upstairs 2", "entity": "light.parker_room_lights", "x": 1421, "y": 521, "w": 60, "h": 108},
-            {"name": "Upstairs center", "entity": "light.upstairs_hall_light", "x": 1604, "y": 521, "w": 60, "h": 108},
-            {"name": "Upstairs 4", "entity": "light.preston_room_lights", "x": 1787, "y": 521, "w": 61, "h": 108},
-            {"name": "Upstairs 5", "entity": "light.preston_room_lights", "x": 1935, "y": 521, "w": 62, "h": 108},
+            # Sophie's room has no smart light yet: add one and put it here to make these glow
+            {"name": "Sophie (left)", "entity": "light.sophie_room_lights", "x": 1274, "y": 521, "w": 60, "h": 108},
+            {"name": "Sophie (right)", "entity": "light.sophie_room_lights", "x": 1421, "y": 521, "w": 60, "h": 108},
+            # two-story foyer: no smart switch yet
+            {"name": "Foyer", "entity": None, "x": 1604, "y": 521, "w": 60, "h": 108},
+            {"name": "Preston (left)", "entity": "light.preston_room_lights", "x": 1787, "y": 521, "w": 61, "h": 108},
+            {"name": "Preston (right)", "entity": "light.preston_room_lights", "x": 1935, "y": 521, "w": 62, "h": 108},
             {"name": "Over garage", "entity": "light.game_room_light", "x": 944, "y": 549, "w": 44, "h": 72},
-            {"name": "Front room", "entity": "light.dining_room_lights", "x": 1822, "y": 745, "w": 174, "h": 140},
+            {"name": "Lyss's office", "entity": "light.lyss_office_lights", "x": 1822, "y": 745, "w": 174, "h": 140},
         ],
-        # outside lights = ground uplights washing the brick: [x, ground y, beam height]
-        "photo_uplights": [[705, 985, 340], [1222, 985, 380], [1512, 985, 340], [1795, 960, 360],
-                           [2068, 960, 380]],
+        # outside lights = uplighting that washes the whole brick front amber, plus the
+        # garage sconces and the lamp post; facade outline below is in photo pixels
+        "photo_facade": [[676, 990], [668, 688], [968, 402], [1205, 640], [1198, 488], [1384, 306],
+                         [1563, 482], [1712, 482], [1886, 300], [2088, 490], [2072, 500], [2072, 990]],
+        "photo_lamps": [[705, 790], [1205, 795], [1523, 800], [1695, 768]],
         # holiday lights: twinkle in the front beds + glow on the door wreath
         "photo_twinkle": [[1790, 900, 2110, 1000, 26], [560, 930, 700, 990, 8], [1560, 930, 1640, 990, 6]],
         "photo_wreath": [1640, 822, 34],
