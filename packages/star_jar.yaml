@@ -1,5 +1,6 @@
 # =============================================================================
-# Star Jar v2: good-behavior stars for Parker and Preston
+# Star Jar v2: good-behavior stars for Parker and Preston (Sophie's jar is
+# ready but hidden until input_boolean.star_jar_sophie is turned on)
 # -----------------------------------------------------------------------------
 # - Each boy has a jar with 10 spots. Every star fills a spot.
 # - When the jar is full (10 stars) it stays full for a few seconds so the
@@ -24,6 +25,12 @@ counter:
     initial: 0
     minimum: 0
     restore: true
+  sophie_stars:
+    name: Sophie's star jar
+    icon: mdi:star
+    initial: 0
+    minimum: 0
+    restore: true
   parker_prizes_waiting:
     name: Parker's prizes waiting
     icon: mdi:gift
@@ -32,6 +39,12 @@ counter:
     restore: true
   preston_prizes_waiting:
     name: Preston's prizes waiting
+    icon: mdi:gift
+    initial: 0
+    minimum: 0
+    restore: true
+  sophie_prizes_waiting:
+    name: Sophie's prizes waiting
     icon: mdi:gift
     initial: 0
     minimum: 0
@@ -48,6 +61,20 @@ counter:
     initial: 0
     minimum: 0
     restore: true
+
+  sophie_total_stars:
+    name: Sophie's all-time stars
+    icon: mdi:star-circle
+    initial: 0
+    minimum: 0
+    restore: true
+
+# Turn on when Sophie is ready for her own jar (Settings > Helpers, or ask Claude).
+# Off: the Star Jar page shows just the boys. On: a third pink jar appears.
+input_boolean:
+  star_jar_sophie:
+    name: Show Sophie's star jar
+    icon: mdi:star-face
 
 input_text:
   star_jar_reason:
@@ -73,6 +100,8 @@ script:
                 value: parker
               - label: Preston
                 value: preston
+              - label: Sophie
+                value: sophie
     sequence:
       - variables:
           goal: 10 # STAR GOAL
@@ -138,6 +167,8 @@ script:
                 value: parker
               - label: Preston
                 value: preston
+              - label: Sophie
+                value: sophie
     sequence:
       - variables:
           jar: "counter.{{ child }}_stars"
@@ -183,6 +214,8 @@ script:
                 value: parker
               - label: Preston
                 value: preston
+              - label: Sophie
+                value: sophie
     sequence:
       - variables:
           waiting: "counter.{{ child }}_prizes_waiting"
@@ -232,7 +265,7 @@ template:
             {% elif trigger.id == 'earned' %}
               {% set msg = '🎉 ' ~ kid ~ ' filled the jar! Prize earned' %}
             {% else %}
-              {% set msg = '🎁 ' ~ kid ~ ' got his prize' %}
+              {% set msg = '🎁 ' ~ kid ~ ' got ' ~ ('her' if kid == 'Sophie' else 'his') ~ ' prize' %}
             {% endif %}
             {% set old = (this.attributes.events if this is defined and this.attributes is defined and this.attributes.events is defined else []) %}
             {{ ([{'when': now().strftime('%a %-I:%M %p'), 'what': msg}] + old)[:25] }}
@@ -244,4 +277,5 @@ template:
         default_entity_id: sensor.prizes_waiting
         icon: mdi:gift-outline
         state: >
-          {{ (states('counter.parker_prizes_waiting') | int(0)) + (states('counter.preston_prizes_waiting') | int(0)) }}
+          {{ (states('counter.parker_prizes_waiting') | int(0)) + (states('counter.preston_prizes_waiting') | int(0))
+             + (states('counter.sophie_prizes_waiting') | int(0)) }}

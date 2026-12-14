@@ -780,21 +780,35 @@ GROWNUPS = {"type": "vertical-stack", "cards": [
      "{% set ev = state_attr('sensor.star_jar_history', 'events') or [] %}"
      "{% for e in ev[:12] %}**{{ e.when }}** · {{ e.what }}\n\n{% else %}No stars yet.{% endfor %}"},
 ]}
-STAR_PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
-              "breakpoints": [{"min_width": 1000, "columns": "1fr 1fr 0.8fr", "rows": "auto minmax(0, 1fr)",
-                               "areas": ["header header header", "parker preston grown"]}],
-              "cards": [
-                  {"area": "header", "card": HEADER_PLAIN, "fit": "auto"},
-                  {"area": "parker", "card": star_card("parker", "Parker", "🏎️"), "scroll": True},
-                  {"area": "preston", "card": star_card("preston", "Preston", "🦖"), "scroll": True},
-                  {"area": "grown", "card": GROWNUPS, "scroll": True},
-              ]}
+SOPHIE_ON = [{"condition": "state", "entity": "input_boolean.star_jar_sophie", "state": "on"}]
+SOPHIE_OFF = [{"condition": "state", "entity": "input_boolean.star_jar_sophie", "state_not": "on"}]
+SOPHIE_STAR = dict(star_card("sophie", "Sophie", "🎀"), color="#F472B6")  # pink, red bow
 
+
+def star_panel(with_sophie):
+    kids = ["parker", "preston"] + (["sophie"] if with_sophie else [])
+    cols = " ".join(["1fr"] * len(kids)) + (" 0.8fr" if not with_sophie else " 0.7fr")
+    cards = [{"area": "header", "card": HEADER_PLAIN, "fit": "auto"},
+             {"area": "parker", "card": star_card("parker", "Parker", "🏎️"), "scroll": True},
+             {"area": "preston", "card": star_card("preston", "Preston", "🦖"), "scroll": True},
+             {"area": "grown", "card": GROWNUPS, "scroll": True}]
+    if with_sophie:
+        cards.insert(3, {"area": "sophie", "card": SOPHIE_STAR, "scroll": True})
+    n = len(kids) + 1
+    return {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
+            "breakpoints": [{"min_width": 1000, "columns": cols, "rows": "auto minmax(0, 1fr)",
+                             "areas": [" ".join(["header"] * n), " ".join(kids + ["grown"])]}],
+            "cards": cards}
+
+
+# Sophie's jar is built but hidden until input_boolean.star_jar_sophie is on.
 star_sections = [
-    span({"type": "grid", "visibility": WIDE, "cards": [full(STAR_PANEL)]}, 4),
+    span({"type": "grid", "visibility": WIDE + SOPHIE_OFF, "cards": [full(star_panel(False))]}, 4),
+    span({"type": "grid", "visibility": WIDE + SOPHIE_ON, "cards": [full(star_panel(True))]}, 4),
     narrow({"type": "grid", "cards": [full(HEADER_PLAIN)]}),
     narrow({"type": "grid", "cards": [full(star_card("parker", "Parker", "🏎️"))]}),
     narrow({"type": "grid", "cards": [full(star_card("preston", "Preston", "🦖"))]}),
+    {"type": "grid", "visibility": NARROW + SOPHIE_ON, "cards": [full(SOPHIE_STAR)]},
     narrow({"type": "grid", "cards": [heading("For grown-ups", "mdi:account-supervisor"), full(GROWNUPS)]}),
     {"type": "grid", "cards": [full(NAV_HOME)]},
 ]

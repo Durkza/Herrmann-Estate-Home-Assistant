@@ -20,7 +20,8 @@ views:
   sections:
   - type: grid
     visibility: &id008
-    - condition: screen
+    - &id020
+      condition: screen
       media_query: '(min-width: 1000px)'
     cards:
     - type: custom:house-panel-card
@@ -462,7 +463,8 @@ views:
     cards:
     - *id002
     visibility: &id003
-    - condition: screen
+    - &id022
+      condition: screen
       media_query: '(max-width: 999px)'
   - type: grid
     cards:
@@ -1878,7 +1880,11 @@ views:
   dense_section_placement: true
   sections:
   - type: grid
-    visibility: *id008
+    visibility:
+    - *id020
+    - condition: state
+      entity: input_boolean.star_jar_sophie
+      state_not: 'on'
     cards:
     - type: custom:house-panel-card
       offset: 28
@@ -1920,7 +1926,7 @@ views:
           fullscreen: true
         scroll: true
       - area: grown
-        card: &id020
+        card: &id021
           type: vertical-stack
           cards:
           - type: entities
@@ -1935,6 +1941,73 @@ views:
               {% else %}No stars yet.{% endfor %}
           grid_options:
             columns: 12
+        scroll: true
+      grid_options:
+        columns: full
+    column_span: 4
+  - type: grid
+    visibility:
+    - *id020
+    - &id023
+      condition: state
+      entity: input_boolean.star_jar_sophie
+      state: 'on'
+    cards:
+    - type: custom:house-panel-card
+      offset: 28
+      gap: 14
+      breakpoints:
+      - min_width: 1000
+        columns: 1fr 1fr 1fr 0.7fr
+        rows: auto minmax(0, 1fr)
+        areas:
+        - header header header header
+        - parker preston sophie grown
+      cards:
+      - area: header
+        card: *id010
+        fit: auto
+      - area: parker
+        card:
+          type: custom:star-jar-card
+          child: parker
+          name: Parker
+          avatar: 🏎️
+          avatar_scale: 74
+          person: person.parker
+          color: '#22C55E'
+          goal: 10
+          sound: true
+          fullscreen: true
+        scroll: true
+      - area: preston
+        card:
+          type: custom:star-jar-card
+          child: preston
+          name: Preston
+          avatar: 🦖
+          person: person.preston
+          color: '#0EA5E9'
+          goal: 10
+          sound: true
+          fullscreen: true
+        scroll: true
+      - area: sophie
+        card: &id024
+          type: custom:star-jar-card
+          child: sophie
+          name: Sophie
+          avatar: 🎀
+          person: person.sophie
+          color: '#F472B6'
+          goal: 10
+          sound: true
+          fullscreen: true
+          grid_options:
+            columns: 12
+        scroll: true
+      - area: grown
+        card: *id021
         scroll: true
       grid_options:
         columns: full
@@ -1973,12 +2046,18 @@ views:
         columns: 12
     visibility: *id003
   - type: grid
+    visibility:
+    - *id022
+    - *id023
+    cards:
+    - *id024
+  - type: grid
     cards:
     - type: heading
       heading: For grown-ups
       heading_style: title
       icon: mdi:account-supervisor
-    - *id020
+    - *id021
     visibility: *id003
   - type: grid
     cards:

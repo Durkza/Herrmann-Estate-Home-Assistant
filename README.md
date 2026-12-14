@@ -85,6 +85,12 @@ Star Jar card) before handoff.
 `dev/demo_entities.yaml` creates fake devices with the real entity IDs so the dashboard can be
 previewed on a throwaway HA instance. Never copy it to the real house.
 
+## Later: Sophie's Star Jar
+
+Sophie's pink jar (red bow) is already built and hidden. When she's ready, turn on
+**Show Sophie's star jar** (`input_boolean.star_jar_sophie`) in Settings → Devices & services →
+Helpers, and a third jar appears on the Star Jar page on the iPads and phones.
+
 ## Later: Tesla battery and control (optional, free)
 
 The car card is already wired for Tesla Fleet (`TESLA_FLEET` in `build_dashboard.py`, IDs in

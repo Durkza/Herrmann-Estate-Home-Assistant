@@ -24,7 +24,7 @@ template:
                           | select('is_state', 'on') | list %}
           {% set night_or_away = states('input_select.house_mode') in ['Night', 'Away'] %}
           {% set door = is_state('lock.man_door', 'unlocked') and night_or_away %}
-          {% set prizes = (states('counter.parker_prizes_waiting') | int(0)) + (states('counter.preston_prizes_waiting') | int(0)) %}
+          {% set prizes = states('sensor.prizes_waiting') | int(0) %}
           {% set laundry = states('sensor.washer_status') | lower in ['end', 'finished', 'complete', 'done']
                            or states('sensor.dryer_status') | lower in ['end', 'finished', 'complete', 'done'] %}
           {% set rent_late = states('sensor.rent_status') is search('not in yet') %}
@@ -47,6 +47,7 @@ template:
             {% set q = states('counter.preston_prizes_waiting') | int(0) %}
             {% if p > 0 %}{% set ns.m = ns.m + ['Parker has a prize waiting'] %}{% endif %}
             {% if q > 0 %}{% set ns.m = ns.m + ['Preston has a prize waiting'] %}{% endif %}
+            {% if states('counter.sophie_prizes_waiting') | int(0) > 0 %}{% set ns.m = ns.m + ['Sophie has a prize waiting'] %}{% endif %}
             {% if states('sensor.washer_status') | lower in ['end', 'finished', 'complete', 'done'] %}
               {% set ns.m = ns.m + ['Washer is done'] %}
             {% endif %}
