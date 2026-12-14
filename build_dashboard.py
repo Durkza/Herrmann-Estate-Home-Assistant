@@ -240,16 +240,21 @@ money = {"type": "grid", "cards": [
 
 # Tesla's own render of the car (the same "compositor" image the Tesla account shows).
 # For the exact car, copy the image URL from tesla.com > Account > My products and paste it here.
-TESLA_IMAGE = ("https://static-assets.tesla.com/v1/compositor/?model=my&view=STUD_3QTR&size=1440"
-               "&options=$MDLY,$PPSW,$WY19B,$INPB0&bkba_opt=1&crop=0,0,0,0")
+# Car picture: a cut-out of the car saved as www/model-y.png (e.g. cropped from a Tesla
+# app screenshot). Until that file exists the card shows a drawn car in CAR_COLOR.
+TESLA_IMAGE = "/local/model-y.png"
+CAR_COLOR = "#d7263d"
+CAR_NAME = "Hedwig"
 # Home tile: car + charging at a glance (tap opens #car)
 car = {"type": "grid", "cards": [
     heading("Model Y", "mdi:car-electric"),
-    full({"type": "custom:ev-card", "mode": "compact", "name": "Model Y", "navigate": "#car", "image": TESLA_IMAGE}),
+    full({"type": "custom:ev-card", "mode": "compact", "style": "app", "name": CAR_NAME, "navigate": "#car",
+          "image": TESLA_IMAGE, "car_color": CAR_COLOR}),
 ]}
 
-car_popup = popup("#car", "Model Y", "mdi:car-electric", [
-    {"type": "custom:ev-card", "mode": "full", "name": "Model Y", "image": TESLA_IMAGE},
+car_popup = popup("#car", CAR_NAME, "mdi:car-electric", [
+    {"type": "custom:ev-card", "mode": "full", "style": "app", "name": CAR_NAME, "image": TESLA_IMAGE,
+     "car_color": CAR_COLOR},
 ])
 
 money_popup = popup("#money", "Money", "mdi:cash", [
@@ -575,8 +580,8 @@ COMFORT = {"type": "vertical-stack", "cards": [
 ]}
 
 ROOMS_COMPACT = dict(ROOMS_CARD, compact=True)
-EV_TILE = {"type": "custom:ev-card", "mode": "compact", "name": "Model Y", "navigate": "#car", "fill": True,
-           "image": TESLA_IMAGE}
+EV_TILE = {"type": "custom:ev-card", "mode": "compact", "style": "app", "name": CAR_NAME, "navigate": "#car",
+           "fill": True, "image": TESLA_IMAGE, "car_color": CAR_COLOR}
 MONEY_TILE = {"type": "custom:money-card", "mode": "compact", "navigate": "#money", "privacy": True, "mini": True}
 DOOR_CAM = {"type": "picture-entity", "entity": "camera.front_doorbell", "name": "Front door",
             "camera_view": "auto", "show_state": False, "fit_mode": "cover",

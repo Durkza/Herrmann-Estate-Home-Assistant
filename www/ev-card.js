@@ -35,7 +35,12 @@ const EV_DEFAULTS = {
   reminder: "input_boolean.car_plug_in_reminder",
   battery: null,
   range: null,
-  climate: null,      // later, with Tesla Fleet: climate.model_y_climate
+  climate: null,
+  style: "tile",      // "app" = laid out like the Tesla app
+  current: "sensor.wall_connector_current",
+  voltage: "sensor.wall_connector_voltage",
+  max_current: 48,
+  charge_limit: null, time_to_full: null, lock: null, frunk: null, trunk: null, charge_port: null, charge_switch: null,      // later, with Tesla Fleet: climate.model_y_climate
   car_color: "#eef1f4",   // body color for the drawn car (white Model Y)
   image: null,        // optional photo of your car (transparent PNG/WebP), e.g. /local/model-y.webp
   controls: [],       // later, with Tesla Fleet: [{ entity: lock.model_y_lock, name: Lock, icon: mdi:lock }]
@@ -72,7 +77,8 @@ class EvCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     const c = this._config;
-    const ids = [c.status, c.power, c.session, c.month_energy, c.month_cost, c.rate, c.reminder, c.battery, c.range, c.climate];
+    const ids = [c.status, c.power, c.session, c.month_energy, c.month_cost, c.rate, c.reminder, c.battery, c.range, c.climate,
+      c.current, c.voltage, c.charge_limit, c.time_to_full, c.lock, c.frunk, c.trunk, c.charge_port, c.charge_switch];
     const key = ids.map((e) => (e ? hass.states[e]?.last_updated : "")).join("|");
     if (key !== this._key) {
       this._key = key;
@@ -167,6 +173,95 @@ class EvCard extends HTMLElement {
         .join("")}</div>`;
   }
 
+
+  // ------------------------------------------------------------ app style
+  // Laid out like the Tesla app: name, battery + range, car on a dark stage,
+  // a row of controls, then the charging panel. Anything not available yet
+  // (battery, limit, locks: these need Tesla Fleet or the Bluetooth add-on)
+  // is simply left out.
+  _renderApp(ctx) {
+    const c = this._config;
+    const { status, charging, plugged, kw, sess, batt, range, rem, rate, mKwh, mCost, carSvg } = ctx;
+    const green = "#4ADE80";
+    const amps = this._v(c.current);
+    const volts = this._v(c.voltage);
+    const limit = this._v(c.charge_limit);
+    const mins = this._v(c.time_to_full);
+    const mph = charging && kw !== null ? Math.round(kw * c.efficiency) : null;
+    const added = sess === null ? null : Math.round(sess * c.efficiency);
+    const fmtDur = (h) => (h === null ? "" : h < 1 ? `${Math.round(h * 60)} min` : `${Math.floor(h)} hr ${Math.round((h % 1) * 60)} min`);
+
+    // line 1 under the name
+    const battLine = batt !== null
+      ? `<span class="bt"><span class="bt-fill" style="width:${Math.min(batt, 100)}%"></span></span>
+         <b style="color:${charging ? green : "inherit"}">${range !== null ? `${Math.round(range)} mi` : `${Math.round(batt)}%`}</b>
+         ${charging ? `<ha-icon icon="mdi:lightning-bolt" style="color:${green}"></ha-icon>` : ""}`
+      : charging
+      ? `<b style="color:${green}">Charging${kw !== null ? ` · ${kw.toFixed(1)} kW` : ""}</b><ha-icon icon="mdi:lightning-bolt" style="color:${green}"></ha-icon>`
+      : `<b>${plugged ? "Plugged in" : status === "Unknown" ? "Wall Connector offline" : "Not plugged in"}</b>`;
+    // line 2
+    const sub = charging && mins !== null
+      ? `${fmtDur(mins / 60)} remaining to charge limit`
+      : charging
+      ? `${added !== null ? `+${added} mi added` : ""}${mph !== null ? ` · ${mph} mi/hr` : ""}`
+      : plugged ? "Ready to charge" : "Home";
+
+    // control row: only what's connected
+    const ctl = [];
+    const add = (entity, icon, offIcon, name, onStates) => {
+      if (!entity || !this._hass.states[entity]) return;
+      const st = this._hass.states[entity].state;
+      const on = onStates.includes(st);
+      ctl.push(`<button class="ic ${on ? "on" : ""}" data-more="${entity}" title="${name}"><ha-icon icon="${on ? icon : offIcon}"></ha-icon></button>`);
+    };
+    add(c.lock, "mdi:lock-open-variant", "mdi:lock", "Lock", ["unlocked", "open"]);
+    add(c.frunk, "mdi:car-select", "mdi:car-select", "Frunk", ["open"]);
+    add(c.trunk, "mdi:car-back", "mdi:car-back", "Trunk", ["open"]);
+    add(c.climate, "mdi:fan", "mdi:fan-off", "Climate", ["heat_cool", "heat", "cool", "on", "auto"]);
+    add(c.charge_port, "mdi:ev-plug-tesla", "mdi:ev-plug-tesla", "Charge port", ["open"]);
+
+    const stage = `
+      <div class="stage">
+        <div class="pic">${this._carPic(carSvg)}</div>
+      </div>`;
+
+    // charging panel (full view)
+    const facts = [
+      mph !== null ? `${mph} mi/hr` : null,
+      added !== null ? `+${added} mi` : null,
+      amps !== null ? `${Math.round(amps)}/${c.max_current}A` : null,
+      volts !== null ? `${Math.round(volts)}V` : null,
+      amps === null && kw !== null && charging ? `${kw.toFixed(1)} kW` : null,
+    ].filter(Boolean).join(" · ");
+    const barPct = batt !== null ? batt : charging && kw !== null ? (kw / c.max_power) * 100 : 0;
+    const panel = `
+      <div class="cpanel">
+        <div class="ctop"><b>${limit !== null ? `Charge limit: ${Math.round(limit)}%` : "Wall Connector"}</b>
+          <span class="muted">· ${charging ? "Charging" : plugged ? "Plugged in" : "Not plugged in"}</span></div>
+        ${facts ? `<div class="cfacts">${facts}</div>` : ""}
+        <div class="slider"><div class="sfill" style="width:${Math.min(Math.max(barPct, 0), 100)}%"></div>
+          ${limit !== null ? `<div class="knob" style="left:${limit}%"></div>` : ""}</div>
+        <div class="cmonth"><span>This month</span><b>${mKwh === null ? "—" : mKwh.toFixed(0)} kWh · ${mCost === null ? "—" : "$" + mCost.toFixed(2)}</b></div>
+        <div class="cbtns">
+          ${c.charge_switch && this._hass.states[c.charge_switch] ? `<button data-toggle-e="${c.charge_switch}">${this._hass.states[c.charge_switch].state === "on" ? "Stop Charging" : "Start Charging"}</button>` : ""}
+          <button data-rem="1">${rem ? "Plug-in reminder: On" : "Plug-in reminder: Off"}</button>
+          <button data-more="${c.rate}">Rate $${rate === null ? "—" : rate}/kWh</button>
+        </div>
+      </div>`;
+
+    return `
+      <div class="app ${c.mode}" ${c.mode === "compact" ? 'data-nav="1"' : ""}>
+        <div class="atop">
+          <div class="aname">${c.name}${c.mode === "compact" ? `<ha-icon icon="mdi:chevron-down"></ha-icon>` : ""}</div>
+          <div class="aline">${battLine}</div>
+          <div class="asub">${sub}</div>
+        </div>
+        ${stage}
+        ${ctl.length ? `<div class="ctl">${ctl.join("")}</div>` : ""}
+        ${c.mode === "full" ? panel + `<div class="section">${this._bars()}</div>` : ""}
+      </div>`;
+  }
+
   _render() {
     if (!this._hass) return;
     const c = this._config;
@@ -195,7 +290,9 @@ class EvCard extends HTMLElement {
       </svg>`;
 
     let body;
-    if (c.mode === "compact") {
+    if (c.style === "app") {
+      body = this._renderApp({ status, charging, plugged, kw, sess, batt, range, rem, rate, mKwh, mCost, carSvg });
+    } else if (c.mode === "compact") {
       // showcase layout: name + where, big car, big number, bar, one control row
       const where = plugged ? "Home" : status === "Unknown" ? "Wall Connector offline" : "Not plugged in";
       const sub = charging ? `${where} · Charging ${kw === null ? "" : kw.toFixed(1) + " kW"}` : plugged ? `${where} · Plugged in` : where;
@@ -261,8 +358,22 @@ class EvCard extends HTMLElement {
     }
 
     if (c.fill) this.setAttribute("fill", "");
-    this.shadowRoot.innerHTML = `<style>${this._css(col)}</style><ha-card class="${c.mode}">${body}</ha-card>`;
+    this.shadowRoot.innerHTML = `<style>${this._css(col)}</style><ha-card class="${c.mode} ${c.style === "app" ? "appcard" : ""}">${body}</ha-card>`;
     const root = this.shadowRoot;
+    root.querySelectorAll("[data-more]").forEach((b) =>
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const ev = new Event("hass-more-info", { bubbles: true, composed: true });
+        ev.detail = { entityId: b.dataset.more };
+        this.dispatchEvent(ev);
+      })
+    );
+    root.querySelector("[data-rem]")?.addEventListener("click", () =>
+      this._hass.callService("input_boolean", "toggle", { entity_id: c.reminder })
+    );
+    root.querySelector("[data-toggle-e]")?.addEventListener("click", (e) =>
+      this._hass.callService("homeassistant", "toggle", { entity_id: e.currentTarget.dataset.toggleE })
+    );
     root.querySelectorAll("img[data-carimg]").forEach((img) =>
       img.addEventListener("error", () => {
         this._imgFailed = true;
@@ -327,6 +438,47 @@ class EvCard extends HTMLElement {
       .car .flow.on { animation: ev-flow .9s linear infinite; }
       @keyframes ev-flow { to { stroke-dashoffset: -11 } }
       .car .ground { stroke: color-mix(in srgb, var(--primary-text-color) 14%, transparent); stroke-width: 1; }
+      ha-card.appcard { background: linear-gradient(180deg, rgba(28,30,35,.92), rgba(16,17,21,.92)) !important; color: #f3f4f6;
+        --primary-text-color: #f3f4f6; --secondary-text-color: #9aa0aa; overflow: hidden; }
+      .app { display:flex; flex-direction:column; }
+      .app.compact { cursor:pointer; height: 100%; min-height: 0; }
+      .app.compact .stage { min-height: 80px; margin-bottom: -18px; }
+      .atop { padding: 2px 4px 0; }
+      .aname { display:flex; align-items:center; gap: 6px; font-size: 30px; font-weight: 700; letter-spacing: -.01em; }
+      .aname ha-icon { --mdc-icon-size: 26px; color: var(--secondary-text-color); }
+      .aline { display:flex; align-items:center; gap: 10px; margin-top: 4px; font-size: 19px; }
+      .aline ha-icon { --mdc-icon-size: 22px; }
+      .bt { width: 46px; height: 20px; border-radius: 5px; background: rgba(255,255,255,.12); position:relative; overflow:hidden; }
+      .bt-fill { position:absolute; inset: 2px auto 2px 2px; border-radius: 3px; background: #4ADE80; }
+      .asub { margin-top: 6px; font-size: 15px; color: var(--secondary-text-color); }
+      .stage { position:relative; flex: 1; min-height: 150px; margin: 10px -18px 0; border-radius: 0;
+        background: radial-gradient(60% 75% at 50% 55%, rgba(120,125,140,.28), rgba(20,22,28,.0) 70%),
+                    linear-gradient(180deg, rgba(10,12,16,0) 0%, rgba(10,12,16,.35) 100%); }
+      .stage .pic { position:absolute; inset: 6% 12% 10% 6%; display:flex; align-items:center; justify-content:center; }
+      .stage .pic img, .stage .pic .car { width: 100% !important; height: 100%; object-fit: contain; max-height: none;
+        -webkit-box-reflect: below -6px linear-gradient(transparent 70%, rgba(255,255,255,.18)); }
+      .post { position:absolute; right: 7%; top: 14%; bottom: 14%; width: 22px; }
+      .post .pole { position:absolute; left: 9px; top: 18%; bottom: 0; width: 4px; border-radius: 2px; background: #2a2d33; }
+      .post .head { position:absolute; left: 3px; top: 0; width: 16px; height: 30%; border-radius: 8px;
+        background: linear-gradient(180deg, #f3f4f6, #c9ccd2); box-shadow: 0 0 10px rgba(255,255,255,.15); }
+      .ctl { display:flex; justify-content:space-around; padding: 10px 0 2px; }
+      .ic { width: 56px; height: 56px; border-radius: 50%; display:grid; place-items:center; }
+      .ic ha-icon { --mdc-icon-size: 30px; color: var(--secondary-text-color); }
+      .ic.on ha-icon { color: var(--primary-text-color); }
+      .cpanel { margin-top: 14px; padding: 16px 18px; border-radius: 18px; background: rgba(255,255,255,.05);
+        border: 1px solid rgba(255,255,255,.06); }
+      .ctop { font-size: 18px; } .ctop b { font-weight: 700; } .ctop .muted { font-weight: 500; }
+      .cfacts { margin-top: 8px; font-size: 16px; color: var(--secondary-text-color); }
+      .slider { position:relative; height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); margin: 18px 0 14px; }
+      .sfill { height:100%; border-radius: 4px; background: #4ADE80; }
+      .knob { position:absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background:#f1f5f9;
+        box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+      .cmonth { display:flex; justify-content:space-between; font-size: 14px; color: var(--secondary-text-color); }
+      .cmonth b { color: var(--primary-text-color); font-weight: 600; }
+      .cbtns { display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1px; margin: 14px -18px -16px;
+        border-top: 1px solid rgba(255,255,255,.08); }
+      .cbtns button { padding: 16px 10px; text-align:center; font-size: 15px; font-weight: 600; color: var(--secondary-text-color);
+        background: rgba(255,255,255,.02); }
       .show { cursor:pointer; display:flex; flex-direction:column; gap: 6px; }
       .sh2 { display:flex; align-items:center; gap: 14px; }
       .sh2 .logo { width: 44px; height: 44px; border-radius: 50%; display:grid; place-items:center;

@@ -116,6 +116,8 @@ keep its entity type and update the three dashboard lines that reference it.
 | Session energy | `sensor.wall_connector_session_energy` |
 | Energy (lifetime) | `sensor.wall_connector_energy` |
 | Status | `sensor.wall_connector_status` |
+| Phase A current | `sensor.wall_connector_current` |
+| Phase A voltage (or grid voltage) | `sensor.wall_connector_voltage` |
 
 `packages/car.yaml` builds `sensor.car_charging_status`, `sensor.car_charging_power`,
 `sensor.car_charging_this_month` and `sensor.car_charging_cost_month`.

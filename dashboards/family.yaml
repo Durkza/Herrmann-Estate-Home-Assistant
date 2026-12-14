@@ -152,10 +152,12 @@ views:
         card:
           type: custom:ev-card
           mode: compact
-          name: Model Y
+          style: app
+          name: Hedwig
           navigate: '#car'
           fill: true
-          image: https://static-assets.tesla.com/v1/compositor/?model=my&view=STUD_3QTR&size=1440&options=$MDLY,$PPSW,$WY19B,$INPB0&bkba_opt=1&crop=0,0,0,0
+          image: /local/model-y.png
+          car_color: '#d7263d'
       - area: money
         card:
           type: custom:money-card
@@ -565,9 +567,11 @@ views:
       icon: mdi:car-electric
     - type: custom:ev-card
       mode: compact
-      name: Model Y
+      style: app
+      name: Hedwig
       navigate: '#car'
-      image: https://static-assets.tesla.com/v1/compositor/?model=my&view=STUD_3QTR&size=1440&options=$MDLY,$PPSW,$WY19B,$INPB0&bkba_opt=1&crop=0,0,0,0
+      image: /local/model-y.png
+      car_color: '#d7263d'
       grid_options:
         columns: 12
     visibility: *id003
@@ -1613,13 +1617,15 @@ views:
     - type: custom:bubble-card
       card_type: pop-up
       hash: '#car'
-      name: Model Y
+      name: Hedwig
       icon: mdi:car-electric
       cards:
       - type: custom:ev-card
         mode: full
-        name: Model Y
-        image: https://static-assets.tesla.com/v1/compositor/?model=my&view=STUD_3QTR&size=1440&options=$MDLY,$PPSW,$WY19B,$INPB0&bkba_opt=1&crop=0,0,0,0
+        style: app
+        name: Hedwig
+        image: /local/model-y.png
+        car_color: '#d7263d'
       grid_options:
         columns: 12
     - &id014
