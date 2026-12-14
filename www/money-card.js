@@ -47,11 +47,13 @@ const MC_DEFAULTS = {
 };
 
 // one reveal state for every money card on the page
-const MC_REVEAL = { on: false, timer: null };
+// on: null = follow each card's reveal_default; true/false = someone tapped the eye
+const MC_REVEAL = { on: null, timer: null };
 function mcSetReveal(on) {
   MC_REVEAL.on = on;
   clearTimeout(MC_REVEAL.timer);
-  if (on) MC_REVEAL.timer = setTimeout(() => mcSetReveal(false), 120000);
+  // a tap is temporary: after 2 minutes everything goes back to the default
+  MC_REVEAL.timer = setTimeout(() => mcSetReveal(null), 120000);
   window.dispatchEvent(new CustomEvent("money-reveal"));
 }
 
@@ -109,7 +111,7 @@ class MoneyCard extends HTMLElement {
   }
   get _revealed() {
     if (!this._config.privacy) return true;
-    return this._canReveal && MC_REVEAL.on;
+    return this._canReveal && (MC_REVEAL.on ?? !!this._config.reveal_default);
   }
 
   set hass(hass) {
@@ -156,7 +158,7 @@ class MoneyCard extends HTMLElement {
     const abs = Math.abs(v);
     let s;
     if (opts.compact && abs >= 1e6) s = `$${(abs / 1e6).toFixed(abs >= 1e7 ? 1 : 2)}M`;
-    else if (opts.compact && abs >= 1e4) s = `$${(abs / 1e3).toFixed(abs >= 1e5 ? 0 : 1)}K`;
+    else if (opts.compact && abs >= 1e4) s = `$${(abs / 1e3).toFixed(abs >= 1e5 ? 0 : 1).replace(/\.0$/, "")}K`;
     else s = "$" + abs.toLocaleString("en-US", { maximumFractionDigits: 0 });
     if (opts.sign) return (v < 0 ? "−" : "+") + s;
     return v < 0 ? "−" + s : s;
@@ -181,7 +183,8 @@ class MoneyCard extends HTMLElement {
 
   // amount when shown, share of total when hidden
   _amt(v, total, opts = {}) {
-    return this._revealed ? this._money(v, opts) : this._share(v ?? 0, total);
+    if (!this._revealed) return this._share(v ?? 0, total);
+    return opts.both ? `${this._money(v, opts)} <i>${this._share(v ?? 0, total)}</i>` : this._money(v, opts);
   }
 
   _accounts() {
@@ -309,7 +312,7 @@ class MoneyCard extends HTMLElement {
     const up = chg.abs >= 0;
     const col = up ? MC.pos : MC.neg;
     const pct = this._revealed ? ` (${up ? "+" : "−"}${Math.abs(chg.pct).toFixed(1)}%)` : "";
-    return `<span class="chip" style="color:${col};background:color-mix(in srgb, ${col} 16%, transparent)">
+    return `<span class="chip" style="color:color-mix(in srgb, ${col} 70%, white);background:color-mix(in srgb, ${col} 24%, rgba(0,0,0,.25))">
       ${up ? "▲" : "▼"} ${this._money(chg.abs, { sign: true, compact: true })}${pct}<em>${label}</em></span>`;
   }
 
@@ -402,7 +405,7 @@ class MoneyCard extends HTMLElement {
       const tot = cash + inv + other || 1;
       const seg = (v, col) => `<div style="flex:${Math.max(v, 0)};background:${col}"></div>`;
       const legend = (name, v, col, total = assets) =>
-        `<div class="leg"><span class="dot" style="background:${col}"></span><span>${name}</span><b>${this._amt(v, total, { compact: true })}</b></div>`;
+        `<div class="leg"><span class="dot" style="background:${col}"></span><span>${name}</span><b>${this._amt(v, total, { compact: true, both: true })}</b></div>`;
       const debtW = assets ? Math.min((liab / assets) * 100, 100) : 0;
 
       const cats = c.categories
@@ -416,7 +419,7 @@ class MoneyCard extends HTMLElement {
               <div class="cicon"><ha-icon icon="${k.icon || "mdi:tag-outline"}"></ha-icon></div>
               <div class="cmain">
                 <div class="crow"><span>${k.name}</span>
-                  <span class="${over ? "neg" : "muted"}">${!this._revealed ? `${p ? Math.round(((a ?? 0) / p) * 100) : 0}% used` : over ? `${this._money(-rem)} over` : `${this._money(rem)} left`}</span></div>
+                  <span class="${over ? "neg" : "muted"}">${!this._revealed ? `${p ? Math.round(((a ?? 0) / p) * 100) : 0}% used` : `${over ? `${this._money(-rem)} over` : `${this._money(rem)} left`} <i>· ${p ? Math.round(((a ?? 0) / p) * 100) : 0}%</i>`}</span></div>
                 ${this._budgetBar(a ?? 0, p ?? 0, pace, 5)}
                 ${this._revealed ? `<div class="crow tiny"><span>${this._money(a ?? 0)} of ${this._money(p ?? 0)}</span></div>` : ""}
               </div></div>`;
@@ -461,10 +464,10 @@ class MoneyCard extends HTMLElement {
           <div class="shead"><span>What we own</span><b>${this._revealed ? this._money(assets, { compact: true }) : ""}</b></div>
           <div class="stack">${seg(cash, MC.cash)}${seg(inv, MC.invested)}${seg(other, MC.other)}</div>
           <div class="legend">${legend("Cash", cash, MC.cash)}${legend("Invested", inv, MC.invested)}${legend("Home & property", other, MC.other)}</div>
-          ${other > 0 ? `<div class="shead mt"><span>Home equity</span><b>${this._revealed ? this._money(equity, { compact: true }) : `${this._share(equity, other)} <i>owned</i>`}</b></div>
+          ${other > 0 ? `<div class="shead mt"><span>Home equity</span><b>${this._revealed ? `${this._money(equity, { compact: true })} <i>· ${this._share(equity, other)} owned</i>` : `${this._share(equity, other)} <i>owned</i>`}</b></div>
           <div class="stack">${seg(equity, MC.other)}${seg(loans, "color-mix(in srgb, var(--primary-text-color) 22%, transparent)")}</div>
           <div class="legend">${legend("Equity", equity, MC.other, other)}
-            <div class="leg"><span class="dot" style="background:color-mix(in srgb, var(--primary-text-color) 40%, transparent)"></span><span>Mortgage & loans</span><b>${this._amt(loans, other, { compact: true })}</b></div></div>` : ""}
+            <div class="leg"><span class="dot" style="background:color-mix(in srgb, var(--primary-text-color) 40%, transparent)"></span><span>Mortgage & loans</span><b>${this._amt(loans, other, { compact: true, both: true })}</b></div></div>` : ""}
           ${cardsOwed > 50 ? `<div class="crow cardrow"><span><span class="dot" style="background:${MC.debt}"></span>Credit cards</span>
             <b class="neg">${this._revealed ? this._money(-cardsOwed) : "balance due"}</b></div>` : ""}
         </div>`;
@@ -475,17 +478,17 @@ class MoneyCard extends HTMLElement {
         const i = fin ?? 0, o = fout ?? 0, max = Math.max(i, o, 1);
         const net = i - o;
         P.flow = `<div class="section">
-            <div class="shead"><span>${monthName} so far</span><b class="${this._revealed ? (net < 0 ? "neg" : "pos") : ""}">${this._revealed ? this._money(net, { sign: true }) : i ? `${Math.round((o / i) * 100)}% <i>of income spent</i>` : ""}</b></div>
+            <div class="shead"><span>${monthName} so far</span><b class="${this._revealed ? (net < 0 ? "neg" : "pos") : ""}">${this._revealed ? `${this._money(net, { sign: true })}${i ? ` <i>· ${Math.round((o / i) * 100)}% of income spent</i>` : ""}` : i ? `${Math.round((o / i) * 100)}% <i>of income spent</i>` : ""}</b></div>
             <div class="flow"><span>In</span><div class="bar" style="height:10px"><div class="fill" style="width:${(i / max) * 100}%;background:${MC.pos}"></div></div><b>${this._revealed ? this._money(i, { compact: true }) : ""}</b></div>
             <div class="flow"><span>Out</span><div class="bar" style="height:10px"><div class="fill" style="width:${(o / max) * 100}%;background:${MC.warn}"></div></div><b>${this._revealed ? this._money(o, { compact: true }) : ""}</b></div>
           </div>`;
       }
 
       P.budget = `<div class="section">
-          <div class="shead"><span>${monthName} budget</span><b>${this._revealed ? `${this._money(spent)} <i>of ${this._money(planned)}</i>` : `${planned ? Math.round((spent / planned) * 100) : 0}% <i>spent</i>`}</b></div>
+          <div class="shead"><span>${monthName} budget</span><b>${this._revealed ? `${this._money(spent)} <i>of ${this._money(planned)} · ${planned ? Math.round((spent / planned) * 100) : 0}%</i>` : `${planned ? Math.round((spent / planned) * 100) : 0}% <i>spent</i>`}</b></div>
           ${this._budgetBar(spent, planned, pace, 10)}
           <div class="crow tiny"><span>${left >= 0
-            ? this._revealed ? `About ${this._money(left / daysLeft)} a day left` : `${planned ? Math.round((left / planned) * 100) : 0}% left · ${daysLeft} days to go`
+            ? this._revealed ? `${this._money(left)} left · about ${this._money(left / daysLeft)} a day` : `${planned ? Math.round((left / planned) * 100) : 0}% left · ${daysLeft} days to go`
             : this._revealed ? `${this._money(-left)} over` : "Over budget"}</span>
             <span>${Math.round(pace)}% of the month gone</span></div>
           <div class="cats">${cats}</div>
@@ -522,8 +525,8 @@ class MoneyCard extends HTMLElement {
       P.fire = `<div class="section">
           <div class="shead"><span>Financial independence</span><b>${firePct.toFixed(1)}%</b></div>
           <div class="bar" style="height:8px"><div class="fill" style="width:${Math.min(firePct, 100)}%;background:linear-gradient(90deg, ${MC.accent}, ${MC.pos})"></div></div>
-          <div class="crow tiny"><span>${this._revealed ? `${this._money(inv, { compact: true })} invested` : "Invested toward the goal"}</span>
-            <span>${this._revealed ? `target ${this._money(fireTarget, { compact: true })}` : ""}</span></div>
+          <div class="crow tiny"><span>${this._revealed ? `${this._money(inv, { compact: true })} of ${this._money(fireTarget, { compact: true })} invested` : "Invested toward the goal"}</span>
+            <span>${this._revealed ? `${this._money(toGo, { compact: true })} to go` : ""}</span></div>
         </div>`;
 
       P.accounts = this._accountsHtml(assets, liab);
@@ -562,7 +565,7 @@ class MoneyCard extends HTMLElement {
               <span class="aname">${a.name}</span><b class="${a.v < 0 ? "neg" : ""}">${this._amt(a.v, tot)}</b></div>`)
           .join("");
         return `<div class="agroup"><div class="ahead"><span class="dot" style="background:${col}"></span><span>${label}</span>
-          <b>${this._amt(sum, tot)}</b></div>${items}</div>`;
+          <b>${this._amt(sum, tot, { both: true })}</b></div>${items}</div>`;
       })
       .join("");
     return `<div class="section">
@@ -577,7 +580,7 @@ class MoneyCard extends HTMLElement {
     root.querySelectorAll(".eye").forEach((b) =>
       b.addEventListener("click", (e) => {
         e.stopPropagation();
-        mcSetReveal(!MC_REVEAL.on);
+        mcSetReveal(!this._revealed);
       })
     );
     root.querySelectorAll(".tab").forEach((b) =>

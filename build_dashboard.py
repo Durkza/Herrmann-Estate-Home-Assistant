@@ -237,7 +237,7 @@ MONEY_RENTALS = [
 money = {"type": "grid", "cards": [
     heading("Money", "mdi:cash"),
     full({"type": "custom:money-card", "mode": "compact", "navigate": "/family-home/money", "privacy": True,
-          "reveal_users": ["Paul", "Lyss"]}),
+          "reveal_users": ["Paul", "Lyss"], "reveal_default": True}),
 ]}
 
 # Tesla's own render of the car (the same "compositor" image the Tesla account shows).
@@ -276,6 +276,7 @@ car_popup = popup("#car", CAR_NAME, "mdi:car-electric", [
 
 # Only Paul's and Lyss's logins get the eye button; the wall-tablet login always sees percentages.
 MONEY_BASE = {"type": "custom:money-card", "mode": "full", "privacy": True, "reveal_users": ["Paul", "Lyss"],
+              "reveal_default": True,  # Paul and Lyss see dollars by default; the eye hides them
               "categories": MONEY_CATEGORIES, "rentals": MONEY_RENTALS, "bills": "calendar.bills"}
 
 
@@ -635,7 +636,7 @@ ROOMS_COMPACT = dict(ROOMS_CARD, compact=True)
 EV_TILE = {"type": "custom:ev-card", "mode": "compact", "style": "app", "name": CAR_NAME, "navigate": "#car",
            "fill": True, "image": TESLA_IMAGE, "image_unplugged": TESLA_IMAGE_UNPLUGGED, "car_color": CAR_COLOR, **TESLA_FLEET}
 MONEY_TILE = {"type": "custom:money-card", "mode": "compact", "navigate": "/family-home/money", "privacy": True,
-              "mini": True, "reveal_users": ["Paul", "Lyss"]}
+              "mini": True, "reveal_users": ["Paul", "Lyss"], "reveal_default": True}
 DOOR_CAM = {"type": "picture-entity", "entity": "camera.front_doorbell", "name": "Front door",
             "camera_view": "auto", "show_state": False, "fit_mode": "cover",
             "tap_action": {"action": "more-info"}}
