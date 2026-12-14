@@ -2100,6 +2100,7 @@ views:
           - flow
           - budget
           - fire
+          - assets
           fill: true
       - area: side
         card:
@@ -2114,10 +2115,12 @@ views:
           parts:
           - rentals
           - bills
-          - assets
           - accounts
           - foot
           fill: true
+          accounts_open: true
+          accounts_skip:
+          - invested
       grid_options:
         columns: full
     column_span: 4

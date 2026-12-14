@@ -420,9 +420,9 @@ class MoneyCard extends HTMLElement {
               <div class="cicon"><ha-icon icon="${k.icon || "mdi:tag-outline"}"></ha-icon></div>
               <div class="cmain">
                 <div class="crow"><span>${k.name}</span>
-                  <span class="${over ? "neg" : "muted"}">${!this._revealed ? `${p ? Math.round(((a ?? 0) / p) * 100) : 0}% used` : `${over ? `${this._money(-rem)} over` : `${this._money(rem)} left`} <i>· ${p ? Math.round(((a ?? 0) / p) * 100) : 0}%</i>`}</span></div>
+                  <span class="${over ? "neg" : "muted"}">${!this._revealed ? `${p ? Math.round(((a ?? 0) / p) * 100) : 0}% used` : `${over ? `${this._money(-rem)} over` : `${this._money(rem)} left`} <i>${c.fill ? `of ${this._money(p ?? 0)} ` : ""}· ${p ? Math.round(((a ?? 0) / p) * 100) : 0}%</i>`}</span></div>
                 ${this._budgetBar(a ?? 0, p ?? 0, pace, 5)}
-                ${this._revealed ? `<div class="crow tiny"><span>${this._money(a ?? 0)} of ${this._money(p ?? 0)}</span></div>` : ""}
+                ${this._revealed && !c.fill ? `<div class="crow tiny"><span>${this._money(a ?? 0)} of ${this._money(p ?? 0)}</span></div>` : ""}
               </div></div>`;
         })
         .join("");
@@ -575,10 +575,11 @@ class MoneyCard extends HTMLElement {
       ["cards", "Credit cards", MC.debt, liab],
       ["loans", "Mortgages & loans", MC.debt, liab],
     ];
+    const skip = this._config.accounts_skip || [];
     const total = order.reduce((n, [k]) => n + g[k].length, 0);
     if (!total) return "";
     const rows = order
-      .filter(([k]) => g[k].length)
+      .filter(([k]) => g[k].length && !skip.includes(k))
       .map(([k, label, col, tot]) => {
         const sum = g[k].reduce((n, a) => n + a.v, 0);
         const items = g[k]
@@ -663,6 +664,11 @@ class MoneyCard extends HTMLElement {
       ha-card.fill > .hero .plot { min-height: 60px !important; }
       .investsec .sub { margin-top: 4px; }
       .investsec .invs { gap: 7px; }
+      ha-card.fill .accts { gap: 10px; margin-top: 8px; }
+      ha-card.fill .cats { gap: 10px; }
+      ha-card.fill .cicon { width: 30px; height: 30px; border-radius: 10px; }
+      ha-card.fill .acct { padding: 4px 0 4px 2px; font-size: 13px; }
+      ha-card.fill .ahead { margin-bottom: 2px; }
       .investsec .big { font-size: 26px; }
       .enddot { position:absolute; width:9px; height:9px; border-radius:50%; transform: translate(-50%,-50%);
         box-shadow: 0 0 0 4px color-mix(in srgb, ${MC.pos} 25%, transparent); }
