@@ -164,8 +164,10 @@ class StarJarCard extends HTMLElement {
           border: 1px solid rgba(255,255,255,.14);
           font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Quicksand", system-ui, sans-serif;
           color: var(--primary-text-color);
+          container-type: inline-size;
         }
         .head { display:flex; align-items:center; gap:14px; }
+        .name { white-space: nowrap; }
         .avatar {
           width:64px; height:64px; border-radius:50%; flex:none; display:grid; place-items:center;
           font-size:38px; background: color-mix(in srgb, var(--kid) 25%, rgba(255,255,255,.1));
@@ -190,6 +192,16 @@ class StarJarCard extends HTMLElement {
           background: var(--kid); color:#fff; font-size:18px; font-weight:900; display:grid; place-items:center;
           box-shadow: 0 0 0 3px var(--card-background-color, #fff);
         }
+        /* narrower cards (three jars on the 11" iPad): shrink the header so the name fits */
+        @container (max-width: 560px) {
+          .head { gap: 10px; }
+          .avatar { width:54px; height:54px; font-size:32px; }
+          .name { font-size: 27px; }
+          .count { font-size: 15px; }
+          .prizes { width:58px; height:58px; border-radius:18px; font-size:34px; }
+          .prizes .n { min-width:26px; height:26px; font-size:15px; }
+        }
+        @container (max-width: 470px) { .name { font-size: 24px; } }
         .prizes .tip { position:absolute; bottom:-22px; font-size:11px; font-weight:800; white-space:nowrap; color: var(--secondary-text-color); }
         .grid { display:grid; grid-template-columns: repeat(5, 1fr); gap:10px; margin: 18px 0 12px; }
         .slot {
