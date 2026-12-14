@@ -85,6 +85,13 @@ Star Jar card) before handoff.
 `dev/demo_entities.yaml` creates fake devices with the real entity IDs so the dashboard can be
 previewed on a throwaway HA instance. Never copy it to the real house.
 
+## Money privacy
+
+Amounts on the Money page and the home tile are hidden by default. Only the logins named in
+`reveal_users` (Paul, Lyss) get the eye button; on the shared wall-tablet login the eye doesn't
+appear, so caregivers only ever see percentages. Revealing on one card reveals every money card
+on the screen, and they all hide again after 2 minutes.
+
 ## Later: Sophie's Star Jar
 
 Sophie's pink jar (red bow) is already built and hidden. When she's ready, turn on

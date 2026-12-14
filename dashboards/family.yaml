@@ -60,7 +60,7 @@ views:
             badge_color: '#F5A524'
           - name: Money
             icon: mdi:cash
-            navigate: /family-home/home#money
+            navigate: /family-home/money
           - name: Hedwig
             icon: mdi:car-electric
             navigate: /family-home/home#car
@@ -188,9 +188,12 @@ views:
         card:
           type: custom:money-card
           mode: compact
-          navigate: '#money'
+          navigate: /family-home/money
           privacy: true
           mini: true
+          reveal_users:
+          - Paul
+          - Lyss
         fit: auto
       - area: today
         card:
@@ -771,8 +774,11 @@ views:
       icon: mdi:cash
     - type: custom:money-card
       mode: compact
-      navigate: '#money'
+      navigate: /family-home/money
       privacy: true
+      reveal_users:
+      - Paul
+      - Lyss
       grid_options:
         columns: 12
     visibility: *id003
@@ -1652,39 +1658,6 @@ views:
         columns: 12
     - type: custom:bubble-card
       card_type: pop-up
-      hash: '#money'
-      name: Money
-      icon: mdi:cash
-      cards:
-      - type: custom:money-card
-        mode: full
-        privacy: true
-        categories:
-        - key: groceries
-          name: Groceries
-          icon: mdi:cart-outline
-        - key: restaurants
-          name: Restaurants
-          icon: mdi:silverware-fork-knife
-        - key: amazon
-          name: Amazon
-          icon: mdi:package-variant
-        - key: shopping
-          name: Shopping
-          icon: mdi:shopping-outline
-        rentals:
-        - key: 234_maple_ridge_income
-          name: 234 Maple Ridge
-        - key: 236_maple_ridge_income
-          name: 236 Maple Ridge
-      - type: entities
-        title: Settings
-        entities:
-        - input_number.fire_target
-      grid_options:
-        columns: 12
-    - type: custom:bubble-card
-      card_type: pop-up
       hash: '#car'
       name: Hedwig
       icon: mdi:car-electric
@@ -2050,6 +2023,123 @@ views:
       heading_style: title
       icon: mdi:account-supervisor
     - *id029
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id027
+- title: Money
+  path: money
+  icon: mdi:cash
+  type: sections
+  max_columns: 4
+  dense_section_placement: true
+  sections:
+  - type: grid
+    visibility: *id008
+    cards:
+    - type: custom:house-panel-card
+      offset: 28
+      gap: 14
+      breakpoints:
+      - min_width: 1000
+        columns: 1.15fr 1fr 0.9fr
+        rows: auto minmax(0, 1fr)
+        areas:
+        - header header header
+        - worth month side
+      cards:
+      - area: header
+        card: *id018
+        fit: auto
+      - area: worth
+        card:
+          type: custom:money-card
+          mode: full
+          privacy: true
+          reveal_users: &id033
+          - Paul
+          - Lyss
+          categories: &id034
+          - key: groceries
+            name: Groceries
+            icon: mdi:cart-outline
+          - key: restaurants
+            name: Restaurants
+            icon: mdi:silverware-fork-knife
+          - key: amazon
+            name: Amazon
+            icon: mdi:package-variant
+          - key: shopping
+            name: Shopping
+            icon: mdi:shopping-outline
+          rentals: &id035
+          - key: 234_maple_ridge_income
+            name: 234 Maple Ridge
+          - key: 236_maple_ridge_income
+            name: 236 Maple Ridge
+          bills: calendar.bills
+          parts:
+          - hero
+          - assets
+          fill: true
+          chart_height: 150
+      - area: month
+        card:
+          type: custom:money-card
+          mode: full
+          privacy: true
+          reveal_users: *id033
+          categories: *id034
+          rentals: *id035
+          bills: calendar.bills
+          parts:
+          - flow
+          - budget
+          - fire
+          fill: true
+      - area: side
+        card:
+          type: custom:money-card
+          mode: full
+          privacy: true
+          reveal_users: *id033
+          categories: *id034
+          rentals: *id035
+          bills: calendar.bills
+          parts:
+          - rentals
+          - bills
+          - accounts
+          - foot
+          fill: true
+          accounts_open: true
+      grid_options:
+        columns: full
+    column_span: 4
+  - type: grid
+    cards:
+    - *id018
+    visibility: *id003
+  - type: grid
+    cards:
+    - type: custom:money-card
+      mode: full
+      privacy: true
+      reveal_users: *id033
+      categories: *id034
+      rentals: *id035
+      bills: calendar.bills
+      grid_options:
+        columns: 12
+    visibility: *id003
+  - type: grid
+    cards:
+    - type: entities
+      title: Settings
+      entities:
+      - input_number.fire_target
+      grid_options:
+        columns: 12
     visibility: *id003
   - type: grid
     cards:

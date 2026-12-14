@@ -166,6 +166,26 @@ template:
             {% endfor %}
             {{ ns.o }}
 
+      # Money in vs money out this month, from Monarch's budget categories:
+      # income categories (paychecks, rent, interest) vs every expense category
+      - name: Month cash flow
+        unique_id: money_month_cash_flow
+        default_entity_id: sensor.month_cash_flow
+        icon: mdi:swap-vertical
+        unit_of_measurement: "$"
+        state: >-
+          {% set acts = integration_entities('monarch_money') | select('search', '_budget_actual$') | list %}
+          {% set ins = acts | select('search', 'income|paycheck|salary|interest|dividend') | list %}
+          {% set outs = acts | reject('search', 'income|paycheck|salary|interest|dividend|transfer|^sensor\\.buy_') | list %}
+          {{ ((ins | map('states') | map('float', 0) | sum) - (outs | map('states') | map('float', 0) | sum)) | round(0) }}
+        attributes:
+          income: >-
+            {% set acts = integration_entities('monarch_money') | select('search', '_budget_actual$') | list %}
+            {{ acts | select('search', 'income|paycheck|salary|interest|dividend') | map('states') | map('float', 0) | sum | round(0) }}
+          expenses: >-
+            {% set acts = integration_entities('monarch_money') | select('search', '_budget_actual$') | list %}
+            {{ acts | reject('search', 'income|paycheck|salary|interest|dividend|transfer|^sensor\\.buy_') | map('states') | map('float', 0) | sum | round(0) }}
+
       # Rentals: has this month's rent landed? (checked after the 5th)
       - name: Rent status
         unique_id: money_rent_status

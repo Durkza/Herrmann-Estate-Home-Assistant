@@ -236,7 +236,8 @@ MONEY_RENTALS = [
 # Home tile: net worth, 30-day trend, this month's spending (tap opens #money)
 money = {"type": "grid", "cards": [
     heading("Money", "mdi:cash"),
-    full({"type": "custom:money-card", "mode": "compact", "navigate": "#money", "privacy": True}),
+    full({"type": "custom:money-card", "mode": "compact", "navigate": "/family-home/money", "privacy": True,
+          "reveal_users": ["Paul", "Lyss"]}),
 ]}
 
 # Tesla's own render of the car (the same "compositor" image the Tesla account shows).
@@ -273,11 +274,9 @@ car_popup = popup("#car", CAR_NAME, "mdi:car-electric", [
      "image_unplugged": TESLA_IMAGE_UNPLUGGED, "car_color": CAR_COLOR, **TESLA_FLEET},
 ])
 
-money_popup = popup("#money", "Money", "mdi:cash", [
-    {"type": "custom:money-card", "mode": "full", "privacy": True,
-     "categories": MONEY_CATEGORIES, "rentals": MONEY_RENTALS},
-    {"type": "entities", "title": "Settings", "entities": ["input_number.fire_target"]},
-])
+# Only Paul's and Lyss's logins get the eye button; the wall-tablet login always sees percentages.
+MONEY_BASE = {"type": "custom:money-card", "mode": "full", "privacy": True, "reveal_users": ["Paul", "Lyss"],
+              "categories": MONEY_CATEGORIES, "rentals": MONEY_RENTALS, "bills": "calendar.bills"}
 
 
 # ---------------------------------------------------------------- v1.1 home layout
@@ -287,7 +286,7 @@ NAV_ITEMS = [
      "badge": "sensor.events_left_today", "badge_color": C["family"]},
     {"name": "Star Jar", "icon": "mdi:star-face", "navigate": "/family-home/star-jar",
      "badge": "sensor.prizes_waiting", "badge_color": "#F5A524"},
-    {"name": "Money", "icon": "mdi:cash", "navigate": "/family-home/home#money"},
+    {"name": "Money", "icon": "mdi:cash", "navigate": "/family-home/money"},
     {"name": CAR_NAME, "icon": "mdi:car-electric", "navigate": "/family-home/home#car"},
 ]
 # wall iPads (1000px+) show these tabs in the header; phones keep the floating bottom bar
@@ -635,7 +634,8 @@ THERMOSTATS_WALL = dict(THERMOSTATS, compact=True)
 ROOMS_COMPACT = dict(ROOMS_CARD, compact=True)
 EV_TILE = {"type": "custom:ev-card", "mode": "compact", "style": "app", "name": CAR_NAME, "navigate": "#car",
            "fill": True, "image": TESLA_IMAGE, "image_unplugged": TESLA_IMAGE_UNPLUGGED, "car_color": CAR_COLOR, **TESLA_FLEET}
-MONEY_TILE = {"type": "custom:money-card", "mode": "compact", "navigate": "#money", "privacy": True, "mini": True}
+MONEY_TILE = {"type": "custom:money-card", "mode": "compact", "navigate": "/family-home/money", "privacy": True,
+              "mini": True, "reveal_users": ["Paul", "Lyss"]}
 DOOR_CAM = {"type": "picture-entity", "entity": "camera.front_doorbell", "name": "Front door",
             "camera_view": "auto", "show_state": False, "fit_mode": "cover",
             "tap_action": {"action": "more-info"}}
@@ -684,7 +684,7 @@ home_sections = [
     narrow({"type": "grid", "cards": [full(WEATHER)]}),
     narrow(money),
     # pop-ups + nav (always present)
-    {"type": "grid", "cards": [full(p) for p in popups + [money_popup, car_popup]] + [full(NAV_HOME)]},
+    {"type": "grid", "cards": [full(p) for p in popups + [car_popup]] + [full(NAV_HOME)]},
 ]
 
 # ---------------------------------------------------------------- calendar view
@@ -803,6 +803,28 @@ star_sections = [
     {"type": "grid", "cards": [full(NAV_HOME)]},
 ]
 
+# ---------------------------------------------------------------- money view
+# Wall iPads: same header and tabs as every page, three columns, no scrolling.
+MONEY_PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
+               "breakpoints": [{"min_width": 1000, "columns": "1.15fr 1fr 0.9fr", "rows": "auto minmax(0, 1fr)",
+                                "areas": ["header header header", "worth month side"]}],
+               "cards": [
+                   {"area": "header", "card": HEADER_PLAIN, "fit": "auto"},
+                   {"area": "worth", "card": dict(MONEY_BASE, parts=["hero", "assets"], fill=True, chart_height=150)},
+                   {"area": "month", "card": dict(MONEY_BASE, parts=["flow", "budget", "fire"], fill=True)},
+                   {"area": "side", "card": dict(MONEY_BASE, parts=["rentals", "bills", "accounts", "foot"], fill=True,
+                                                     accounts_open=True)},
+               ]}
+
+money_sections = [
+    span({"type": "grid", "visibility": WIDE, "cards": [full(MONEY_PANEL)]}, 4),
+    narrow({"type": "grid", "cards": [full(HEADER_PLAIN)]}),
+    narrow({"type": "grid", "cards": [full(MONEY_BASE)]}),
+    narrow({"type": "grid", "cards": [full({"type": "entities", "title": "Settings",
+                                            "entities": ["input_number.fire_target"]})]}),
+    {"type": "grid", "cards": [full(NAV_HOME)]},
+]
+
 dash = {
     "title": "Home",
     # kiosk-mode (HACS): the floating nav bar replaces HA's top tabs. Admins keep the
@@ -817,6 +839,8 @@ dash = {
          "max_columns": 4, "dense_section_placement": True, "sections": calendar_sections},
         {"title": "Star Jar", "path": "star-jar", "icon": "mdi:star-face", "type": "sections",
          "max_columns": 4, "dense_section_placement": True, "sections": star_sections},
+        {"title": "Money", "path": "money", "icon": "mdi:cash", "type": "sections",
+         "max_columns": 4, "dense_section_placement": True, "sections": money_sections},
     ],
 }
 

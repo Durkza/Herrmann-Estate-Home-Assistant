@@ -144,12 +144,18 @@ what the dashboard already expects. Until then the card simply leaves these out.
 
 If any ID comes out different, rename it here or change `TESLA_FLEET` in `build_dashboard.py`.
 
+## Bills (for the Money page)
+
+| What | Entity | How |
+| --- | --- | --- |
+| Upcoming bills | `calendar.bills` | Local Calendar named "Bills" (or a Google calendar "Bills"). One repeating event per bill on its due date; put the amount in the description, e.g. `$2,450`. The Money page lists the next five; amounts only show to Paul and Lyss |
+
 ## Monarch Money (nothing to rename)
 
 The Monarch Money integration creates one `..._balance` sensor per account and
 `..._budget_actual / _planned / _remaining` sensors per budget category. `packages/money.yaml`
 finds them automatically and builds: `sensor.net_worth` (with assets and liabilities),
-`sensor.cash_on_hand`, `sensor.invested`, `sensor.credit_cards_owed`, `sensor.fire_progress`
+`sensor.cash_on_hand`, `sensor.invested`, `sensor.month_cash_flow` (money in vs out this month), `sensor.credit_cards_owed`, `sensor.fire_progress`
 (against `input_number.fire_target`, default $3.75M), `sensor.everyday_spending` (Groceries,
 Restaurants, Amazon, Shopping vs plan), `sensor.over_budget`, `sensor.rent_status` (234 and 236
 Maple Ridge income, checked after the 5th) and `sensor.net_worth_this_week`.
