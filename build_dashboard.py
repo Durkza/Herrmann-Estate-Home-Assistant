@@ -221,87 +221,37 @@ def bar(color, expr):
     )
 
 
-def money_tile(entity, name, icon, color, **kw):
-    return bubble("button", button_type="state", entity=entity, name=name, icon=icon,
-                  show_state=True, tap_action={"action": "navigate", "navigation_path": "#money"},
-                  styles=kw.pop("styles", tint(color)), **kw)
+MONEY_CATEGORIES = [
+    {"key": "groceries", "name": "Groceries", "icon": "mdi:cart-outline"},
+    {"key": "restaurants", "name": "Restaurants", "icon": "mdi:silverware-fork-knife"},
+    {"key": "amazon", "name": "Amazon", "icon": "mdi:package-variant"},
+    {"key": "shopping", "name": "Shopping", "icon": "mdi:shopping-outline"},
+]
+MONEY_RENTALS = [
+    {"key": "234_maple_ridge_income", "name": "234 Maple Ridge"},
+    {"key": "236_maple_ridge_income", "name": "236 Maple Ridge"},
+]
 
-
-SPEND_PCT = "parseFloat(hass.states['sensor.everyday_spending']?.attributes?.percent) || 0"
-SPEND_COLOR = (
-    "${(parseFloat(hass.states['sensor.everyday_spending']?.attributes?.percent) || 0) > "
-    "(parseFloat(hass.states['sensor.everyday_spending']?.attributes?.month_percent) || 0) + 10 ? "
-    f"'{C['attention']}' : '{C['ok']}'}}"
-)
-
+# Home tile: net worth, 30-day trend, this month's spending (tap opens #money)
 money = {"type": "grid", "cards": [
     heading("Money", "mdi:cash"),
-    half(money_tile("sensor.net_worth", "Net worth", "mdi:chart-line", C["money"])),
-    half(money_tile("sensor.fire_progress", "FIRE", "mdi:flag-checkered", C["accent"],
-                    styles=bar(C["accent"], "parseFloat(state) || 0"))),
-    half(money_tile("sensor.cash_on_hand", "Cash", "mdi:cash-multiple", C["money"])),
-    half(money_tile("sensor.everyday_spending", "Spending", "mdi:cart-outline", C["ok"],
-                    styles=bar(C["ok"], SPEND_PCT).replace(f".bubble-icon {{ color: {C['ok']} !important; }}",
-                                                         f".bubble-icon {{ color: {SPEND_COLOR} !important; }}"))),
-    half(money_tile("sensor.rent_status", "Rentals", "mdi:home-city-outline", C["family"],
-                    styles=".bubble-icon { color: ${state.includes('not in') ? '" + C["attention"] + "' : '" + C["ok"] + "'} !important; }")),
-    half(money_tile("sensor.over_budget", "Over budget", "mdi:alert-circle-outline", C["ok"],
-                    styles=".bubble-icon { color: ${parseInt(state) > 0 ? '" + C["attention"] + "' : '" + C["ok"] + "'} !important; }")),
+    full({"type": "custom:money-card", "mode": "compact", "navigate": "#money", "privacy": True}),
 ]}
 
+# Home tile: car + charging at a glance (tap opens #car)
 car = {"type": "grid", "cards": [
     heading("Model Y", "mdi:car-electric"),
-    half(bubble("button", button_type="state", entity="sensor.car_charging_status", name="Tesla",
-                show_state=True, tap_action={"action": "navigate", "navigation_path": "#car"},
-                styles=(".bubble-icon { color: ${state === 'Charging' ? '" + C["ev"] + "' : state === 'Plugged in' ? '"
-                        + C["ok"] + "' : state === 'Not plugged in' ? '" + C["attention"] + "' : ''} !important; }\n"
-                        ".bubble-button-card-container { background: ${state === 'Charging' ? 'color-mix(in srgb, "
-                        + C["ev"] + " 22%, var(--bubble-main-background-color))' : ''} !important; }"))),
-    half(state("sensor.car_charging_power", "Power", "mdi:flash", C["ev"],
-               tap={"action": "navigate", "navigation_path": "#car"})),
-    half(state("sensor.wall_connector_session_energy", "This charge", "mdi:battery-plus-variant", C["ev"],
-               tap={"action": "navigate", "navigation_path": "#car"})),
-    half(state("sensor.car_charging_cost_month", "This month", "mdi:cash", C["money"],
-               tap={"action": "navigate", "navigation_path": "#car"})),
+    full({"type": "custom:ev-card", "mode": "compact", "name": "Model Y", "navigate": "#car"}),
 ]}
 
 car_popup = popup("#car", "Model Y", "mdi:car-electric", [
-    state("sensor.car_charging_status", "Status", "mdi:ev-plug-tesla", C["ev"]),
-    state("sensor.car_charging_power", "Charging power", "mdi:flash", C["ev"]),
-    state("sensor.wall_connector_session_energy", "Added this charge", "mdi:battery-plus-variant", C["ev"]),
-    state("sensor.car_charging_this_month", "Charged this month", "mdi:lightning-bolt", C["ev"]),
-    state("sensor.car_charging_cost_month", "Cost this month", "mdi:cash", C["money"]),
-    toggle("input_boolean.car_plug_in_reminder", "9:30 pm plug-in reminder", "mdi:bell-ring", C["attention"]),
-    {"type": "entities", "entities": ["input_number.electricity_rate", "sensor.wall_connector_status"]},
+    {"type": "custom:ev-card", "mode": "full", "name": "Model Y"},
 ])
 
-MONEY_POPUP_MD = (
-    "{% set nw = state_attr('sensor.net_worth', 'assets') | float(0) %}"
-    "| | |\n|---|---:|\n"
-    "| Assets | ${{ '{:,.0f}'.format(state_attr('sensor.net_worth', 'assets') | float(0)) }} |\n"
-    "| Debts | ${{ '{:,.0f}'.format(state_attr('sensor.net_worth', 'liabilities') | float(0) | abs) }} |\n"
-    "| Invested | ${{ '{:,.0f}'.format(states('sensor.invested') | float(0)) }} |\n"
-    "| Cash | ${{ '{:,.0f}'.format(states('sensor.cash_on_hand') | float(0)) }} |\n"
-    "| Cards owed | ${{ '{:,.0f}'.format(states('sensor.credit_cards_owed') | float(0)) }} |\n"
-    "| FIRE | {{ states('sensor.fire_progress') }}% of ${{ '{:,.0f}'.format(states('input_number.fire_target') | float(0)) }}"
-    " · ${{ '{:,.0f}'.format(state_attr('sensor.fire_progress', 'to_go') | float(0)) }} to go |\n\n"
-    "**Everyday spending** ${{ '{:,.0f}'.format(states('sensor.everyday_spending') | float(0)) }} of "
-    "${{ '{:,.0f}'.format(state_attr('sensor.everyday_spending', 'planned') | float(0)) }}"
-    " ({{ state_attr('sensor.everyday_spending', 'percent') }}% spent, {{ state_attr('sensor.everyday_spending', 'month_percent') }}% of the month gone)\n\n"
-    "{% set o = state_attr('sensor.over_budget', 'categories') or [] %}"
-    "{% if o %}**Over budget:** {{ o | join(', ') }}{% else %}No categories over budget ✓{% endif %}\n\n"
-    "**Rentals:** {{ states('sensor.rent_status') }} · **Net worth this week:** "
-    "{{ '{:+,.0f}'.format(states('sensor.net_worth_this_week') | float(0)) }}\n\n"
-    "<small>Monarch updated {{ relative_time(states('sensor.monarch_last_update') | as_datetime) if states('sensor.monarch_last_update') not in ['unknown','unavailable'] else 'not yet' }} ago</small>"
-)
-
 money_popup = popup("#money", "Money", "mdi:cash", [
-    {"type": "markdown", "content": MONEY_POPUP_MD},
-    state("sensor.groceries_budget_remaining", "Groceries left", "mdi:cart", C["meals"]),
-    state("sensor.restaurants_budget_remaining", "Restaurants left", "mdi:silverware-fork-knife", C["meals"]),
-    state("sensor.amazon_budget_remaining", "Amazon left", "mdi:package-variant", "#FF8C1A"),
-    state("sensor.shopping_budget_remaining", "Shopping left", "mdi:shopping", "#FF8C1A"),
-    {"type": "entities", "entities": ["input_number.fire_target"]},
+    {"type": "custom:money-card", "mode": "full", "privacy": True,
+     "categories": MONEY_CATEGORIES, "rentals": MONEY_RENTALS},
+    {"type": "entities", "title": "Settings", "entities": ["input_number.fire_target"]},
 ])
 
 rooms = {"type": "grid", "cards": [

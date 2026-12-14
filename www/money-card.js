@@ -1,0 +1,561 @@
+/*
+ * Money Card for Home Assistant
+ * A clean, read-only household finance panel built on the Monarch Money
+ * integration (via the sensors in packages/money.yaml). No dependencies.
+ *
+ *   type: custom:money-card
+ *   mode: full            # full (pop-up) or compact (home tile)
+ *   privacy: true         # amounts hidden until tapped, hidden again after 2 min
+ *   navigate: "#money"    # compact mode: where a tap goes
+ *   categories:           # Monarch budget categories (sensor.<key>_budget_*)
+ *     - { key: groceries, name: Groceries, icon: mdi:cart }
+ *   rentals:              # rent income categories
+ *     - { key: 234_maple_ridge_income, name: 234 Maple Ridge }
+ *
+ * Entities can be overridden: net_worth, cash, invested, cards, fire,
+ * fire_target, spending, over_budget, updated.
+ */
+
+const MC_DEFAULTS = {
+  mode: "full",
+  privacy: true,
+  navigate: "#money",
+  net_worth: "sensor.net_worth",
+  cash: "sensor.cash_on_hand",
+  invested: "sensor.invested",
+  cards: "sensor.credit_cards_owed",
+  fire: "sensor.fire_progress",
+  fire_target: "input_number.fire_target",
+  spending: "sensor.everyday_spending",
+  over_budget: "sensor.over_budget",
+  updated: "sensor.monarch_last_update",
+  categories: [],
+  rentals: [],
+};
+
+const MC = {
+  pos: "#34D399",
+  neg: "#FF5D7A",
+  warn: "#FBBF24",
+  cash: "#38BDF8",
+  invested: "#34D399",
+  other: "#A78BFA",
+  debt: "#FF5D7A",
+  accent: "#8D7BFF",
+};
+
+const RANGES = [
+  { id: "1M", days: 31, period: "day" },
+  { id: "3M", days: 92, period: "day" },
+  { id: "1Y", days: 366, period: "week" },
+  { id: "All", days: 3650, period: "month" },
+];
+
+const num = (v) => {
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+class MoneyCard extends HTMLElement {
+  setConfig(config) {
+    this._config = { ...MC_DEFAULTS, ...config };
+    this._range = this._config.mode === "compact" ? "1M" : "3M";
+    this._revealed = !this._config.privacy;
+    this._series = {};
+    this._fetched = {};
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    this._built = false;
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    const keys = this._watched().map((e) => hass.states[e]?.last_updated).join("|");
+    if (keys !== this._lastKeys || !this._built) {
+      this._lastKeys = keys;
+      this._render();
+    }
+    this._maybeFetch();
+  }
+
+  getCardSize() {
+    return this._config?.mode === "compact" ? 3 : 9;
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 6 };
+  }
+
+  _watched() {
+    const c = this._config;
+    const ids = [c.net_worth, c.cash, c.invested, c.cards, c.fire, c.fire_target, c.spending, c.over_budget, c.updated];
+    for (const k of c.categories) ids.push(`sensor.${k.key}_budget_actual`, `sensor.${k.key}_budget_planned`);
+    for (const r of c.rentals) ids.push(`sensor.${r.key}_budget_actual`, `sensor.${r.key}_budget_planned`);
+    return ids;
+  }
+
+  _s(id) {
+    return this._hass?.states[id];
+  }
+  _v(id) {
+    return num(this._s(id)?.state);
+  }
+  _a(id, attr) {
+    return num(this._s(id)?.attributes?.[attr]);
+  }
+
+  // ------------------------------------------------------------ formatting
+  _money(v, opts = {}) {
+    if (v === null || v === undefined) return "—";
+    if (!this._revealed) return "$•••••";
+    const abs = Math.abs(v);
+    let s;
+    if (opts.compact && abs >= 1e6) s = `$${(abs / 1e6).toFixed(abs >= 1e7 ? 1 : 2)}M`;
+    else if (opts.compact && abs >= 1e4) s = `$${(abs / 1e3).toFixed(abs >= 1e5 ? 0 : 1)}K`;
+    else s = "$" + abs.toLocaleString("en-US", { maximumFractionDigits: 0 });
+    if (opts.sign) return (v < 0 ? "−" : "+") + s;
+    return v < 0 ? "−" + s : s;
+  }
+
+  _ago(iso) {
+    if (!iso || ["unknown", "unavailable"].includes(iso)) return "not synced yet";
+    const t = new Date(iso).getTime();
+    if (!Number.isFinite(t)) return "not synced yet";
+    const m = Math.round((Date.now() - t) / 60000);
+    if (m < 2) return "synced just now";
+    if (m < 60) return `synced ${m} min ago`;
+    const h = Math.round(m / 60);
+    if (h < 48) return `synced ${h} hr ago`;
+    return `synced ${Math.round(h / 24)} days ago`;
+  }
+
+  _share(v, total) {
+    if (!total) return "—";
+    return `${Math.round((Math.abs(v) / Math.abs(total)) * 100)}%`;
+  }
+
+  // amount when shown, share of total when hidden
+  _amt(v, total, opts = {}) {
+    return this._revealed ? this._money(v, opts) : this._share(v ?? 0, total);
+  }
+
+  _accounts() {
+    const h = this._hass;
+    const reg = h.entities || {};
+    let ids = Object.keys(h.states).filter((e) => e.startsWith("sensor.") && e.endsWith("_balance"));
+    const fromMonarch = ids.filter((e) => reg[e]?.platform === "monarch_money");
+    if (fromMonarch.length) ids = fromMonarch;
+    const groups = { cash: [], invested: [], other: [], cards: [], loans: [] };
+    for (const e of ids) {
+      if (e === this._config.net_worth) continue;
+      const v = num(h.states[e].state);
+      if (v === null) continue;
+      const key = e.replace("sensor.", "");
+      let g;
+      if (/mortgage|heloc|loan|equity/.test(key)) g = "loans";
+      else if (v < 0) g = "cards";
+      else if (/checking|savings|cash_plus|cash_management/.test(key) && !/hsa/.test(key)) g = "cash";
+      else if (/ira|brokerage|401|403|hsa|webull|treasury|fidelity|principal/.test(key)) g = "invested";
+      else g = "other";
+      let name = h.states[e].attributes.friendly_name || key;
+      if (/^[a-z0-9_]+$/.test(name)) name = name.replace(/_/g, " ");
+      name = name.replace(/\s*balance$/i, "").replace(/\b([a-z])/g, (m) => m.toUpperCase())
+        .replace(/\b(Ira|Hsa|Heloc|Pnc|Bmo|Cd)\b/g, (m) => m.toUpperCase());
+      const age = h.states[e.replace(/_balance$/, "_age")]?.state;
+      const t = age ? new Date(age).getTime() : NaN;
+      const fresh = Number.isFinite(t) ? Date.now() - t < 36 * 3600e3 : null;
+      groups[g].push({ name, v, fresh });
+    }
+    for (const g of Object.values(groups)) g.sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
+    return groups;
+  }
+
+  // ------------------------------------------------------------ history
+  _maybeFetch() {
+    const r = RANGES.find((x) => x.id === this._range);
+    const last = this._fetched[r.id] || 0;
+    if (Date.now() - last < 10 * 60 * 1000) return;
+    this._fetched[r.id] = Date.now();
+    const start = new Date(Date.now() - r.days * 864e5).toISOString();
+    const id = this._config.net_worth;
+    this._hass
+      .callWS({
+        type: "recorder/statistics_during_period",
+        start_time: start,
+        statistic_ids: [id],
+        period: r.period,
+        types: ["mean", "state"],
+      })
+      .then((res) => {
+        const rows = res?.[id] || [];
+        this._series[r.id] = rows
+          .map((p) => ({
+            t: typeof p.start === "number" ? p.start : new Date(p.start).getTime(),
+            v: num(p.mean ?? p.state),
+          }))
+          .filter((p) => p.v !== null);
+        this._render();
+      })
+      .catch(() => {
+        this._series[r.id] = [];
+        this._render();
+      });
+  }
+
+  // ------------------------------------------------------------ pieces
+  _spark(points, w, h, color, opts = {}) {
+    if (!points || points.length < 2) {
+      return `<div class="empty" style="height:${h}px">Trend builds as history comes in</div>`;
+    }
+    const vs = points.map((p) => p.v);
+    let lo = Math.min(...vs);
+    let hi = Math.max(...vs);
+    if (hi - lo < 1) { hi += 1; lo -= 1; }
+    const pad = (hi - lo) * 0.12;
+    lo -= pad; hi += pad;
+    const t0 = points[0].t;
+    const t1 = points[points.length - 1].t;
+    const x = (t) => ((t - t0) / (t1 - t0 || 1)) * w;
+    const y = (v) => h - ((v - lo) / (hi - lo)) * h;
+    const pts = points.map((p) => [x(p.t), y(p.v)]);
+    let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1];
+      const [x1, y1] = pts[i];
+      const cx = (x0 + x1) / 2;
+      d += ` C${cx.toFixed(1)},${y0.toFixed(1)} ${cx.toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
+    }
+    const gid = "g" + Math.random().toString(36).slice(2, 8);
+    const end = pts[pts.length - 1];
+    const fmt = (t) => new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    return `
+      <svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="height:${h}px">
+        <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="${color}" stop-opacity=".35"/>
+          <stop offset="1" stop-color="${color}" stop-opacity="0"/>
+        </linearGradient></defs>
+        <path d="${d} L${w},${h} L0,${h} Z" fill="url(#${gid})"/>
+        <path d="${d}" fill="none" stroke="${color}" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
+      </svg>
+      <div class="enddot" style="left:${((end[0] / w) * 100).toFixed(2)}%;top:${end[1].toFixed(1)}px;background:${color}"></div>
+      ${opts.axis ? `<div class="axis"><span>${fmt(t0)}</span><span>${fmt(t1)}</span></div>` : ""}`;
+  }
+
+  _change(points) {
+    if (!points || points.length < 2) return null;
+    const a = points[0].v;
+    const b = this._v(this._config.net_worth) ?? points[points.length - 1].v;
+    return { abs: b - a, pct: a ? ((b - a) / Math.abs(a)) * 100 : 0 };
+  }
+
+  _chip(chg, label) {
+    if (!chg) return "";
+    if (!this._revealed) return `<span class="chip muted"><ha-icon icon="mdi:lock-outline"></ha-icon>past ${label} · amounts hidden</span>`;
+    const up = chg.abs >= 0;
+    const col = up ? MC.pos : MC.neg;
+    const pct = this._revealed ? ` (${up ? "+" : "−"}${Math.abs(chg.pct).toFixed(1)}%)` : "";
+    return `<span class="chip" style="color:${col};background:color-mix(in srgb, ${col} 16%, transparent)">
+      ${up ? "▲" : "▼"} ${this._money(chg.abs, { sign: true, compact: true })}${pct}<em>${label}</em></span>`;
+  }
+
+  _bigNum(nw, chg) {
+    if (this._revealed) return this._money(nw);
+    if (!chg) return "$•••••";
+    const up = chg.pct >= 0;
+    return `<span style="color:${up ? MC.pos : MC.neg}">${up ? "+" : "−"}${Math.abs(chg.pct).toFixed(1)}%</span>`;
+  }
+
+  _monthPct() {
+    const n = new Date();
+    const days = new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate();
+    return (n.getDate() / days) * 100;
+  }
+
+  _budgetBar(spent, planned, pace, height = 8) {
+    const pct = planned > 0 ? (spent / planned) * 100 : 0;
+    const over = pct > 100;
+    const ahead = pct > pace + 10;
+    const col = over ? MC.neg : ahead ? MC.warn : MC.pos;
+    return `<div class="bar" style="height:${height}px">
+        <div class="fill" style="width:${Math.min(pct, 100).toFixed(1)}%;background:${col}"></div>
+        ${pace !== null ? `<div class="pace" style="left:${pace.toFixed(1)}%"></div>` : ""}
+      </div>`;
+  }
+
+  // ------------------------------------------------------------ render
+  _render() {
+    if (!this._hass || !this._config) return;
+    this._built = true;
+    const c = this._config;
+    const nw = this._v(c.net_worth);
+    const assets = this._a(c.net_worth, "assets");
+    const liab = Math.abs(this._a(c.net_worth, "liabilities") ?? 0);
+    const cash = this._v(c.cash) ?? 0;
+    const inv = this._v(c.invested) ?? 0;
+    const other = Math.max((assets ?? 0) - cash - inv, 0);
+    const series = this._series[this._range];
+    const chg = this._change(series);
+    const pace = this._monthPct();
+    const spent = this._v(c.spending) ?? 0;
+    const planned = this._a(c.spending, "planned") ?? 0;
+    const firePct = this._v(c.fire) ?? 0;
+    const fireTarget = this._v(c.fire_target);
+    const toGo = this._a(c.fire, "to_go");
+    const monthName = new Date().toLocaleDateString("en-US", { month: "long" });
+    const synced = this._ago(this._s(c.updated)?.state);
+    const eye = this._revealed ? "mdi:eye-off-outline" : "mdi:eye-outline";
+
+    let body;
+    if (c.mode === "compact") {
+      const left = planned - spent;
+      body = `
+        <div class="tap" data-nav="1">
+          <div class="row top">
+            <div class="label">Net worth</div>
+            <button class="icon eye" title="Show amounts"><ha-icon icon="${eye}"></ha-icon></button>
+          </div>
+          <div class="big">${this._bigNum(nw, chg)}</div>
+          <div class="sub">${this._chip(chg, "30 days") || `<span class="muted">${synced}</span>`}</div>
+          <div class="sparkwrap compact">${this._spark(series, 300, 54, MC.pos)}</div>
+          <div class="mini">
+            <div class="mrow"><span>${monthName} spending</span><b>${this._revealed ? `${this._money(spent)} <i>/ ${this._money(planned)}</i>` : `${planned ? Math.round((spent / planned) * 100) : 0}% <i>of budget</i>`}</b></div>
+            ${this._budgetBar(spent, planned, pace, 6)}
+            <div class="mrow small"><span>${!this._revealed ? `${Math.round(pace)}% of month gone` : left >= 0 ? `${this._money(left)} left` : `${this._money(-left)} over`}</span>
+              <span>FIRE ${firePct.toFixed(1)}%</span></div>
+          </div>
+        </div>`;
+    } else {
+      const tot = cash + inv + other || 1;
+      const seg = (v, col) => `<div style="flex:${Math.max(v, 0)};background:${col}"></div>`;
+      const legend = (name, v, col, total = assets) =>
+        `<div class="leg"><span class="dot" style="background:${col}"></span><span>${name}</span><b>${this._amt(v, total, { compact: true })}</b></div>`;
+      const debtW = assets ? Math.min((liab / assets) * 100, 100) : 0;
+
+      const cats = c.categories
+        .map((k) => {
+          const a = this._v(`sensor.${k.key}_budget_actual`);
+          const p = this._v(`sensor.${k.key}_budget_planned`);
+          if (a === null && p === null) return "";
+          const rem = (p ?? 0) - (a ?? 0);
+          const over = rem < 0;
+          return `<div class="cat">
+              <div class="cicon"><ha-icon icon="${k.icon || "mdi:tag-outline"}"></ha-icon></div>
+              <div class="cmain">
+                <div class="crow"><span>${k.name}</span>
+                  <span class="${over ? "neg" : "muted"}">${!this._revealed ? `${p ? Math.round(((a ?? 0) / p) * 100) : 0}% used` : over ? `${this._money(-rem)} over` : `${this._money(rem)} left`}</span></div>
+                ${this._budgetBar(a ?? 0, p ?? 0, pace, 5)}
+                ${this._revealed ? `<div class="crow tiny"><span>${this._money(a ?? 0)} of ${this._money(p ?? 0)}</span></div>` : ""}
+              </div></div>`;
+        })
+        .join("");
+
+      const rentals = c.rentals
+        .map((r) => {
+          const a = this._v(`sensor.${r.key}_budget_actual`) ?? 0;
+          const p = this._v(`sensor.${r.key}_budget_planned`) ?? 0;
+          const got = p > 0 && a >= p;
+          const late = !got && new Date().getDate() > 5;
+          const [txt, col] = got ? ["Received", MC.pos] : late ? ["Not in yet", MC.warn] : ["Due", "var(--secondary-text-color)"];
+          return `<div class="rent"><ha-icon icon="mdi:home-city-outline"></ha-icon><span class="rname">${r.name}</span>
+            ${this._revealed ? `<span class="muted">${this._money(got ? a : p)}</span>` : ""}
+            <span class="pill" style="color:${col};background:color-mix(in srgb, ${col} 16%, transparent)">${txt}</span></div>`;
+        })
+        .join("");
+
+      body = `
+        <div class="hero">
+          <div class="row top">
+            <div class="label">Net worth</div>
+            <div class="right">
+              <div class="tabs">${RANGES.map((r) => `<button class="tab ${r.id === this._range ? "on" : ""}" data-range="${r.id}">${r.id}</button>`).join("")}</div>
+              <button class="icon eye" title="Show amounts"><ha-icon icon="${eye}"></ha-icon></button>
+            </div>
+          </div>
+          <div class="big xl">${this._bigNum(nw, chg)}</div>
+          <div class="sub">${this._chip(chg, this._range === "All" ? "all time" : this._range.replace("M", " mo").replace("1Y", "1 yr"))}</div>
+          <div class="sparkwrap">${this._spark(series, 600, 120, MC.pos, { axis: true })}</div>
+        </div>
+
+        <div class="section">
+          <div class="shead"><span>Assets</span><b>${this._revealed ? this._money(assets) : ""}</b></div>
+          <div class="stack">${seg(cash, MC.cash)}${seg(inv, MC.invested)}${seg(other, MC.other)}</div>
+          <div class="legend">${legend("Cash", cash, MC.cash)}${legend("Invested", inv, MC.invested)}${legend("Property & other", other, MC.other)}</div>
+          <div class="shead mt"><span>Debts</span><b class="neg">${this._revealed ? this._money(-liab) : `${this._share(liab, assets)} of assets`}</b></div>
+          <div class="stack thin"><div style="width:${debtW.toFixed(1)}%;background:${MC.debt};border-radius:99px"></div></div>
+          <div class="legend"><div class="leg"><span class="dot" style="background:${MC.debt}"></span><span>Credit cards</span><b>${this._amt(this._v(c.cards) ?? 0, liab, { compact: true })}</b></div>
+            <div class="leg"><span class="dot" style="background:color-mix(in srgb, ${MC.debt} 55%, #000)"></span><span>Mortgages & loans</span><b>${this._amt(Math.max(liab - (this._v(c.cards) ?? 0), 0), liab, { compact: true })}</b></div></div>
+        </div>
+
+        <div class="section">
+          <div class="shead"><span>Financial independence</span><b>${firePct.toFixed(1)}%</b></div>
+          <div class="bar" style="height:10px"><div class="fill" style="width:${Math.min(firePct, 100)}%;background:linear-gradient(90deg, ${MC.accent}, ${MC.pos})"></div></div>
+          ${this._revealed ? `<div class="crow tiny"><span>${this._money(inv)} invested</span><span>${this._money(toGo)} to go · target ${this._money(fireTarget, { compact: true })}</span></div>` : ""}
+        </div>
+
+        <div class="section">
+          <div class="shead"><span>${monthName} budget</span><b>${this._revealed ? `${this._money(spent)} <i>of ${this._money(planned)}</i>` : `${planned ? Math.round((spent / planned) * 100) : 0}% <i>spent</i>`}</b></div>
+          ${this._budgetBar(spent, planned, pace, 10)}
+          <div class="crow tiny"><span>${!this._revealed ? "" : planned - spent >= 0 ? `${this._money(planned - spent)} left` : `${this._money(spent - planned)} over`}</span>
+            <span>${Math.round(pace)}% of the month gone</span></div>
+          <div class="cats">${cats}</div>
+        </div>
+
+        ${this._accountsHtml(assets, liab)}
+
+        ${rentals ? `<div class="section"><div class="shead"><span>Rentals · ${monthName}</span></div>${rentals}</div>` : ""}
+
+        <div class="foot"><ha-icon icon="mdi:cloud-sync-outline"></ha-icon><span>Monarch · ${synced}</span></div>`;
+    }
+
+    this.shadowRoot.innerHTML = `<style>${this._css()}</style><ha-card class="${c.mode}">${body}</ha-card>`;
+    this._wire();
+  }
+
+  _accountsHtml(assets, liab) {
+    const g = this._accounts();
+    const order = [
+      ["cash", "Cash", MC.cash, assets],
+      ["invested", "Investments", MC.invested, assets],
+      ["other", "Property & other", MC.other, assets],
+      ["cards", "Credit cards", MC.debt, liab],
+      ["loans", "Mortgages & loans", MC.debt, liab],
+    ];
+    const total = order.reduce((n, [k]) => n + g[k].length, 0);
+    if (!total) return "";
+    const rows = order
+      .filter(([k]) => g[k].length)
+      .map(([k, label, col, tot]) => {
+        const sum = g[k].reduce((n, a) => n + a.v, 0);
+        const items = g[k]
+          .map((a) => `<div class="acct"><span class="sync" style="background:${a.fresh === null ? "var(--secondary-text-color)" : a.fresh ? MC.pos : MC.warn}"></span>
+              <span class="aname">${a.name}</span><b class="${a.v < 0 ? "neg" : ""}">${this._amt(a.v, tot)}</b></div>`)
+          .join("");
+        return `<div class="agroup"><div class="ahead"><span class="dot" style="background:${col}"></span><span>${label}</span>
+          <b>${this._amt(sum, tot)}</b></div>${items}</div>`;
+      })
+      .join("");
+    return `<div class="section">
+        <button class="shead toggle" data-accts="1"><span>Accounts <i>· ${total}</i></span>
+          <ha-icon icon="${this._showAccts ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>
+        ${this._showAccts ? `<div class="accts">${rows}</div>` : ""}
+      </div>`;
+  }
+
+  _wire() {
+    const root = this.shadowRoot;
+    root.querySelectorAll(".eye").forEach((b) =>
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this._revealed = !this._revealed;
+        clearTimeout(this._hideT);
+        if (this._revealed && this._config.privacy) {
+          this._hideT = setTimeout(() => { this._revealed = false; this._render(); }, 120000);
+        }
+        this._render();
+      })
+    );
+    root.querySelectorAll(".tab").forEach((b) =>
+      b.addEventListener("click", () => {
+        this._range = b.dataset.range;
+        this._render();
+        this._maybeFetch();
+      })
+    );
+    root.querySelector("[data-accts]")?.addEventListener("click", () => {
+      this._showAccts = !this._showAccts;
+      this._render();
+    });
+    const nav = root.querySelector("[data-nav]");
+    if (nav && this._config.navigate) {
+      nav.addEventListener("click", () => {
+        history.pushState(null, "", this._config.navigate);
+        window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+      });
+    }
+  }
+
+  _css() {
+    return `
+      :host { display:block; }
+      ha-card { padding: 18px 18px 14px; border-radius: var(--ha-card-border-radius, 24px); overflow:hidden;
+        color: var(--primary-text-color); font-variant-numeric: tabular-nums; }
+      ha-card.compact { padding: 14px 16px 14px; cursor:pointer; }
+      .row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+      .right { display:flex; align-items:center; gap:6px; }
+      .label { font-size: 13px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color: var(--secondary-text-color); }
+      .big { font-size: 30px; font-weight: 700; letter-spacing: -.02em; margin-top: 2px; line-height:1.15; }
+      .big.xl { font-size: 40px; }
+      .sub { margin-top: 6px; min-height: 22px; }
+      .chip { display:inline-flex; align-items:center; gap:4px; font-size: 13px; font-weight:700; padding: 3px 9px; border-radius: 99px; }
+      .chip em { font-style:normal; font-weight:500; opacity:.75; margin-left:4px; color: var(--secondary-text-color); }
+      .muted { color: var(--secondary-text-color); }
+      .neg { color: ${MC.neg}; }
+      i { font-style:normal; color: var(--secondary-text-color); font-weight:500; }
+      button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+      .icon { width: 34px; height: 34px; border-radius: 50%; display:grid; place-items:center;
+        background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
+      .icon ha-icon { --mdc-icon-size: 18px; color: var(--secondary-text-color); }
+      .tabs { display:flex; padding: 3px; border-radius: 99px; background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
+      .tab { font-size: 12px; font-weight:600; padding: 5px 10px; border-radius: 99px; color: var(--secondary-text-color); }
+      .tab.on { background: color-mix(in srgb, var(--primary-text-color) 16%, transparent); color: var(--primary-text-color); }
+      .sparkwrap { position:relative; margin: 10px -2px 0; }
+      .sparkwrap.compact { margin-top: 6px; }
+      .spark { width:100%; display:block; overflow:visible; }
+      .enddot { position:absolute; width:9px; height:9px; border-radius:50%; transform: translate(-50%,-50%);
+        box-shadow: 0 0 0 4px color-mix(in srgb, ${MC.pos} 25%, transparent); }
+      .axis { display:flex; justify-content:space-between; font-size:11px; color: var(--secondary-text-color); margin-top:6px; }
+      .empty { display:grid; place-items:center; font-size: 12px; color: var(--secondary-text-color);
+        border: 1px dashed color-mix(in srgb, var(--primary-text-color) 18%, transparent); border-radius: 12px; }
+      .section { margin-top: 16px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--primary-text-color) 10%, transparent); }
+      .shead { display:flex; justify-content:space-between; align-items:baseline; font-size: 14px; font-weight:600; margin-bottom: 9px; }
+      .shead b { font-size: 16px; }
+      .shead.mt { margin-top: 14px; }
+      .stack { display:flex; gap: 3px; height: 12px; border-radius: 99px; overflow:hidden; }
+      .stack > div { border-radius: 3px; min-width: 3px; }
+      .stack.thin { height: 8px; background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); border-radius:99px; }
+      .legend { display:flex; flex-wrap:wrap; gap: 6px 18px; margin-top: 9px; }
+      .leg { display:flex; align-items:center; gap:6px; font-size: 12.5px; color: var(--secondary-text-color); }
+      .leg b { color: var(--primary-text-color); font-weight:600; }
+      .dot { width:8px; height:8px; border-radius: 50%; }
+      .bar { position:relative; border-radius: 99px; background: color-mix(in srgb, var(--primary-text-color) 9%, transparent); overflow:visible; }
+      .bar .fill { height:100%; border-radius: 99px; }
+      .bar .pace { position:absolute; top:-3px; bottom:-3px; width:2px; border-radius:2px; background: var(--primary-text-color); opacity:.55; }
+      .crow { display:flex; justify-content:space-between; gap:8px; font-size: 13.5px; }
+      .crow.tiny { font-size: 12px; color: var(--secondary-text-color); margin-top: 6px; }
+      .cats { margin-top: 12px; display:grid; gap: 12px; }
+      .cat { display:flex; gap: 12px; align-items:center; }
+      .cicon { width:34px; height:34px; flex:none; border-radius: 11px; display:grid; place-items:center;
+        background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
+      .cicon ha-icon { --mdc-icon-size: 18px; }
+      .cmain { flex:1; min-width:0; }
+      .cmain .crow:first-child { margin-bottom: 6px; font-weight:600; }
+      .cmain .crow.tiny { margin-top: 4px; }
+      .rent { display:flex; align-items:center; gap:10px; font-size: 13.5px; padding: 6px 0; }
+      .rent ha-icon { --mdc-icon-size: 18px; color: var(--secondary-text-color); }
+      .rname { flex:1; font-weight:600; }
+      .pill { font-size: 12px; font-weight:700; padding: 3px 9px; border-radius: 99px; }
+      .foot { display:flex; align-items:center; gap:6px; margin-top: 16px; font-size: 11.5px; color: var(--secondary-text-color); }
+      .foot ha-icon { --mdc-icon-size: 14px; }
+      .chip.muted { background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); font-weight:500; font-size:12px; }
+      .chip ha-icon { --mdc-icon-size: 14px; }
+      .toggle { width:100%; display:flex; margin-bottom:0; }
+      .toggle ha-icon { --mdc-icon-size: 20px; color: var(--secondary-text-color); }
+      .accts { display:grid; gap: 14px; margin-top: 12px; }
+      .ahead { display:flex; align-items:center; gap:8px; font-size: 13px; font-weight:600; color: var(--secondary-text-color);
+        text-transform: uppercase; letter-spacing:.05em; margin-bottom: 4px; }
+      .ahead b { margin-left:auto; color: var(--primary-text-color); letter-spacing:0; }
+      .acct { display:flex; align-items:center; gap: 10px; font-size: 13.5px; padding: 6px 0 6px 2px;
+        border-bottom: 1px solid color-mix(in srgb, var(--primary-text-color) 6%, transparent); }
+      .acct:last-child { border-bottom: 0; }
+      .aname { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .acct b { font-weight:600; }
+      .sync { width:6px; height:6px; border-radius:50%; flex:none; }
+      .mini { margin-top: 12px; display:grid; gap: 7px; }
+      .mrow { display:flex; justify-content:space-between; font-size: 13px; }
+      .mrow.small { font-size: 12px; color: var(--secondary-text-color); }
+    `;
+  }
+}
+
+customElements.define("money-card", MoneyCard);
+window.customCards = window.customCards || [];
+window.customCards.push({ type: "money-card", name: "Money Card", description: "Household finances from Monarch Money" });

@@ -299,147 +299,24 @@ views:
       heading: Money
       heading_style: title
       icon: mdi:cash
-    - type: custom:bubble-card
-      card_type: button
-      button_type: state
-      entity: sensor.net_worth
-      name: Net worth
-      icon: mdi:chart-line
-      show_state: true
-      tap_action:
-        action: navigate
-        navigation_path: '#money'
-      styles: '.bubble-icon { color: #34D399 !important; }'
+    - type: custom:money-card
+      mode: compact
+      navigate: '#money'
+      privacy: true
       grid_options:
-        columns: 6
-    - type: custom:bubble-card
-      card_type: button
-      button_type: state
-      entity: sensor.fire_progress
-      name: FIRE
-      icon: mdi:flag-checkered
-      show_state: true
-      tap_action:
-        action: navigate
-        navigation_path: '#money'
-      styles: |-
-        .bubble-button-card-container { background: linear-gradient(90deg, color-mix(in srgb, #8D7BFF 32%, var(--bubble-main-background-color)) ${Math.min(Math.max(parseFloat(state) || 0, 0), 100)}%, var(--bubble-main-background-color) ${Math.min(Math.max(parseFloat(state) || 0, 0), 100)}%) !important; }
-        .bubble-icon { color: #8D7BFF !important; }
-      grid_options:
-        columns: 6
-    - type: custom:bubble-card
-      card_type: button
-      button_type: state
-      entity: sensor.cash_on_hand
-      name: Cash
-      icon: mdi:cash-multiple
-      show_state: true
-      tap_action:
-        action: navigate
-        navigation_path: '#money'
-      styles: '.bubble-icon { color: #34D399 !important; }'
-      grid_options:
-        columns: 6
-    - type: custom:bubble-card
-      card_type: button
-      button_type: state
-      entity: sensor.everyday_spending
-      name: Spending
-      icon: mdi:cart-outline
-      show_state: true
-      tap_action:
-        action: navigate
-        navigation_path: '#money'
-      styles: |-
-        .bubble-button-card-container { background: linear-gradient(90deg, color-mix(in srgb, #34D399 32%, var(--bubble-main-background-color)) ${Math.min(Math.max(parseFloat(hass.states['sensor.everyday_spending']?.attributes?.percent) || 0, 0), 100)}%, var(--bubble-main-background-color) ${Math.min(Math.max(parseFloat(hass.states['sensor.everyday_spending']?.attributes?.percent) || 0, 0), 100)}%) !important; }
-        .bubble-icon { color: ${(parseFloat(hass.states['sensor.everyday_spending']?.attributes?.percent) || 0) > (parseFloat(hass.states['sensor.everyday_spending']?.attributes?.month_percent) || 0) + 10 ? '#FBBF24' : '#34D399'} !important; }
-      grid_options:
-        columns: 6
-    - type: custom:bubble-card
-      card_type: button
-      button_type: state
-      entity: sensor.rent_status
-      name: Rentals
-      icon: mdi:home-city-outline
-      show_state: true
-      tap_action:
-        action: navigate
-        navigation_path: '#money'
-      styles: '.bubble-icon { color: ${state.includes(''not in'') ? ''#FBBF24'' : ''#34D399''} !important; }'
-      grid_options:
-        columns: 6
-    - type: custom:bubble-card
-      card_type: button
-      button_type: state
-      entity: sensor.over_budget
-      name: Over budget
-      icon: mdi:alert-circle-outline
-      show_state: true
-      tap_action:
-        action: navigate
-        navigation_path: '#money'
-      styles: '.bubble-icon { color: ${parseInt(state) > 0 ? ''#FBBF24'' : ''#34D399''} !important; }'
-      grid_options:
-        columns: 6
+        columns: 12
   - type: grid
     cards:
     - type: heading
       heading: Model Y
       heading_style: title
       icon: mdi:car-electric
-    - type: custom:bubble-card
-      card_type: button
-      button_type: state
-      entity: sensor.car_charging_status
-      name: Tesla
-      show_state: true
-      tap_action:
-        action: navigate
-        navigation_path: '#car'
-      styles: |-
-        .bubble-icon { color: ${state === 'Charging' ? '#2DD4BF' : state === 'Plugged in' ? '#34D399' : state === 'Not plugged in' ? '#FBBF24' : ''} !important; }
-        .bubble-button-card-container { background: ${state === 'Charging' ? 'color-mix(in srgb, #2DD4BF 22%, var(--bubble-main-background-color))' : ''} !important; }
+    - type: custom:ev-card
+      mode: compact
+      name: Model Y
+      navigate: '#car'
       grid_options:
-        columns: 6
-    - type: custom:bubble-card
-      card_type: button
-      button_type: state
-      entity: sensor.car_charging_power
-      name: Power
-      icon: mdi:flash
-      show_state: true
-      styles: '.bubble-icon { color: #2DD4BF !important; }'
-      tap_action:
-        action: navigate
-        navigation_path: '#car'
-      grid_options:
-        columns: 6
-    - type: custom:bubble-card
-      card_type: button
-      button_type: state
-      entity: sensor.wall_connector_session_energy
-      name: This charge
-      icon: mdi:battery-plus-variant
-      show_state: true
-      styles: '.bubble-icon { color: #2DD4BF !important; }'
-      tap_action:
-        action: navigate
-        navigation_path: '#car'
-      grid_options:
-        columns: 6
-    - type: custom:bubble-card
-      card_type: button
-      button_type: state
-      entity: sensor.car_charging_cost_month
-      name: This month
-      icon: mdi:cash
-      show_state: true
-      styles: '.bubble-icon { color: #34D399 !important; }'
-      tap_action:
-        action: navigate
-        navigation_path: '#car'
-      grid_options:
-        columns: 6
+        columns: 12
   - type: grid
     cards:
     - type: heading
@@ -1256,57 +1133,29 @@ views:
       name: Money
       icon: mdi:cash
       cards:
-      - type: markdown
-        content: |-
-          {% set nw = state_attr('sensor.net_worth', 'assets') | float(0) %}| | |
-          |---|---:|
-          | Assets | ${{ '{:,.0f}'.format(state_attr('sensor.net_worth', 'assets') | float(0)) }} |
-          | Debts | ${{ '{:,.0f}'.format(state_attr('sensor.net_worth', 'liabilities') | float(0) | abs) }} |
-          | Invested | ${{ '{:,.0f}'.format(states('sensor.invested') | float(0)) }} |
-          | Cash | ${{ '{:,.0f}'.format(states('sensor.cash_on_hand') | float(0)) }} |
-          | Cards owed | ${{ '{:,.0f}'.format(states('sensor.credit_cards_owed') | float(0)) }} |
-          | FIRE | {{ states('sensor.fire_progress') }}% of ${{ '{:,.0f}'.format(states('input_number.fire_target') | float(0)) }} · ${{ '{:,.0f}'.format(state_attr('sensor.fire_progress', 'to_go') | float(0)) }} to go |
-
-          **Everyday spending** ${{ '{:,.0f}'.format(states('sensor.everyday_spending') | float(0)) }} of ${{ '{:,.0f}'.format(state_attr('sensor.everyday_spending', 'planned') | float(0)) }} ({{ state_attr('sensor.everyday_spending', 'percent') }}% spent, {{ state_attr('sensor.everyday_spending', 'month_percent') }}% of the month gone)
-
-          {% set o = state_attr('sensor.over_budget', 'categories') or [] %}{% if o %}**Over budget:** {{ o | join(', ') }}{% else %}No categories over budget ✓{% endif %}
-
-          **Rentals:** {{ states('sensor.rent_status') }} · **Net worth this week:** {{ '{:+,.0f}'.format(states('sensor.net_worth_this_week') | float(0)) }}
-
-          <small>Monarch updated {{ relative_time(states('sensor.monarch_last_update') | as_datetime) if states('sensor.monarch_last_update') not in ['unknown','unavailable'] else 'not yet' }} ago</small>
-      - type: custom:bubble-card
-        card_type: button
-        button_type: state
-        entity: sensor.groceries_budget_remaining
-        name: Groceries left
-        icon: mdi:cart
-        show_state: true
-        styles: '.bubble-icon { color: #EF4444 !important; }'
-      - type: custom:bubble-card
-        card_type: button
-        button_type: state
-        entity: sensor.restaurants_budget_remaining
-        name: Restaurants left
-        icon: mdi:silverware-fork-knife
-        show_state: true
-        styles: '.bubble-icon { color: #EF4444 !important; }'
-      - type: custom:bubble-card
-        card_type: button
-        button_type: state
-        entity: sensor.amazon_budget_remaining
-        name: Amazon left
-        icon: mdi:package-variant
-        show_state: true
-        styles: '.bubble-icon { color: #FF8C1A !important; }'
-      - type: custom:bubble-card
-        card_type: button
-        button_type: state
-        entity: sensor.shopping_budget_remaining
-        name: Shopping left
-        icon: mdi:shopping
-        show_state: true
-        styles: '.bubble-icon { color: #FF8C1A !important; }'
+      - type: custom:money-card
+        mode: full
+        privacy: true
+        categories:
+        - key: groceries
+          name: Groceries
+          icon: mdi:cart-outline
+        - key: restaurants
+          name: Restaurants
+          icon: mdi:silverware-fork-knife
+        - key: amazon
+          name: Amazon
+          icon: mdi:package-variant
+        - key: shopping
+          name: Shopping
+          icon: mdi:shopping-outline
+        rentals:
+        - key: 234_maple_ridge_income
+          name: 234 Maple Ridge
+        - key: 236_maple_ridge_income
+          name: 236 Maple Ridge
       - type: entities
+        title: Settings
         entities:
         - input_number.fire_target
       grid_options:
@@ -1317,61 +1166,9 @@ views:
       name: Model Y
       icon: mdi:car-electric
       cards:
-      - type: custom:bubble-card
-        card_type: button
-        button_type: state
-        entity: sensor.car_charging_status
-        name: Status
-        icon: mdi:ev-plug-tesla
-        show_state: true
-        styles: '.bubble-icon { color: #2DD4BF !important; }'
-      - type: custom:bubble-card
-        card_type: button
-        button_type: state
-        entity: sensor.car_charging_power
-        name: Charging power
-        icon: mdi:flash
-        show_state: true
-        styles: '.bubble-icon { color: #2DD4BF !important; }'
-      - type: custom:bubble-card
-        card_type: button
-        button_type: state
-        entity: sensor.wall_connector_session_energy
-        name: Added this charge
-        icon: mdi:battery-plus-variant
-        show_state: true
-        styles: '.bubble-icon { color: #2DD4BF !important; }'
-      - type: custom:bubble-card
-        card_type: button
-        button_type: state
-        entity: sensor.car_charging_this_month
-        name: Charged this month
-        icon: mdi:lightning-bolt
-        show_state: true
-        styles: '.bubble-icon { color: #2DD4BF !important; }'
-      - type: custom:bubble-card
-        card_type: button
-        button_type: state
-        entity: sensor.car_charging_cost_month
-        name: Cost this month
-        icon: mdi:cash
-        show_state: true
-        styles: '.bubble-icon { color: #34D399 !important; }'
-      - type: custom:bubble-card
-        card_type: button
-        button_type: switch
-        entity: input_boolean.car_plug_in_reminder
-        name: 9:30 pm plug-in reminder
-        icon: mdi:bell-ring
-        show_state: true
-        styles: |-
-          .bubble-icon { color: ${(state === 'on') ? '#FBBF24' : ''} !important; }
-          .bubble-button-card-container { background: ${(state === 'on') ? 'color-mix(in srgb, #FBBF24 22%, var(--bubble-main-background-color))' : ''} !important; }
-          .bubble-button-background { background-color: ${(state === 'on') ? '#FBBF24' : ''} !important; opacity: .45 !important; }
-      - type: entities
-        entities:
-        - input_number.electricity_rate
-        - sensor.wall_connector_status
+      - type: custom:ev-card
+        mode: full
+        name: Model Y
       grid_options:
         columns: 12
 - title: Calendar

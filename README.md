@@ -14,6 +14,8 @@ Star Jar card) before handoff.
 | Look and feel | visionOS / Liquid Glass theme, automatic light/dark, Bubble Card throughout, one color per kind of thing, things glow only while on | `packages/theme.yaml`, `build_dashboard.py` |
 | Home screen | Greeting, calm status pill (green / amber / red), who's home, weather, household (house mode, SNOO, white noise, dinner, to-do), quick actions, climate, today's calendar, money, car, rooms by floor with pop-ups | `dashboards/family.yaml` |
 | Calendar | Skylight-style week across the full iPad width, color per person, add events from the tablet, Family To-Do and Groceries lists, tonight's dinner, link to Herrmann Kitchen | `dashboards/family.yaml`, `packages/family_calendar.yaml` |
+| Money | Net worth with a 1M/3M/1Y/All trend, assets vs debts bars, FIRE progress, this month's budget with a pace marker per category, an accounts list with sync dots, and rent status. Amounts start hidden (percentages only) and hide again 2 minutes after you tap the eye | `www/money-card.js`, `packages/money.yaml` |
+| Model Y | Charging status, a power gauge, energy and miles added, monthly cost, savings vs gas, a 14-day charging chart, the plug-in reminder and your electricity rate. Battery, range and car controls show up automatically once Tesla Fleet is added. Optional: put a cut-out photo of your car at `www/model-y.webp` and set `image:` on the card | `www/ev-card.js`, `packages/car.yaml` |
 | Star Jar | Kid sticker chart: 10 spots per boy, every star stamps a spot with a full-screen celebration (confetti, big star, "Great job, Parker!", chime) on every screen. 10 stars fills the jar, then it empties into a prize with a bigger party. Tap the gift when the prize is handed over | `www/star-jar-card.js`, `packages/star_jar.yaml` |
 | House mode | Home / Away / Night; Away when both phones leave, Home when someone returns; Goodnight and Good morning one-tap scenes | `packages/house_mode.yaml` |
 | Status pill | Red for CO or leaks, amber for an unlocked door at night/away, a prize waiting, or laundry done, otherwise "All good" | `packages/house_status.yaml` |
@@ -38,7 +40,7 @@ Star Jar card) before handoff.
 4. **Copy this repo into `/config`** over the Samba share: `packages/`, `dashboards/`, `www/`.
    Merge `configuration.yaml` into the existing one (keep `default_config:`).
 5. **Add the Star Jar card resource**: Settings → Dashboards → ⋮ → Resources → Add
-   `/local/star-jar-card.js` as a JavaScript module.
+   `/local/star-jar-card.js`, `/local/money-card.js` and `/local/ev-card.js` as JavaScript modules.
 6. **Check and restart**: Developer tools → YAML → Check configuration → Restart.
    The Star Jar works now, with no devices needed.
 7. **Integrations** (one at a time): TP-Link Kasa, Google Nest, Google Calendar, Remote Calendar
