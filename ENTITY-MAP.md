@@ -74,6 +74,7 @@ Created by config: `switch.holiday_lights`.
 | Preston's sound machine (Momcozy) | `switch.preston_sound_machine` | Preston's Room | Tuya / Tuya Local |
 | Parker's sound machine (Govee) | `switch.parker_sound_machine` | Parker's Room | Govee |
 | SNOO | `sensor.snoo_state` | Sophie's Room | Happiest Baby Snoo |
+| Nanit camera | `camera.sophie_nanit` (+ `sensor.sophie_nanit_temperature`, `sensor.sophie_nanit_humidity` if offered) | Sophie's Room | Nanit (HACS); Live button on the home page |
 | Parker's Room camera | `camera.parker_room` | Parker's Room | Confirm brand |
 
 If a sound machine shows up as a `light`, `fan` or `media_player` instead of a switch,

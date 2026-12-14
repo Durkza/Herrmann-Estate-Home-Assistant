@@ -741,8 +741,8 @@ function hcDoorOpen(hass, cfg, rang) {
     .cam > * { width: 100%; height: 100%; display:block; object-fit: cover; }
   </style>
   <div class="panel ${rang ? "rang" : ""}">
-    <div class="top"><span class="bell"><ha-icon icon="mdi:doorbell-video"></ha-icon></span>
-      <span class="t"><b>${rang ? `Someone's at the ${name.toLowerCase()}` : name}</b><em>${rang ? `Rang at ${at}` : "Live"}</em></span>
+    <div class="top"><span class="bell"><ha-icon icon="${cfg.icon || "mdi:doorbell-video"}"></ha-icon></span>
+      <span class="t"><b>${rang ? `Someone's at the ${name.toLowerCase()}` : name}</b><em>${rang ? `Rang at ${at}` : "Live view"}</em></span>
       <button class="x" title="Close"><ha-icon icon="mdi:close"></ha-icon></button></div>
     <div class="cam"></div>
   </div>`;
@@ -867,6 +867,85 @@ class HouseDoorCard extends HTMLElement {
     }
     const el = this.shadowRoot.querySelector(".shade em, .shade-em");
     if (el) el.textContent = txt;
+  }
+}
+
+/* custom:house-watch-card  rows: [{ name, icon, color, camera, ring?, status?, status_label?, toggle?, toggle_name?, details? }]
+   Slim rows for the cameras that matter (front door, Sophie's monitor): status line + Live button. */
+class HouseWatchCard extends HTMLElement {
+  setConfig(config) {
+    if (!config.rows?.length) throw new Error("rows is required");
+    this._config = { ...config };
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+  }
+  set hass(hass) {
+    this._hass = hass;
+    for (const r of this._config.rows) if (r.ring) hcDoorWatch(hass, r);
+    const ids = this._config.rows.flatMap((r) => [r.ring, r.status, r.toggle, ...(r.details || [])]).filter(Boolean);
+    const key = ids.map((e) => hass.states[e]?.state).join("|");
+    if (key !== this._key) { this._key = key; this._render(); }
+  }
+  getCardSize() { return 3; }
+
+  _sub(r) {
+    const h = this._hass;
+    const bits = [];
+    if (r.ring) {
+      const st = h.states[r.ring]?.state;
+      if (st && !["unknown", "unavailable"].includes(st)) {
+        const d = new Date(st);
+        const t = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        bits.push(d.toDateString() === new Date().toDateString() ? `Last ring ${t}` : `Last ring ${d.toLocaleDateString([], { weekday: "short" })} ${t}`);
+      } else bits.push("No rings yet today");
+    }
+    if (r.status) {
+      const st = h.states[r.status];
+      if (st && !["unknown", "unavailable"].includes(st.state))
+        bits.push(`${r.status_label ? r.status_label + " " : ""}${st.state.charAt(0).toUpperCase() + st.state.slice(1)}`);
+    }
+    for (const d of r.details || []) {
+      const st = h.states[d];
+      if (st && !["unknown", "unavailable"].includes(st.state)) {
+        const n = hcNum(st.state);
+        bits.push(`${n !== null ? Math.round(n) : st.state}${st.attributes.unit_of_measurement || ""}`);
+      }
+    }
+    return bits.join(" · ");
+  }
+
+  _render() {
+    const h = this._hass;
+    const rows = this._config.rows.map((r, i) => {
+      const tg = r.toggle && h.states[r.toggle];
+      const on = tg?.state === "on";
+      return `<div class="row" style="--c:${r.color || "#FBBF24"}">
+        <span class="ic"><ha-icon icon="${r.icon || "mdi:cctv"}"></ha-icon></span>
+        <span class="t"><b>${r.name}</b><em>${this._sub(r)}</em></span>
+        ${tg ? `<button class="pill tg ${on ? "on" : ""}" data-tg="${i}" title="${r.toggle_name || ""}"><ha-icon icon="${r.toggle_icon || "mdi:music-note"}"></ha-icon><span>${r.toggle_name || "On"}</span></button>` : ""}
+        ${r.camera ? `<button class="pill live" data-cam="${i}"><span class="dot"></span>Live</button>` : ""}
+      </div>`;
+    }).join(`<div class="sep"></div>`);
+    this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}
+      :host { height: 100%; }
+      ha-card { height: 100%; box-sizing: border-box; padding: 8px 14px; display:flex; flex-direction:column; }
+      .row { flex: 1; display:flex; align-items:center; gap: 12px; min-height: 0; min-width: 0; }
+      .sep { height: 1px; background: color-mix(in srgb, var(--primary-text-color) 9%, transparent); }
+      .ic { width: 42px; height: 42px; border-radius: 50%; display:grid; place-items:center; flex:none;
+        background: color-mix(in srgb, var(--c) 22%, transparent); }
+      .ic ha-icon { --mdc-icon-size: 23px; color: var(--c); }
+      .t { flex:1; display:flex; flex-direction:column; line-height: 1.2; min-width: 0; }
+      .t b { font-size: 15.5px; } .t em { font-style: normal; font-size: 12.5px; color: var(--secondary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .pill { display:flex; align-items:center; gap: 6px; padding: 9px 13px; border-radius: 99px; font-size: 13px; font-weight: 700; flex:none;
+        background: color-mix(in srgb, var(--primary-text-color) 9%, transparent); }
+      .pill ha-icon { --mdc-icon-size: 17px; }
+      .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: #FF5D7A; box-shadow: 0 0 8px #FF5D7A; }
+      .tg.on { background: color-mix(in srgb, var(--c) 30%, transparent); }
+      .tg.on ha-icon { color: var(--c); }
+      @container (max-width: 380px) { .tg span { display:none; } .tg { padding: 9px 10px; } }
+    </style><ha-card>${rows}</ha-card>`;
+    this.shadowRoot.querySelectorAll("[data-cam]").forEach((b) => b.addEventListener("click", () => hcDoorOpen(h, this._config.rows[+b.dataset.cam], false)));
+    this.shadowRoot.querySelectorAll("[data-tg]").forEach((b) => b.addEventListener("click", () =>
+      h.callService("homeassistant", "toggle", { entity_id: this._config.rows[+b.dataset.tg].toggle })));
   }
 }
 
@@ -1608,19 +1687,19 @@ class HouseClimateCard extends HTMLElement {
       .offnote { font-size: 13px; color: var(--secondary-text-color); max-width: 120px; text-align: right; }
       /* compact: one slim row per thermostat, stacked (wall panel) */
       ha-card.cmp { padding: 10px; }
-      .cmp .zones { grid-template-columns: 1fr; gap: 8px; align-content: center; }
+      .cmp .zones { grid-template-columns: 1fr; grid-auto-rows: 1fr; gap: 10px; align-content: stretch; }
       .cmp .zone { display:grid; grid-template-columns: auto minmax(0,1fr) auto auto; grid-template-areas: "name modes now right" "status status now right";
-        column-gap: 10px; row-gap: 2px; padding: 6px 8px 6px 14px; border-radius: 18px; }
+        column-gap: 12px; row-gap: 3px; padding: 8px 10px 8px 16px; border-radius: 20px; align-content: center; }
       .cmp .left, .cmp .zh { display: contents; }
       .cmp .zh b { grid-area: name; align-self: end; } .cmp .zh em { grid-area: status; align-self: start; }
       .cmp .modes { grid-area: modes; margin: 0; align-self: end; } .cmp .now { grid-area: now; align-self:center; }
       .cmp .right { grid-area: right; align-self:center; }
-      .cmp .zh b { font-size: 15px; } .cmp .zh em { font-size: 12px; }
+      .cmp .zh b { font-size: 16.5px; } .cmp .zh em { font-size: 12.5px; }
       .cmp .now { flex-direction: column; align-items: center; gap: 0; }
-      .cmp .now span { font-size: 26px; } .cmp .now i { font-size: 10.5px; }
+      .cmp .now span { font-size: 30px; } .cmp .now i { font-size: 11px; }
       .cmp .mode { padding: 3px 9px; font-size: 11px; }
-      .cmp .step { gap: 4px; } .cmp .step button { width: 38px; height: 38px; } .cmp .step button ha-icon { --mdc-icon-size: 20px; }
-      .cmp .set { font-size: 24px; min-width: 50px; }
+      .cmp .step { gap: 6px; } .cmp .step button { width: 44px; height: 44px; } .cmp .step button ha-icon { --mdc-icon-size: 22px; }
+      .cmp .set { font-size: 28px; min-width: 58px; }
       .cmp .pair .step button { width: 32px; height: 32px; } .cmp .pair .set { font-size: 18px; min-width: 44px; } .cmp .pair { gap: 2px; }
     </style><ha-card class="${this._config.compact ? "cmp" : ""}"><div class="zones">${this._config.zones.map((z) => this._zone(z)).join("")}</div></ha-card>`;
     this.shadowRoot.querySelectorAll("button[data-k]").forEach((b) =>
@@ -1739,6 +1818,7 @@ customElements.define("house-rooms-card", HouseRoomsCard);
 customElements.define("house-nav-card", HouseNavCard);
 customElements.define("house-list-card", HouseListCard);
 customElements.define("house-door-card", HouseDoorCard);
+customElements.define("house-watch-card", HouseWatchCard);
 customElements.define("house-climate-card", HouseClimateCard);
 customElements.define("house-actions-card", HouseActionsCard);
 window.customCards = window.customCards || [];
@@ -1748,6 +1828,7 @@ window.customCards.push(
   { type: "house-weather-card", name: "House weather", description: "Now, hourly and daily forecast" },
   { type: "house-rooms-card", name: "House rooms", description: "Rooms with live summaries" },
   { type: "house-nav-card", name: "House nav bar", description: "Floating bottom tab bar" },
+  { type: "house-watch-card", name: "House cameras", description: "Front door and baby monitor rows with Live buttons" },
   { type: "house-door-card", name: "House doorbell", description: "Doorbell snapshot; rings pop the live camera on wall tablets" },
   { type: "house-list-card", name: "House lists", description: "Groceries and to-do lists with quick add" },
   { type: "house-climate-card", name: "House thermostats", description: "Big, clear setpoints for each thermostat" },

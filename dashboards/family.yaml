@@ -393,16 +393,29 @@ views:
           - entity: climate.upstairs
             name: Upstairs
           compact: true
-        fit: auto
       - area: door
         card:
-          type: custom:house-door-card
-          camera: camera.front_doorbell
-          ring: event.front_doorbell_chime
-          name: Front door
-          popup_min_width: 1000
-          popup_seconds: 90
-          snapshot: false
+          type: custom:house-watch-card
+          rows:
+          - camera: camera.front_doorbell
+            ring: event.front_doorbell_chime
+            name: Front door
+            popup_min_width: 1000
+            popup_seconds: 90
+            icon: mdi:doorbell-video
+            color: '#FBBF24'
+          - name: Sophie
+            icon: mdi:baby-face-outline
+            color: '#A855F7'
+            camera: camera.sophie_nanit
+            status: sensor.snoo_state
+            status_label: SNOO
+            details:
+            - sensor.sophie_nanit_temperature
+            - sensor.sophie_nanit_humidity
+            toggle: switch.sophie_sound_machine
+            toggle_name: White noise
+            toggle_icon: mdi:music-note
       - area: quick
         card:
           type: custom:house-actions-card

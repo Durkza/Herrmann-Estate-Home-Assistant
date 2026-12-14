@@ -615,6 +615,14 @@ WALL_ACTIONS = {"type": "custom:house-actions-card", "columns": 3, "tiles": True
 DOORBELL = {"camera": "camera.front_doorbell", "ring": "event.front_doorbell_chime", "name": "Front door",
             "popup_min_width": 1000, "popup_seconds": 90}
 DOOR_TILE = {"type": "custom:house-door-card", **DOORBELL, "snapshot": False}  # glass tile; camera only on tap or ring
+# Cameras that matter, as slim rows (no pictures on the home page): front door and Sophie's Nanit.
+WATCH = {"type": "custom:house-watch-card", "rows": [
+    {**DOORBELL, "icon": "mdi:doorbell-video", "color": "#FBBF24"},
+    {"name": "Sophie", "icon": "mdi:baby-face-outline", "color": C["baby"], "camera": "camera.sophie_nanit",
+     "status": "sensor.snoo_state", "status_label": "SNOO",
+     "details": ["sensor.sophie_nanit_temperature", "sensor.sophie_nanit_humidity"],
+     "toggle": "switch.sophie_sound_machine", "toggle_name": "White noise", "toggle_icon": "mdi:music-note"},
+]}
 THERMOSTATS_WALL = dict(THERMOSTATS, compact=True)
 
 ROOMS_COMPACT = dict(ROOMS_CARD, compact=True)
@@ -642,8 +650,8 @@ PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
              {"area": "today", "card": TODAY_LIST, "scroll": True},
              {"area": "lists", "card": LISTS},
              {"area": "rooms", "card": ROOMS_COMPACT},
-             {"area": "climate", "card": THERMOSTATS_WALL, "fit": "auto"},
-             {"area": "door", "card": DOOR_TILE},
+             {"area": "climate", "card": THERMOSTATS_WALL},
+             {"area": "door", "card": WATCH},
              {"area": "quick", "card": WALL_ACTIONS},
          ]}
 
