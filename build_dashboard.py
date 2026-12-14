@@ -316,10 +316,13 @@ HERO = {"type": "custom:house-hero-card", "caption": "Herrmann Estate", "height"
             {"name": "Over garage", "entity": "light.game_room_light", "x": 944, "y": 549, "w": 44, "h": 72},
             {"name": "Lyss's office", "entity": "light.lyss_office_lights", "x": 1822, "y": 745, "w": 174, "h": 140},
         ],
-        # outside lights = uplighting that washes the whole brick front amber, plus the
-        # garage sconces and the lamp post; facade outline below is in photo pixels
+        # outside lights (light.outside_lights) = the uplighting that washes the brick front;
+        # facade outline below is in photo pixels
+
         "photo_facade": [[676, 990], [668, 688], [968, 402], [1205, 640], [1198, 488], [1384, 306],
                          [1563, 482], [1712, 482], [1886, 300], [2088, 490], [2072, 500], [2072, 990]],
+        # garage sconces + lamp post are on their own switch; set it here once it's in HA
+        "lamps_entity": "light.front_lights",
         "photo_lamps": [[705, 790], [1205, 795], [1523, 800], [1695, 768]],
         # holiday lights: twinkle in the front beds + glow on the door wreath
         "photo_twinkle": [[1790, 900, 2110, 1000, 26], [560, 930, 700, 990, 8], [1560, 930, 1640, 990, 6]],

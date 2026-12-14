@@ -708,7 +708,7 @@ class HouseHeroCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     const c = this._config;
-    const ids = [c.sun, c.weather, c.holiday, c.car, c.outside, ...Object.values(c.windows),
+    const ids = [c.sun, c.weather, c.holiday, c.car, c.outside, c.lamps_entity, ...Object.values(c.windows),
       ...(c.photo_windows || []).map((w) => w.entity)].filter(Boolean);
     const key = ids.map((e) => hass.states[e]?.state).join("|");
     if (key !== this._key) {
@@ -754,7 +754,8 @@ class HouseHeroCard extends HTMLElement {
       })
       .join("");
 
-    const lamps = outside && dark
+    const lampsOn = c.lamps_entity ? this._on(c.lamps_entity) : outside;
+    const lamps = lampsOn && dark
       ? (c.photo_lamps || []).map(([x, y]) => `<div class="lamp" style="${box(x - 90, y - 90, 180, 180)}"></div><div class="bulbc" style="${box(x - 9, y - 9, 18, 18)}"></div>`).join("")
       : "";
 

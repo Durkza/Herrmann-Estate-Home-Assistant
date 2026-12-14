@@ -208,6 +208,7 @@ views:
         - 500
       - - 2072
         - 990
+      lamps_entity: light.front_lights
       photo_lamps:
       - - 705
         - 790
