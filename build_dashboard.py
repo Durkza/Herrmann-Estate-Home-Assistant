@@ -771,8 +771,11 @@ calendar_sections = [
 ]
 
 # ---------------------------------------------------------------- star jar view
+AVATAR_FIX = {"🏎️": {"avatar_scale": 74}}  # wide emoji: a little bigger; the card centers it
+
+
 def star_card(kid, name, avatar):
-    return {"type": "custom:star-jar-card", "child": kid, "name": name, "avatar": avatar,
+    return {"type": "custom:star-jar-card", "child": kid, "name": name, "avatar": avatar, **AVATAR_FIX.get(avatar, {}),
             "person": f"person.{kid}", "color": C[kid], "goal": 10, "sound": True,
             "fullscreen": True}
 
@@ -788,7 +791,7 @@ STAR_PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
                                "areas": ["header header header", "parker preston grown"]}],
               "cards": [
                   {"area": "header", "card": HEADER_PLAIN, "fit": "auto"},
-                  {"area": "parker", "card": star_card("parker", "Parker", "🚗"), "scroll": True},
+                  {"area": "parker", "card": star_card("parker", "Parker", "🏎️"), "scroll": True},
                   {"area": "preston", "card": star_card("preston", "Preston", "🦖"), "scroll": True},
                   {"area": "grown", "card": GROWNUPS, "scroll": True},
               ]}
@@ -796,7 +799,7 @@ STAR_PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
 star_sections = [
     span({"type": "grid", "visibility": WIDE, "cards": [full(STAR_PANEL)]}, 4),
     narrow({"type": "grid", "cards": [full(HEADER_PLAIN)]}),
-    narrow({"type": "grid", "cards": [full(star_card("parker", "Parker", "🚗"))]}),
+    narrow({"type": "grid", "cards": [full(star_card("parker", "Parker", "🏎️"))]}),
     narrow({"type": "grid", "cards": [full(star_card("preston", "Preston", "🦖"))]}),
     narrow({"type": "grid", "cards": [heading("For grown-ups", "mdi:account-supervisor"), full(GROWNUPS)]}),
     {"type": "grid", "cards": [full(NAV_HOME)]},

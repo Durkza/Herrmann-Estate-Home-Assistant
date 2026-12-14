@@ -1915,7 +1915,8 @@ views:
           type: custom:star-jar-card
           child: parker
           name: Parker
-          avatar: 🚗
+          avatar: 🏎️
+          avatar_scale: 74
           person: person.parker
           color: '#22C55E'
           goal: 10
@@ -1963,7 +1964,8 @@ views:
     - type: custom:star-jar-card
       child: parker
       name: Parker
-      avatar: 🚗
+      avatar: 🏎️
+      avatar_scale: 74
       person: person.parker
       color: '#22C55E'
       goal: 10

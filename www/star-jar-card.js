@@ -76,6 +76,39 @@ class StarJarCard extends HTMLElement {
     return { columns: 6, min_columns: 6, rows: "auto" };
   }
 
+  // Emoji sit at different heights in each font (Apple vs Android). Draw the emoji on a
+  // canvas, crop to its actual ink, and show that picture centered in the circle.
+  _centerEmoji(el) {
+    if (!el) return;
+    try {
+      const txt = el.textContent;
+      const S = 160;
+      const cv = document.createElement("canvas");
+      cv.width = cv.height = S;
+      const c = cv.getContext("2d", { willReadFrequently: true });
+      c.font = `${S * 0.6}px ${getComputedStyle(el).fontFamily}`;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText(txt, S / 2, S / 2);
+      const d = c.getImageData(0, 0, S, S).data;
+      let x0 = S, y0 = S, x1 = -1, y1 = -1;
+      for (let y = 0; y < S; y++)
+        for (let x = 0; x < S; x++)
+          if (d[(y * S + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 < 0) return;
+      const w = x1 - x0 + 1, h = y1 - y0 + 1;
+      const out = document.createElement("canvas");
+      out.width = w; out.height = h;
+      out.getContext("2d").drawImage(cv, x0, y0, w, h, 0, 0, w, h);
+      const img = document.createElement("img");
+      img.className = "emoimg";
+      img.alt = txt;
+      img.src = out.toDataURL();
+      img.style.cssText = `width:${this._config.avatar_scale || 62}%;height:${this._config.avatar_scale || 62}%;object-fit:contain;`;
+      el.replaceWith(img);
+    } catch (err) { /* keep the plain emoji */ }
+  }
+
   set hass(hass) {
     this._hass = hass;
     const cfg = this._config;
@@ -139,6 +172,8 @@ class StarJarCard extends HTMLElement {
           box-shadow: 0 0 0 4px var(--kid); overflow:hidden;
         }
         .avatar img { width:100%; height:100%; object-fit:cover; }
+        .avatar img.emoimg { object-fit: contain; }
+        .avatar .emo { display:block; line-height:1; text-align:center; width:100%; }
         .who { flex:1; min-width:0; }
         .name { font-size:32px; font-weight:800; letter-spacing:-.5px; color: var(--kid); line-height:1.05; }
         .count { font-size:17px; opacity:.85; font-weight:800; margin-top:2px; display:flex; align-items:center; gap:6px; }
@@ -260,7 +295,8 @@ class StarJarCard extends HTMLElement {
     const want = pic ? `img:${pic}` : `txt:${cfg.avatar || cfg.name[0]}`;
     if (e.avatar.dataset.v !== want) {
       e.avatar.dataset.v = want;
-      e.avatar.innerHTML = pic ? `<img src="${pic}" alt="">` : (cfg.avatar || cfg.name[0]);
+      if (!pic) requestAnimationFrame(() => this._centerEmoji(e.avatar.querySelector(".emo")));
+      e.avatar.innerHTML = pic ? `<img src="${pic}" alt="">` : `<span class="emo" style="${cfg.avatar_size ? `font-size:${cfg.avatar_size}px;` : ""}">${cfg.avatar || cfg.name[0]}</span>`;
     }
     e.count.textContent = total !== null ? `${total} total` : `${stars} stars`;
     e.slots.forEach((s, i) => s.classList.toggle("on", i < Math.min(stars, cfg.goal)));
