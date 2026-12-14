@@ -24,6 +24,14 @@ template:
           stopped: >-
             {{ states.switch | selectattr('entity_id', 'search', '^switch\\.unraid_container_')
                | selectattr('state', 'eq', 'off') | map(attribute='name') | list }}
+      # "No drops this week" / "2 drops · 14 min down this week"
+      - name: Internet this week
+        unique_id: internet_this_week
+        icon: mdi:web-clock
+        state: >-
+          {% set n = states('sensor.internet_drops_this_week') | int(0) %}
+          {% set m = (states('sensor.internet_downtime_this_week') | float(0) * 60) | round(0) | int %}
+          {% if n == 0 %}No drops this week{% else %}{{ n }} drop{{ 's' if n != 1 }} · {{ m }} min down this week{% endif %}
       # everyone on Wi-Fi right now, all networks together
       - name: WiFi clients
         unique_id: wifi_clients_total
@@ -32,3 +40,22 @@ template:
         state: >-
           {{ ['sensor.herrmann_wifi_clients', 'sensor.iot_wifi_clients', 'sensor.guest_wifi_clients']
              | map('states') | map('int', 0) | sum }}
+
+# Internet drops this week (from the Ping sensor)
+sensor:
+  - platform: history_stats
+    name: Internet drops this week
+    unique_id: internet_drops_week
+    entity_id: binary_sensor.internet
+    state: "off"
+    type: count
+    start: "{{ now() - timedelta(days=7) }}"
+    end: "{{ now() }}"
+  - platform: history_stats
+    name: Internet downtime this week
+    unique_id: internet_downtime_week
+    entity_id: binary_sensor.internet
+    state: "off"
+    type: time
+    start: "{{ now() - timedelta(days=7) }}"
+    end: "{{ now() }}"

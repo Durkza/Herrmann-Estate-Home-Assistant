@@ -185,7 +185,12 @@ If a Monarch account or category is renamed, update the keyword lists in `money.
 | 24-port PoE switch | `sensor.core_switch_state`, `sensor.core_switch_temperature`, `update.core_switch` | UniFi Network (name it "Core switch") |
 | Access points | `sensor.upstairs_ap_state`, `sensor.upstairs_ap_clients`, `sensor.downstairs_ap_*`, `update.upstairs_ap`, `update.downstairs_ap` | UniFi Network (rename to your AP names) |
 | Wi-Fi devices | `sensor.herrmann_wifi_clients`, `sensor.iot_wifi_clients`, `sensor.guest_wifi_clients` | UniFi "WLAN clients", one per network |
-| Guest Wi-Fi QR | `image.guest_wifi_qr_code` | UniFi: enable the guest WLAN's QR code image (needs an admin UniFi account) |
+| Wi-Fi QR (main network) | `image.herrmann_wifi_qr_code` | UniFi: enable the "Herrmann" WLAN's QR code image (disabled by default, needs an admin UniFi account) |
+| Internet traffic now | `sensor.udm_wan_download`, `sensor.udm_wan_upload` | UniFi "Port bandwidth" (disabled by default) on the gateway's internet port: enable rx/tx, rename to these, set the unit to Mbit/s |
+| Kids' devices (pause Wi-Fi) | `switch.parker_ipad`, `switch.preston_ipad` | UniFi options: add the iPads under "Block network access"; on = online, off = paused |
+| Phones on Wi-Fi | `device_tracker.paul_iphone`, `device_tracker.lyss_iphone` | UniFi device trackers |
+| Switch PoE power | `sensor.core_switch_poe_power` | UniFi (if your switch reports it) |
+| Disk temperatures | `sensor.unraid_parity_temperature`, `sensor.unraid_disk1_temperature` … `_disk3_`, `sensor.unraid_cache_temperature` | Unraid |
 | Unraid | `sensor.unraid_array_state`, `sensor.unraid_uptime`, `sensor.unraid_cpu_usage`, `sensor.unraid_ram_usage`, `sensor.unraid_cpu_temperature`, `sensor.unraid_array_usage`, `sensor.unraid_cache_usage`, `sensor.unraid_parity_check`, `sensor.unraid_last_parity_check` | HACS: Unraid (ruaan-deysel/ha-unraid, official Unraid API key with the Viewer role) |
 | Docker apps | `switch.unraid_container_<name>` | Same; `sensor.unraid_containers` counts them |
 | HA VM (after the move) | `switch.unraid_vm_home_assistant` | Same |

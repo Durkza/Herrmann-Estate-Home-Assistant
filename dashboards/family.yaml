@@ -2685,94 +2685,127 @@ views:
       gap: 14
       breakpoints:
       - min_width: 1000
-        columns: 1fr 1fr 1fr
+        columns: 1fr 1fr 1fr 1fr
         rows: auto minmax(0, 1fr)
         areas:
-        - header header header
-        - net unifi server
+        - header header header header
+        - net wifi unifi server
       cards:
       - area: header
         card: *id011
         fit: auto
       - area: net
-        stack:
-        - card: &id044
-            type: custom:house-group-card
-            title: Internet
-            icon: mdi:web
-            color: '#38BDF8'
-            hero:
-              entity: binary_sensor.internet
-              ok:
-              - 'on'
-              ok_text: Online
-              bad_text: Internet is down
-              sub: Checked every minute
-              missing_text: Add the Ping integration
-            tiles:
+        card: &id044
+          type: custom:house-group-card
+          title: Internet
+          icon: mdi:web
+          color: '#38BDF8'
+          hero:
+            entity: binary_sensor.internet
+            ok:
+            - 'on'
+            ok_text: Online
+            bad_text: Internet is down
+            sub_entity: sensor.internet_this_week
+            missing_text: Add the Ping integration
+          tiles:
+          - entity: sensor.speedtest_download
+            name: Down Mbps
+            unit: ''
+          - entity: sensor.speedtest_upload
+            name: Up Mbps
+            unit: ''
+          - entity: sensor.speedtest_ping
+            name: Ping ms
+            unit: ''
+          charts:
+          - title: Traffic · 24 hrs
+            hours: 24
+            series:
+            - entity: sensor.udm_wan_download
+              name: Down
+              color: '#38BDF8'
+              unit: ''
+            - entity: sensor.udm_wan_upload
+              name: Up
+              color: '#A78BFA'
+              unit: ''
+          - title: Speed tests · 7 days
+            hours: 168
+            zero: false
+            series:
             - entity: sensor.speedtest_download
-              name: Download
-              unit: ' Mbps'
-            - entity: sensor.speedtest_upload
-              name: Upload
-              unit: ' Mbps'
-            - entity: sensor.speedtest_ping
-              name: Ping
-              unit: ' ms'
-            rows:
-            - entity: sensor.udm_state
-              name: Gateway
-              icon: mdi:router-network
-              control: more
-              detail:
-              - sensor.udm_cpu_utilization
-              - sensor.udm_temperature
-            - entity: sensor.udm_uptime
-              name: Gateway up since
-              icon: mdi:timer-outline
-              control: none
-            grid_options:
-              columns: 12
-          fit: auto
-        - card: &id045
-            type: custom:house-group-card
-            title: Wi-Fi
+              name: Down
+              color: '#34D399'
+              unit: ''
+          grid_options:
+            columns: 12
+      - area: wifi
+        card: &id045
+          type: custom:house-group-card
+          title: Wi-Fi
+          icon: mdi:wifi
+          color: '#38BDF8'
+          summary_entity: sensor.wifi_clients
+          summary_prefix: ''
+          rows:
+          - entity: sensor.herrmann_wifi_clients
+            name: Herrmann
             icon: mdi:wifi
-            color: '#38BDF8'
-            summary_entity: sensor.wifi_clients
-            summary_prefix: ''
-            rows:
-            - entity: sensor.herrmann_wifi_clients
-              name: Herrmann
-              icon: mdi:wifi
-              control: none
-              unit: devices
-            - entity: sensor.iot_wifi_clients
-              name: Smart home (IoT)
-              icon: mdi:home-automation
-              control: none
-              unit: devices
-            - entity: sensor.guest_wifi_clients
-              name: Guest
-              icon: mdi:account-group
-              control: none
-              unit: devices
-            image:
-              entity: image.guest_wifi_qr_code
-              name: Guest Wi-Fi
-              sub: Scan with a phone camera to join
-            grid_options:
-              columns: 12
-          grow: 1
+            control: none
+            unit: devices
+          - entity: sensor.iot_wifi_clients
+            name: Smart home (IoT)
+            icon: mdi:home-automation
+            control: none
+            unit: devices
+          - entity: sensor.guest_wifi_clients
+            name: Guest
+            icon: mdi:account-group
+            control: none
+            unit: devices
+          - entities:
+            - switch.parker_ipad
+            - switch.preston_ipad
+            names:
+            - Parker's iPad
+            - Preston's iPad
+            name: Kids' devices
+            icon: mdi:tablet-cellphone
+            color: '#34D399'
+            state_text:
+              'on': Online
+              'off': Paused
+            planned: true
+            planned_text: Add their iPads to pause Wi-Fi from here
+          - entities:
+            - device_tracker.paul_iphone
+            - device_tracker.lyss_iphone
+            names:
+            - Paul's iPhone
+            - Lyss's iPhone
+            name: Phones
+            icon: mdi:cellphone
+            control: more
+            sub: null
+            state_text:
+              home: On Wi-Fi
+              not_home: Away
+          image:
+            entity: image.herrmann_wifi_qr_code
+            name: Join our Wi-Fi
+            sub: Scan with a phone camera
+          grid_options:
+            columns: 12
       - area: unifi
         card: &id046
           type: custom:house-group-card
-          title: UniFi devices
+          title: UniFi
           icon: mdi:access-point-network
           color: '#38BDF8'
           tiles:
           - entity: sensor.udm_cpu_utilization
-            name: Gateway CPU
+            name: CPU
             unit: '%'
             warn_above: 85
           - entity: sensor.udm_memory_utilization
@@ -2783,18 +2816,25 @@ views:
             name: Temp
             unit: °
           rows:
+          - entity: sensor.udm_state
+            name: Gateway
+            icon: mdi:router-network
+            control: more
+            detail: sensor.udm_uptime
           - entity: sensor.core_switch_state
             name: 24-port PoE switch
             icon: mdi:switch
             control: more
-            detail: sensor.core_switch_temperature
+            detail:
+            - sensor.core_switch_poe_power
+            - sensor.core_switch_temperature
           - entity: sensor.upstairs_ap_state
-            name: Upstairs access point
+            name: Upstairs AP
             icon: mdi:access-point
             control: more
             detail: sensor.upstairs_ap_clients
           - entity: sensor.downstairs_ap_state
-            name: Downstairs access point
+            name: Downstairs AP
             icon: mdi:access-point
             control: more
             detail: sensor.downstairs_ap_clients
@@ -2811,13 +2851,12 @@ views:
             name: Firmware
             icon: mdi:update
             control: more
-            sub: null
           grid_options:
             columns: 12
       - area: server
         card: &id047
           type: custom:house-group-card
-          title: Unraid server
+          title: Unraid
           icon: mdi:server
           color: '#F97316'
           hero:
@@ -2854,17 +2893,34 @@ views:
             name: Docker apps
             icon: mdi:docker
             control: none
+          - entities:
+            - sensor.unraid_parity_temperature
+            - sensor.unraid_disk1_temperature
+            - sensor.unraid_disk2_temperature
+            - sensor.unraid_disk3_temperature
+            - sensor.unraid_cache_temperature
+            names:
+            - Parity
+            - Disk 1
+            - Disk 2
+            - Disk 3
+            - Cache
+            name: Disks
+            icon: mdi:harddisk
+            control: more
+            sub_mode: max
+            sub_label: Hottest
+          - entity: sensor.unraid_parity_check
+            name: Parity check
+            icon: mdi:shield-check-outline
+            control: none
+            detail: sensor.unraid_last_parity_check
           - entity: switch.unraid_vm_home_assistant
             name: Home Assistant VM
             icon: mdi:home-assistant
             control: none
             planned: true
             planned_text: After the move to a VM
-          - entity: sensor.unraid_parity_check
-            name: Parity check
-            icon: mdi:shield-check-outline
-            control: none
-            detail: sensor.unraid_last_parity_check
           grid_options:
             columns: 12
       grid_options:

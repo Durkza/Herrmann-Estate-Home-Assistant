@@ -1964,11 +1964,14 @@ class HousePanelCard extends HTMLElement {
      hero:  { entity, ok: ["on"], ok_text, bad_text, ok_icon, bad_icon, sub }   big status line
      tiles: [{ entity, name, digits, unit, warn_above }]                         small stat tiles
      bars:  [{ entity, name, warn_above }]                                        percent bars (disk use etc.)
-     image: { entity, name, sub }                                                 e.g. the guest Wi-Fi QR code
+     image: { entity, name, sub }                                                 e.g. the Wi-Fi QR code
+     charts: [{ title, hours, period, series: [{ entity, name, color, unit }] }]  small line charts from long-term statistics
      rows:  [{ entity | entities, name, icon, color, control, detail, alert, planned, sub, area }]
        control: toggle (default for switches, fans, humidifiers, lights), cover, lock, more, none
        entities: a group row ("2 of 3 on") that opens to show each one
        planned: true shows "Not added yet" until the device exists
+       state_text: { on: "Online", off: "Paused" }  words for on/off (e.g. UniFi "block" switches)
+       sub_mode: "max" (sensor groups): "Hottest 41°" instead of listing each one
 */
 const HG_ON = ["on", "open", "unlocked", "playing", "cleaning", "heat", "cool", "heat_cool", "auto"];
 function hgCap(s) { return s ? String(s).charAt(0).toUpperCase() + String(s).slice(1).replace(/_/g, " ") : ""; }
@@ -2021,6 +2024,10 @@ const hgCtl = (id) => {
   return "more";
 };
 
+function hgWords(r, st) {
+  if (r.state_text && st && r.state_text[st.state]) return r.state_text[st.state];
+  return hgText(st);
+}
 class HouseGroupCard extends HTMLElement {
   setConfig(config) {
     this._config = { rows: [], ...config };
@@ -2037,6 +2044,42 @@ class HouseGroupCard extends HTMLElement {
     this._hass = hass;
     const key = this._ids().map((e) => { const s = hass.states[e]; return s ? s.state + JSON.stringify(s.attributes).length : "x"; }).join("|");
     if (key !== this._key) { this._key = key; this._render(); }
+    if (this._config.charts?.length && Date.now() - (this._fetched || 0) > 5 * 60 * 1000) this._fetchCharts();
+  }
+  _fetchCharts() {
+    this._fetched = Date.now();
+    this._chartData = this._chartData || [];
+    this._config.charts.forEach((ch, k) => {
+      const ids = ch.series.map((x) => x.entity);
+      const start = new Date(Date.now() - (ch.hours || 24) * 3600e3);
+      this._hass.callWS({ type: "recorder/statistics_during_period", start_time: start.toISOString(), statistic_ids: ids,
+        period: ch.period || "hour", types: ["mean"] })
+        .then((res) => { this._chartData[k] = ids.map((id) => (res?.[id] || []).map((r) => hcNum(r.mean)).filter((v) => v !== null)); this._render(); })
+        .catch(() => {});
+    });
+  }
+  _charts() {
+    return (this._config.charts || []).map((ch, k) => {
+      const data = this._chartData?.[k] || [];
+      const all = data.flat();
+      const max = Math.max(...all, 1);
+      const min = ch.zero === false && all.length ? Math.min(...all) * 0.9 : 0;
+      const W = 300, H = 70;
+      const path = (pts) => pts.map((v, i) => `${i ? "L" : "M"}${((i / Math.max(pts.length - 1, 1)) * W).toFixed(1)},${(H - ((v - min) / Math.max(max - min, 1e-9)) * (H - 8) - 4).toFixed(1)}`).join(" ");
+      const lines = data.map((pts, i) => {
+        if (pts.length < 2) return "";
+        const col = ch.series[i].color || "#38BDF8";
+        const d = path(pts);
+        return `${i === 0 ? `<path d="${d} L${W},${H} L0,${H} Z" fill="${col}" opacity=".18"/>` : ""}<path d="${d}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
+      }).join("");
+      const legend = ch.series.map((x) => {
+        const st = this._st(x.entity);
+        const n = hcNum(st?.state);
+        return `<span data-more="${x.entity}"><i style="background:${x.color || "#38BDF8"}"></i>${x.name} <b>${n === null ? "—" : (n >= 100 ? Math.round(n) : n.toFixed(1))}${x.unit ?? ""}</b></span>`;
+      }).join("");
+      return `<div class="chart"><div class="ch"><span>${ch.title}</span><div class="lg">${legend}</div></div>
+        ${all.length ? `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${lines}</svg>` : `<div class="empty">Builds up after a day of history</div>`}</div>`;
+    }).join("");
   }
   _st(id) { return id ? this._hass.states[id] : null; }
 
@@ -2061,7 +2104,12 @@ class HouseGroupCard extends HTMLElement {
       const alertSts = got.filter((st) => (r.alert || []).includes(st.state));
       const onN = got.filter(hgOn).length;
       const bin = got[0].entity_id.startsWith("binary_sensor.");
+      const offN = got.length - onN;
+      const nums = got.map((st) => hcNum(st.state)).filter((n) => n !== null);
       const sub = r.sub || (alertSts.length ? `${alertSts.length} need${alertSts.length === 1 ? "s" : ""} a look`
+        : r.sub_mode === "max" && nums.length ? `${r.sub_label || "Highest"} ${Math.round(Math.max(...nums))}${got[0].attributes.unit_of_measurement || ""}`
+        : r.state_text?.on ? (offN ? `${offN} ${r.state_text.off.toLowerCase()}` : `All ${r.state_text.on.toLowerCase()}`)
+        : r.state_text ? r.entities.map((e, j) => this._st(e) ? `${((r.names || [])[j] || "").split(" ")[0].replace(/'s$/, "")} ${hgWords(r, this._st(e))}` : "").filter(Boolean).join(" · ")
         : bin ? (got.every((st) => st.state === "off") ? "All clear" : `${onN} on`)
         : got[0].entity_id.startsWith("update.") ? (onN ? `${onN} update${onN === 1 ? "" : "s"} ready` : "All up to date")
         : got[0].entity_id.startsWith("sensor.") ? r.entities.map((e, j) => this._st(e) ? `${((r.names || [])[j] || "").split(" ")[0]} ${hgText(this._st(e)).toLowerCase()}`.trim() : "").filter(Boolean).join(" · ")
@@ -2073,7 +2121,7 @@ class HouseGroupCard extends HTMLElement {
         if (!st) return "";
         const nm = (r.names && r.names[j]) || st.attributes.friendly_name || e;
         return `<div class="row mini ${(r.alert || []).includes(st.state) ? "alert" : ""}" data-more="${e}">
-          <span class="t"><b>${nm}</b><em>${hgText(st)}</em></span>${kind === "more" ? "" : this._ctl(kind, [e], i, j)}</div>`;
+          <span class="t"><b>${nm}</b><em>${hgWords(r, st)}</em></span>${kind === "more" ? "" : this._ctl(kind, [e], i, j)}</div>`;
       }).join("")}</div>` : "";
       return `<div class="row ${alertSts.length ? "alert" : ""}" style="--c:${color}">
           <span class="ic ${onN && !bin ? "lit" : ""}"><ha-icon icon="${r.icon || "mdi:dots-grid"}"></ha-icon></span>
@@ -2089,7 +2137,7 @@ class HouseGroupCard extends HTMLElement {
       if (!ds || ["unknown", "unavailable"].includes(ds.state)) return "";
       return ds.attributes.device_class === "timestamp" ? hgAgo(ds) : hgText(ds);
     }).filter(Boolean);
-    const sub = r.sub || [r.note, hgText(st) + (r.unit ? " " + r.unit : ""), ...details].filter(Boolean).join(" · ");
+    const sub = r.sub || [r.note, hgWords(r, st) + (r.unit ? " " + r.unit : ""), ...details].filter(Boolean).join(" · ");
     const kind = r.control || hgCtl(r.entity);
     return `<div class="row ${alert ? "alert" : ""}" style="--c:${color}">
         <span class="ic ${hgOn(st) ? "lit" : ""}"><ha-icon icon="${r.icon || st.attributes.icon || "mdi:circle-outline"}"></ha-icon></span>
@@ -2198,13 +2246,20 @@ class HouseGroupCard extends HTMLElement {
         .row.mini { min-height: 34px; padding-left: 44px; }
         .qr img { width: 80px; height: 80px; }
       }
+      .chart { margin-bottom: 10px; }
+      .ch { display:flex; justify-content:space-between; align-items:baseline; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--secondary-text-color); margin-bottom: 4px; }
+      .lg { display:flex; gap: 10px; } .lg span { display:flex; align-items:center; gap: 5px; white-space: nowrap; cursor:pointer; }
+      .lg b { color: var(--primary-text-color); } .lg i { width: 8px; height: 8px; border-radius: 50%; }
+      .chart svg { width: 100%; height: 64px; display:block; border-radius: 8px; background: color-mix(in srgb, var(--primary-text-color) 4%, transparent); }
+      .chart .empty { height: 64px; display:grid; place-items:center; font-size: 12px; color: var(--secondary-text-color); border-radius: 8px;
+        border: 1px dashed color-mix(in srgb, var(--primary-text-color) 15%, transparent); }
       .qr { display:flex; align-items:center; gap: 14px; margin-top: auto; padding-top: 10px; cursor:pointer;
         border-top: 1px solid color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
       .qr img { width: 92px; height: 92px; border-radius: 12px; background: #fff; padding: 6px; box-sizing: border-box; flex: none; }
       .qr span { display:flex; flex-direction:column; line-height: 1.25; } .qr b { font-size: 16px; } .qr em { font-style:normal; font-size: 13px; color: var(--secondary-text-color); }
     </style><ha-card>
       ${c.title ? `<div class="head">${c.icon ? `<ha-icon icon="${c.icon}"></ha-icon>` : ""}${c.title}${c.summary_entity && this._st(c.summary_entity) ? `<span class="sum">${c.summary_prefix || ""}${hgText(this._st(c.summary_entity))}</span>` : ""}</div>` : ""}
-      ${this._hero()}${this._tiles()}${this._bars()}
+      ${this._hero()}${this._tiles()}${this._charts()}${this._bars()}
       <div class="rows">${rows}</div>
       ${this._image()}
     </ha-card>`;

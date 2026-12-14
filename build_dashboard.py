@@ -922,33 +922,51 @@ detail_sections = [
 # UniFi on the left and middle, the Unraid server on the right. Read-only: nothing here restarts anything.
 INTERNET = {"type": GROUP, "title": "Internet", "icon": "mdi:web", "color": "#38BDF8",
             "hero": {"entity": "binary_sensor.internet", "ok": ["on"], "ok_text": "Online", "bad_text": "Internet is down",
-                     "sub": "Checked every minute", "missing_text": "Add the Ping integration"},
-            "tiles": [{"entity": "sensor.speedtest_download", "name": "Download", "unit": " Mbps"},
-                      {"entity": "sensor.speedtest_upload", "name": "Upload", "unit": " Mbps"},
-                      {"entity": "sensor.speedtest_ping", "name": "Ping", "unit": " ms"}],
-            "rows": [{"entity": "sensor.udm_state", "name": "Gateway", "icon": "mdi:router-network", "control": "more",
-                      "detail": ["sensor.udm_cpu_utilization", "sensor.udm_temperature"]},
-                     {"entity": "sensor.udm_uptime", "name": "Gateway up since", "icon": "mdi:timer-outline", "control": "none"}]}
+                     "sub_entity": "sensor.internet_this_week", "missing_text": "Add the Ping integration"},
+            "tiles": [{"entity": "sensor.speedtest_download", "name": "Down Mbps", "unit": ""},
+                      {"entity": "sensor.speedtest_upload", "name": "Up Mbps", "unit": ""},
+                      {"entity": "sensor.speedtest_ping", "name": "Ping ms", "unit": ""}],
+            "charts": [
+                # the gateway's WAN port, live (UniFi "Port bandwidth" on the internet port, set to Mbit/s)
+                {"title": "Traffic · 24 hrs", "hours": 24, "series": [
+                    {"entity": "sensor.udm_wan_download", "name": "Down", "color": "#38BDF8", "unit": ""},
+                    {"entity": "sensor.udm_wan_upload", "name": "Up", "color": "#A78BFA", "unit": ""}]},
+                {"title": "Speed tests · 7 days", "hours": 168, "zero": False, "series": [
+                    {"entity": "sensor.speedtest_download", "name": "Down", "color": "#34D399", "unit": ""}]},
+            ]}
 WIFI = {"type": GROUP, "title": "Wi-Fi", "icon": "mdi:wifi", "color": "#38BDF8",
         "summary_entity": "sensor.wifi_clients", "summary_prefix": "",
         "rows": [{"entity": "sensor.herrmann_wifi_clients", "name": "Herrmann", "icon": "mdi:wifi", "control": "none", "unit": "devices"},
                  {"entity": "sensor.iot_wifi_clients", "name": "Smart home (IoT)", "icon": "mdi:home-automation", "control": "none", "unit": "devices"},
-                 {"entity": "sensor.guest_wifi_clients", "name": "Guest", "icon": "mdi:account-group", "control": "none", "unit": "devices"}],
-        "image": {"entity": "image.guest_wifi_qr_code", "name": "Guest Wi-Fi", "sub": "Scan with a phone camera to join"}}
-UNIFI = {"type": GROUP, "title": "UniFi devices", "icon": "mdi:access-point-network", "color": "#38BDF8",
-         "tiles": [{"entity": "sensor.udm_cpu_utilization", "name": "Gateway CPU", "unit": "%", "warn_above": 85},
+                 {"entity": "sensor.guest_wifi_clients", "name": "Guest", "icon": "mdi:account-group", "control": "none", "unit": "devices"},
+                 # UniFi "Block network access" switches (add the kids' devices in the UniFi integration options):
+                 # on = online, off = paused
+                 {"entities": ["switch.parker_ipad", "switch.preston_ipad"], "names": ["Parker's iPad", "Preston's iPad"],
+                  "name": "Kids' devices", "icon": "mdi:tablet-cellphone", "color": "#34D399",
+                  "state_text": {"on": "Online", "off": "Paused"}, "planned": True,
+                  "planned_text": "Add their iPads to pause Wi-Fi from here"},
+                 # UniFi device trackers for the phones (on the home Wi-Fi or not)
+                 {"entities": ["device_tracker.paul_iphone", "device_tracker.lyss_iphone"], "names": ["Paul's iPhone", "Lyss's iPhone"],
+                  "name": "Phones", "icon": "mdi:cellphone", "control": "more",
+                  "sub": None, "state_text": {"home": "On Wi-Fi", "not_home": "Away"}}],
+        # main Wi-Fi QR (UniFi image entity for the "Herrmann" network; enable it in the integration)
+        "image": {"entity": "image.herrmann_wifi_qr_code", "name": "Join our Wi-Fi", "sub": "Scan with a phone camera"}}
+UNIFI = {"type": GROUP, "title": "UniFi", "icon": "mdi:access-point-network", "color": "#38BDF8",
+         "tiles": [{"entity": "sensor.udm_cpu_utilization", "name": "CPU", "unit": "%", "warn_above": 85},
                    {"entity": "sensor.udm_memory_utilization", "name": "Memory", "unit": "%", "warn_above": 90},
                    {"entity": "sensor.udm_temperature", "name": "Temp", "unit": "°"}],
-         "rows": [{"entity": "sensor.core_switch_state", "name": "24-port PoE switch", "icon": "mdi:switch", "control": "more",
-                   "detail": "sensor.core_switch_temperature"},
-                  {"entity": "sensor.upstairs_ap_state", "name": "Upstairs access point", "icon": "mdi:access-point", "control": "more",
+         "rows": [{"entity": "sensor.udm_state", "name": "Gateway", "icon": "mdi:router-network", "control": "more",
+                   "detail": "sensor.udm_uptime"},
+                  {"entity": "sensor.core_switch_state", "name": "24-port PoE switch", "icon": "mdi:switch", "control": "more",
+                   "detail": ["sensor.core_switch_poe_power", "sensor.core_switch_temperature"]},
+                  {"entity": "sensor.upstairs_ap_state", "name": "Upstairs AP", "icon": "mdi:access-point", "control": "more",
                    "detail": "sensor.upstairs_ap_clients"},
-                  {"entity": "sensor.downstairs_ap_state", "name": "Downstairs access point", "icon": "mdi:access-point", "control": "more",
+                  {"entity": "sensor.downstairs_ap_state", "name": "Downstairs AP", "icon": "mdi:access-point", "control": "more",
                    "detail": "sensor.downstairs_ap_clients"},
                   {"entities": ["update.udm", "update.core_switch", "update.upstairs_ap", "update.downstairs_ap"],
                    "names": ["Gateway", "Switch", "Upstairs AP", "Downstairs AP"], "name": "Firmware", "icon": "mdi:update",
-                   "control": "more", "sub": None}]}
-SERVER = {"type": GROUP, "title": "Unraid server", "icon": "mdi:server", "color": "#F97316",
+                   "control": "more"}]}
+SERVER = {"type": GROUP, "title": "Unraid", "icon": "mdi:server", "color": "#F97316",
           "hero": {"entity": "sensor.unraid_array_state", "ok": ["Started", "started"], "ok_text": "Array started",
                    "sub_entity": "sensor.unraid_uptime", "sub_prefix": "Up since ", "missing_text": "Add the Unraid integration"},
           "tiles": [{"entity": "sensor.unraid_cpu_usage", "name": "CPU", "unit": "%", "warn_above": 90},
@@ -957,16 +975,22 @@ SERVER = {"type": GROUP, "title": "Unraid server", "icon": "mdi:server", "color"
           "bars": [{"entity": "sensor.unraid_array_usage", "name": "Array storage", "warn_above": 85},
                    {"entity": "sensor.unraid_cache_usage", "name": "Cache", "warn_above": 85}],
           "rows": [{"entity": "sensor.unraid_containers", "name": "Docker apps", "icon": "mdi:docker", "control": "none"},
-                   {"entity": "switch.unraid_vm_home_assistant", "name": "Home Assistant VM", "icon": "mdi:home-assistant",
-                    "control": "none", "planned": True, "planned_text": "After the move to a VM"},
+                   {"entities": ["sensor.unraid_parity_temperature", "sensor.unraid_disk1_temperature",
+                                 "sensor.unraid_disk2_temperature", "sensor.unraid_disk3_temperature",
+                                 "sensor.unraid_cache_temperature"],
+                    "names": ["Parity", "Disk 1", "Disk 2", "Disk 3", "Cache"], "name": "Disks", "icon": "mdi:harddisk",
+                    "control": "more", "sub_mode": "max", "sub_label": "Hottest"},
                    {"entity": "sensor.unraid_parity_check", "name": "Parity check", "icon": "mdi:shield-check-outline",
-                    "control": "none", "detail": "sensor.unraid_last_parity_check"}]}
+                    "control": "none", "detail": "sensor.unraid_last_parity_check"},
+                   {"entity": "switch.unraid_vm_home_assistant", "name": "Home Assistant VM", "icon": "mdi:home-assistant",
+                    "control": "none", "planned": True, "planned_text": "After the move to a VM"}]}
 NETWORK_PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
-                 "breakpoints": [{"min_width": 1000, "columns": "1fr 1fr 1fr", "rows": "auto minmax(0, 1fr)",
-                                  "areas": ["header header header", "net unifi server"]}],
+                 "breakpoints": [{"min_width": 1000, "columns": "1fr 1fr 1fr 1fr", "rows": "auto minmax(0, 1fr)",
+                                  "areas": ["header header header header", "net wifi unifi server"]}],
                  "cards": [
                      {"area": "header", "card": HEADER_PLAIN, "fit": "auto"},
-                     {"area": "net", "stack": stack((INTERNET, "auto"), (WIFI, 1))},
+                     {"area": "net", "card": INTERNET},
+                     {"area": "wifi", "card": WIFI},
                      {"area": "unifi", "card": UNIFI},
                      {"area": "server", "card": SERVER},
                  ]}
