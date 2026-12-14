@@ -454,9 +454,10 @@ class EvCard extends HTMLElement {
       .stage { position:relative; flex: 1; min-height: 150px; margin: 10px -18px 0; border-radius: 0;
         background: radial-gradient(60% 75% at 50% 55%, rgba(120,125,140,.28), rgba(20,22,28,.0) 70%),
                     linear-gradient(180deg, rgba(10,12,16,0) 0%, rgba(10,12,16,.35) 100%); }
-      .stage .pic { position:absolute; inset: 6% 12% 10% 6%; display:flex; align-items:center; justify-content:center; }
-      .stage .pic img, .stage .pic .car { width: 100% !important; height: 100%; object-fit: contain; max-height: none;
-        -webkit-box-reflect: below -6px linear-gradient(transparent 70%, rgba(255,255,255,.18)); }
+      .stage .pic { position:absolute; inset: 4% 6% 8% 6%; display:flex; align-items:center; justify-content:center; }
+      .stage .pic img, .stage .pic .car { width: 100% !important; height: 100%; object-fit: contain; max-height: none; }
+      .stage .pic img { filter: drop-shadow(0 18px 14px rgba(0,0,0,.55)); }
+      .stage .pic .car { -webkit-box-reflect: below -6px linear-gradient(transparent 70%, rgba(255,255,255,.18)); }
       .post { position:absolute; right: 7%; top: 14%; bottom: 14%; width: 22px; }
       .post .pole { position:absolute; left: 9px; top: 18%; bottom: 0; width: 4px; border-radius: 2px; background: #2a2d33; }
       .post .head { position:absolute; left: 3px; top: 0; width: 16px; height: 30%; border-radius: 8px;
