@@ -98,8 +98,7 @@ keep its entity type and update the three dashboard lines that reference it.
 | Thing | Entity ID | How it's added |
 | --- | --- | --- |
 | Family / Paul / Lyss calendars | `calendar.family`, `calendar.paul`, `calendar.lyss` | Google Calendar integration |
-| Kids' calendars | `calendar.parker`, `calendar.preston`, `calendar.sophie` | New Google calendars named Parker, Preston, Sophie (shared with Lyss); each gets its own color and key chip |
-| Events | `calendar.events` | Google calendar "Events" for outings and local happenings (or a Remote Calendar iCal feed) |
+| How colors work | everything goes on `calendar.family` | Put a name in the event title ("Preston dentist", "Parker: swim lesson", "Sophie pediatrician", "School pictures") and it takes that color; anything else stays Family teal. No extra calendars to manage |
 | School calendar(s) | `calendar.school` | Remote Calendar integration (school iCal link) |
 | Meals | `calendar.meals` | Remote Calendar (Herrmann Kitchen feed) or Local Calendar "Meals" |
 | Family to-do, Groceries | `todo.family_to_do`, `todo.groceries` | Local To-do integration (two lists) |

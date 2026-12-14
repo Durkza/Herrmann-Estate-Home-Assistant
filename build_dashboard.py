@@ -570,17 +570,40 @@ popups = [
     ]),
 ]
 
-CAL_V6 = [
-    {"entity": "calendar.family", "accent_color": C["family"], "name": "Family"},
+# One place for everything: add events to the shared Family calendar (on the iPad with +,
+# or from either phone). Put a name in the title and the event takes that color:
+# "Preston dentist", "Parker: swim lesson", "Sophie pediatrician", "Lyss hair", "School pictures".
+# Anything without a name stays Family teal. Paul's and Lyss's own calendars and the
+# school's iCal feed show too, in their colors. A leading "Name:" is trimmed off.
+TAGS = [("Paul", C["paul"]), ("Lyss", C["lyss"]), ("Parker", C["parker"]),
+        ("Preston", C["preston"]), ("Sophie", C["sophie"]), ("School", C["school"])]
+TAGS_RE = r"\b(" + "|".join(t for t, _ in TAGS) + r")\b"
+
+
+def tagged(entity):
+    """The Family calendar split into one entry per name, each in that person's color."""
+    out = [{"entity": entity, "accent_color": C["family"], "name": "Family", "blocklist": TAGS_RE}]
+    for tag, col in TAGS:
+        others = "|".join(t for t, _ in TAGS if t != tag)
+        out.append({"entity": entity, "accent_color": col, "name": tag, "show_in_legend": False,
+                    # first name in the title wins, so "Preston and Parker" isn't shown twice
+                    "allowlist": rf"^(?:(?!\b(?:{others})\b).)*\b{tag}\b",
+                    "replace_pattern": rf"^{tag}\s*:\s*", "replace_with": ""})
+    return out
+
+
+CAL_WEEK = [
+    *tagged("calendar.family"),
     {"entity": "calendar.paul", "accent_color": C["paul"], "name": "Paul"},
     {"entity": "calendar.lyss", "accent_color": C["lyss"], "name": "Lyss"},
-    {"entity": "calendar.parker", "accent_color": C["parker"], "name": "Parker"},
-    {"entity": "calendar.preston", "accent_color": C["preston"], "name": "Preston"},
-    {"entity": "calendar.sophie", "accent_color": C["sophie"], "name": "Sophie"},
     {"entity": "calendar.school", "accent_color": C["school"], "name": "School"},
-    {"entity": "calendar.events", "accent_color": C["events"], "name": "Events"},
-    {"entity": "calendar.meals", "accent_color": C["meals"], "name": "Meals"},
 ]
+# The color key under the toolbar (the calendar's own chips can only list calendars).
+CAL_KEY = {"type": "custom:house-key-card", "items": [
+    {"name": "Family", "color": C["family"]}, *[{"name": t, "color": c} for t, c in TAGS]],
+    "hint": "Add a name to an event to color it"}
+
+CAL_V6 = CAL_WEEK + [{"entity": "calendar.meals", "accent_color": C["meals"], "name": "Meals"}]
 
 WIDE = [{"condition": "screen", "media_query": "(min-width: 1000px)"}]
 NARROW = [{"condition": "screen", "media_query": "(max-width: 999px)"}]
@@ -697,20 +720,6 @@ CAL_ENTITIES = [
 # tap a day to add an event, to-do lists in a side rail. Panel view = full width.
 KITCHEN_URL = "https://claude.ai/artifact/GoWUmCecTf1ykWQFtJiaq9"
 
-# One calendar per category so each gets its own color and key chip (tap a chip to show
-# or hide it). Parker, Preston, Sophie and Events are Google calendars shared with Lyss;
-# School is the school's iCal feed. Dinners have their own row under the week.
-CAL_WEEK = [
-    {"entity": "calendar.family", "accent_color": C["family"], "name": "Family"},
-    {"entity": "calendar.paul", "accent_color": C["paul"], "name": "Paul"},
-    {"entity": "calendar.lyss", "accent_color": C["lyss"], "name": "Lyss"},
-    {"entity": "calendar.parker", "accent_color": C["parker"], "name": "Parker"},
-    {"entity": "calendar.preston", "accent_color": C["preston"], "name": "Preston"},
-    {"entity": "calendar.sophie", "accent_color": C["sophie"], "name": "Sophie"},
-    {"entity": "calendar.school", "accent_color": C["school"], "name": "School"},
-    {"entity": "calendar.events", "accent_color": C["events"], "name": "Events"},
-]
-
 WEEK_CAL = {
     "type": "custom:calendar-card-pro",
     "config_version": 6,
@@ -728,7 +737,7 @@ WEEK_CAL = {
     "weather": {"entity": "weather.forecast_home", "position": "date",
                 "date": {"show_conditions": True, "show_high_temp": True, "show_low_temp": True,
                          "icon_size": "18px", "font_size": "13px"}},
-    "toolbar": {"show": True, "legend": "chips", "refresh": False, "navigation": True, "add_event": True,
+    "toolbar": {"show": True, "legend": False, "refresh": False, "navigation": True, "add_event": True,
                 "view_switcher": True, "view_switcher_layouts": ["column", "grid", "month", "list"],
                 "search": False},
     # Skylight style: one tall column per day, events stacked by time, colored by person
@@ -742,6 +751,7 @@ WEEK_CAL = {
 }
 DINNERS = {"type": "custom:house-dinners-card", "entity": "calendar.meals", "url": KITCHEN_URL, "color": C["meals"]}
 HEADER_PLAIN = dict(HEADER_CARD, chips=[])  # same header and tabs as Home, minus the alert chips
+CAL_HEADER = dict(HEADER_PLAIN, key=CAL_KEY["items"])  # plus the color key
 
 # Wall iPads: header and tabs exactly where they sit on Home, the week fills the middle,
 # dinners along the bottom. Same panel offset as Home so nothing shifts between tabs.
@@ -749,7 +759,7 @@ CAL_PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
              "breakpoints": [{"min_width": 1000, "columns": "1fr", "rows": "auto minmax(0, 1fr) auto",
                               "areas": ["header", "cal", "dinners"]}],
              "cards": [
-                 {"area": "header", "card": HEADER_PLAIN, "fit": "auto"},
+                 {"area": "header", "card": CAL_HEADER, "fit": "auto"},
                  # hide the "No events" placeholders so empty days are just open space
                  {"area": "cal", "card": WEEK_CAL, "card_css": ".event:has(.empty-day-title) { display: none !important; }"},
                  {"area": "dinners", "card": DINNERS, "fit": "auto"},
@@ -758,7 +768,7 @@ CAL_PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
 calendar_sections = [
     span({"type": "grid", "visibility": WIDE, "cards": [full(CAL_PANEL)]}, 4),
     # phones: header, the week as a list, dinners, bottom bar
-    narrow({"type": "grid", "cards": [full(HEADER_PLAIN)]}),
+    narrow({"type": "grid", "cards": [full(CAL_HEADER)]}),
     narrow({"type": "grid", "cards": [full(dict(WEEK_CAL, view="list", card_height="auto"))]}),
     narrow({"type": "grid", "cards": [full(DINNERS)]}),
     {"type": "grid", "cards": [full(NAV_HOME)]},

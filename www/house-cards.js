@@ -216,9 +216,10 @@ class HouseHeaderCard extends HTMLElement {
             <div class="people">${people}</div>
           </div>
         </div>
-        <div class="chips">${chips
+        <div class="chiprow"><div class="chips">${chips
           .map((x, i) => `<button class="chip" data-i="${i}" ${x.strong ? `style="--strong:${x.strong}"` : ""}>${x.html}</button>`)
-          .join("")}</div>
+          .join("")}</div>${c.key ? `<div class="key">${c.key_hint ? `<span class="khint">${c.key_hint}</span>` : ""}${c.key
+            .map((k) => `<span class="kchip" style="--kc:${k.color}"><i></i>${k.name}</span>`).join("")}</div>` : ""}</div>
       </div>`;
     this._chipTaps = chips.map((x) => x.tap);
     this._renderClock();
@@ -332,6 +333,15 @@ class HouseHeaderCard extends HTMLElement {
       .pname { display:flex; flex-direction:column; font-size: 13px; font-weight:600; line-height:1.15; }
       .pname em { font-style:normal; font-weight:500; font-size: 11.5px; color: var(--secondary-text-color); }
       .chips { display:flex; gap: 10px; margin-top: 16px; overflow-x:auto; padding: 2px 2px 6px; scrollbar-width: none; }
+      .chiprow { display:flex; align-items:flex-end; gap: 14px; }
+      .chiprow .chips { flex: 0 1 auto; min-width: 0; }
+      .key { margin-left:auto; display:flex; flex-wrap: wrap; justify-content:flex-end; align-items:center; gap: 6px; padding-bottom: 8px; }
+      .kchip { display:flex; align-items:center; gap: 6px; padding: 6px 11px; border-radius: 99px; font-size: 13px; font-weight: 600;
+        background: color-mix(in srgb, var(--kc) 24%, rgba(40,40,40,.35)); border: 1px solid color-mix(in srgb, var(--kc) 45%, transparent);
+        backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+      .kchip i { width: 9px; height: 9px; border-radius: 50%; background: var(--kc); }
+      .khint { font-size: 12px; color: var(--secondary-text-color); margin-right: 4px; width: 100%; text-align: right; }
+      @container (max-width: 899px) { .chiprow { flex-direction: column; align-items: stretch; } .key { margin-left: 0; justify-content: flex-start; } .khint { text-align: left; } }
       .chips::-webkit-scrollbar { display:none; }
       .chip { flex: none; display:flex; align-items:center; gap: 10px; padding: 7px 16px 7px 7px; border-radius: 99px;
         background: var(--ha-card-background, rgba(40,40,40,.5)); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
