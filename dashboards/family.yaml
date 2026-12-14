@@ -36,7 +36,7 @@ views:
         - quick comfort rooms
       - min_width: 1300
         columns: 1.3fr 1fr 0.9fr
-        rows: auto auto minmax(0, 1fr) auto
+        rows: auto minmax(0, 1fr) auto auto
         areas:
         - header header header
         - car today rooms
@@ -154,13 +154,14 @@ views:
           mode: compact
           name: Model Y
           navigate: '#car'
-        fit: auto
+          fill: true
       - area: money
         card:
           type: custom:money-card
           mode: compact
           navigate: '#money'
           privacy: true
+          mini: true
         fit: auto
         show_from: 1300
       - area: today

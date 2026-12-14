@@ -306,7 +306,26 @@ class MoneyCard extends HTMLElement {
     const eye = this._revealed ? "mdi:eye-off-outline" : "mdi:eye-outline";
 
     let body;
-    if (c.mode === "compact") {
+    if (c.mode === "compact" && c.mini) {
+      // one-glance strip for the wall panel: net worth change + this month's spending
+      const up = chg ? chg.abs >= 0 : true;
+      const nwTxt = this._revealed ? this._money(nw, { compact: true }) : chg ? `${up ? "+" : "−"}${Math.abs(chg.pct).toFixed(1)}%` : "—";
+      const spTxt = this._revealed ? `${this._money(spent, { compact: true })} <i>/ ${this._money(planned, { compact: true })}</i>` : `${planned ? Math.round((spent / planned) * 100) : 0}%`;
+      body = `
+        <div class="tap mini2" data-nav="1">
+          <div class="m2">
+            <span class="label">Net worth</span>
+            <b style="color:${this._revealed ? "var(--primary-text-color)" : up ? MC.pos : MC.neg}">${nwTxt}</b>
+            <em>${this._revealed && chg ? this._chip(chg, "30d") : "30 days"}</em>
+          </div>
+          <div class="m2 grow">
+            <div class="mrow"><span class="label">${monthName} spending</span><b>${spTxt}</b></div>
+            ${this._budgetBar(spent, planned, pace, 6)}
+            <div class="mrow small"><span>${Math.round(pace)}% of month gone</span><span>FIRE ${firePct.toFixed(1)}%</span></div>
+          </div>
+          <button class="icon eye" title="Show amounts"><ha-icon icon="${eye}"></ha-icon></button>
+        </div>`;
+    } else if (c.mode === "compact") {
       const left = planned - spent;
       body = `
         <div class="tap" data-nav="1">
@@ -316,7 +335,7 @@ class MoneyCard extends HTMLElement {
           </div>
           <div class="big">${this._bigNum(nw, chg)}</div>
           <div class="sub">${this._chip(chg, "30 days") || `<span class="muted">${synced}</span>`}</div>
-          <div class="sparkwrap compact">${this._spark(series, 300, 54, MC.pos)}</div>
+          ${c.mini ? "" : `<div class="sparkwrap compact">${this._spark(series, 300, 54, MC.pos)}</div>`}
           <div class="mini">
             <div class="mrow"><span>${monthName} spending</span><b>${this._revealed ? `${this._money(spent)} <i>/ ${this._money(planned)}</i>` : `${planned ? Math.round((spent / planned) * 100) : 0}% <i>of budget</i>`}</b></div>
             ${this._budgetBar(spent, planned, pace, 6)}
@@ -550,6 +569,12 @@ class MoneyCard extends HTMLElement {
       .aname { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
       .acct b { font-weight:600; }
       .sync { width:6px; height:6px; border-radius:50%; flex:none; }
+      .mini2 { display:flex; align-items:center; gap: 18px; }
+      .m2 { display:flex; flex-direction:column; gap: 4px; }
+      .m2 b { font-size: 26px; font-weight: 700; line-height: 1.1; }
+      .m2 em { font-style: normal; font-size: 12px; color: var(--secondary-text-color); }
+      .m2.grow { flex: 1; min-width: 0; }
+      .m2.grow b { font-size: 15px; }
       .mini { margin-top: 12px; display:grid; gap: 7px; }
       .mrow { display:flex; justify-content:space-between; font-size: 13px; }
       .mrow.small { font-size: 12px; color: var(--secondary-text-color); }

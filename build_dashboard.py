@@ -571,8 +571,8 @@ COMFORT = {"type": "vertical-stack", "cards": [
 ]}
 
 ROOMS_COMPACT = dict(ROOMS_CARD, compact=True)
-EV_TILE = {"type": "custom:ev-card", "mode": "compact", "name": "Model Y", "navigate": "#car"}
-MONEY_TILE = {"type": "custom:money-card", "mode": "compact", "navigate": "#money", "privacy": True}
+EV_TILE = {"type": "custom:ev-card", "mode": "compact", "name": "Model Y", "navigate": "#car", "fill": True}
+MONEY_TILE = {"type": "custom:money-card", "mode": "compact", "navigate": "#money", "privacy": True, "mini": True}
 DOOR_CAM = {"type": "picture-entity", "entity": "camera.front_doorbell", "name": "Front door",
             "camera_view": "auto", "show_state": False, "fit_mode": "cover",
             "tap_action": {"action": "more-info"}}
@@ -585,12 +585,12 @@ PANEL = {"type": "custom:house-panel-card", "offset": 112, "gap": 14,
              {"min_width": 1000, "columns": "1.3fr 1fr 0.9fr", "rows": "auto minmax(0, 1fr) auto",
               "areas": ["header header header", "car today rooms", "quick comfort rooms"]},
              # 13" landscape: car and money stacked
-             {"min_width": 1300, "columns": "1.3fr 1fr 0.9fr", "rows": "auto auto minmax(0, 1fr) auto",
+             {"min_width": 1300, "columns": "1.3fr 1fr 0.9fr", "rows": "auto minmax(0, 1fr) auto auto",
               "areas": ["header header header", "car today rooms", "money today rooms", "quick comfort rooms"]},
          ],
          "cards": [
              {"area": "header", "card": HEADER_CARD, "fit": "auto"},
-             {"area": "car", "card": EV_TILE, "fit": "auto"},
+             {"area": "car", "card": EV_TILE},
              {"area": "money", "card": MONEY_TILE, "fit": "auto", "show_from": 1300},
              {"area": "today", "card": TODAY_LIST, "scroll": True},
              {"area": "rooms", "card": ROOMS_COMPACT},

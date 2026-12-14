@@ -34,6 +34,7 @@ const EV_DEFAULTS = {
   reminder: "input_boolean.car_plug_in_reminder",
   battery: null,
   range: null,
+  climate: null,      // later, with Tesla Fleet: climate.model_y_climate
   image: null,        // optional photo of your car (transparent PNG/WebP), e.g. /local/model-y.webp
   controls: [],       // later, with Tesla Fleet: [{ entity: lock.model_y_lock, name: Lock, icon: mdi:lock }]
   gas_mpg: 28,        // for the "vs. gas" tile
@@ -69,7 +70,7 @@ class EvCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     const c = this._config;
-    const ids = [c.status, c.power, c.session, c.month_energy, c.month_cost, c.rate, c.reminder, c.battery, c.range];
+    const ids = [c.status, c.power, c.session, c.month_energy, c.month_cost, c.rate, c.reminder, c.battery, c.range, c.climate];
     const key = ids.map((e) => (e ? hass.states[e]?.last_updated : "")).join("|");
     if (key !== this._key) {
       this._key = key;
@@ -186,18 +187,30 @@ class EvCard extends HTMLElement {
 
     let body;
     if (c.mode === "compact") {
+      // showcase layout: name + where, big car, big number, bar, one control row
+      const where = plugged ? "Home" : status === "Unknown" ? "Wall Connector offline" : "Not plugged in";
+      const sub = charging ? `${where} · Charging ${kw === null ? "" : kw.toFixed(1) + " kW"}` : plugged ? `${where} · Plugged in` : where;
+      const big = batt !== null ? `${Math.round(batt)}<small>%</small>` : `${sess === null ? "—" : sess.toFixed(1)}<small> kWh</small>`;
+      const side = batt !== null ? (range !== null ? `${Math.round(range)} mi` : "") : `≈${sess === null ? 0 : Math.round(sess * c.efficiency)} mi added`;
+      const pct = batt !== null ? batt : charging && kw !== null ? (kw / c.max_power) * 100 : 0;
+      const clim = c.climate ? this._hass.states[c.climate] : null;
+      const ctemp = clim ? evNum(clim.attributes.temperature) : null;
+      const cin = clim ? evNum(clim.attributes.current_temperature) : null;
+      const bottom = clim
+        ? `<div class="clim"><span class="cico ${clim.state !== "off" ? "on" : ""}"><ha-icon icon="mdi:fan"></ha-icon></span>
+            <span class="ctext"><b>Climate</b><em>${clim.state === "off" ? "Off" : clim.state}${cin !== null ? ` · ${Math.round(cin)}°` : ""}</em></span>
+            <span class="stepper"><button data-t="-1">−</button><b>${ctemp === null ? "—" : ctemp}</b><button data-t="1">+</button></span></div>`
+        : `<div class="clim"><span class="cico"><ha-icon icon="mdi:ev-station"></ha-icon></span>
+            <span class="ctext"><b>This month</b><em>${mKwh === null ? "—" : mKwh.toFixed(0)} kWh · ${money(mCost)}</em></span>
+            <span class="pillx" style="color:${col};background:color-mix(in srgb, ${col} 16%, transparent)">${status}</span></div>`;
       body = `
-        <div class="tap" data-nav="1">
-          <div class="row"><div class="title">${c.name}</div>${statusPill}</div>
-          <div class="crow">
-            ${carSvg("58%")}
-            <div class="cstats">
-              ${batt !== null ? `<div><b>${Math.round(batt)}%</b><span>${range !== null ? `${Math.round(range)} mi` : "battery"}</span></div>` : ""}
-              <div><b>${charging && kw !== null ? kw.toFixed(1) : "0.0"}<small> kW</small></b><span>power</span></div>
-              <div><b>${sess === null ? "—" : sess.toFixed(1)}<small> kWh</small></b><span>this charge</span></div>
-            </div>
-          </div>
-          <div class="mini"><span>This month</span><b>${mKwh === null ? "—" : mKwh.toFixed(0)} kWh · ${money(mCost)}</b></div>
+        <div class="show" data-nav="1">
+          <div class="sh2"><span class="logo"><ha-icon icon="mdi:car-electric"></ha-icon></span>
+            <span><b>${c.name}</b><em>${sub}</em></span></div>
+          <div class="hero2">${c.image ? `<img src="${c.image}" alt="">` : carSvg("100%")}</div>
+          <div class="bigrow"><span class="big">${big}</span><span class="side">${side}</span></div>
+          <div class="bar"><div style="width:${Math.min(Math.max(pct, 0), 100).toFixed(1)}%"></div></div>
+          ${bottom}
         </div>`;
     } else {
       const sub = charging
@@ -238,8 +251,19 @@ class EvCard extends HTMLElement {
           .join("")}</div>`;
     }
 
+    if (c.fill) this.setAttribute("fill", "");
     this.shadowRoot.innerHTML = `<style>${this._css(col)}</style><ha-card class="${c.mode}">${body}</ha-card>`;
     const root = this.shadowRoot;
+    root.querySelectorAll("[data-t]").forEach((btn) =>
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const st = this._hass.states[c.climate];
+        const t = evNum(st?.attributes?.temperature);
+        if (t === null) return;
+        const step = st.attributes.target_temp_step || 1;
+        this._hass.callService("climate", "set_temperature", { entity_id: c.climate, temperature: t + step * +btn.dataset.t });
+      })
+    );
     root.querySelector("[data-nav]")?.addEventListener("click", () => {
       history.pushState(null, "", c.navigate);
       window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
@@ -288,6 +312,41 @@ class EvCard extends HTMLElement {
       .car .flow.on { animation: ev-flow .9s linear infinite; }
       @keyframes ev-flow { to { stroke-dashoffset: -11 } }
       .car .ground { stroke: color-mix(in srgb, var(--primary-text-color) 14%, transparent); stroke-width: 1; }
+      .show { cursor:pointer; display:flex; flex-direction:column; gap: 6px; }
+      .sh2 { display:flex; align-items:center; gap: 14px; }
+      .sh2 .logo { width: 44px; height: 44px; border-radius: 50%; display:grid; place-items:center;
+        background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
+      .sh2 .logo ha-icon { --mdc-icon-size: 24px; }
+      .sh2 span:last-child { display:flex; flex-direction:column; line-height:1.2; }
+      .sh2 b { font-size: 18px; } .sh2 em { font-style:normal; font-size: 13.5px; color: var(--secondary-text-color); }
+      .hero2 { display:flex; justify-content:center; align-items:center; padding: 2px 6px 0; min-height: 0; }
+      .hero2 img { width: 100%; max-height: 170px; object-fit: contain; filter: drop-shadow(0 16px 18px rgba(0,0,0,.35)); }
+      .hero2 .car { max-height: 150px; }
+      /* fill mode: the card takes its cell's height and the car picture gives way */
+      :host([fill]) { height: 100%; }
+      :host([fill]) ha-card { height: 100%; display:flex; flex-direction:column; }
+      :host([fill]) .show { flex: 1; min-height: 0; }
+      :host([fill]) .hero2 { flex: 1; position: relative; }
+      :host([fill]) .hero2 img, :host([fill]) .hero2 .car { position:absolute; inset: 4px 0 0 0; width: 100% !important;
+        height: 100%; max-height: none; object-fit: contain; }
+      .bigrow { display:flex; align-items:baseline; justify-content:space-between; margin-top: 2px; }
+      .big { font-size: 44px; font-weight: 700; letter-spacing:-.02em; line-height: 1; }
+      .big small { font-size: 22px; font-weight: 600; color: var(--secondary-text-color); }
+      .side { font-size: 16px; color: var(--secondary-text-color); }
+      .bar { height: 10px; border-radius: 6px; background: color-mix(in srgb, var(--primary-text-color) 12%, transparent); overflow:hidden; }
+      .bar > div { height:100%; border-radius: 6px; background: #1D9E75; }
+      .clim { display:flex; align-items:center; gap: 12px; margin-top: 8px; }
+      .cico { width: 44px; height: 44px; border-radius: 50%; display:grid; place-items:center; flex:none;
+        background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
+      .cico ha-icon { --mdc-icon-size: 22px; color: var(--secondary-text-color); }
+      .cico.on { background: #38BDF8; } .cico.on ha-icon { color: #062033; }
+      .ctext { flex:1; display:flex; flex-direction:column; line-height:1.2; }
+      .ctext b { font-size: 15px; } .ctext em { font-style:normal; font-size: 13px; color: var(--secondary-text-color); }
+      .stepper { display:flex; align-items:center; gap: 14px; padding: 8px 14px; border-radius: 16px;
+        background: color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
+      .stepper button { font-size: 22px; width: 28px; text-align:center; }
+      .stepper b { font-size: 18px; min-width: 40px; text-align:center; }
+      .pillx { font-size: 12.5px; font-weight:700; padding: 5px 12px; border-radius: 99px; }
       .subt { font-size: 13px; color: var(--secondary-text-color); margin-top: 2px; }
       .where { font-size: 12px; font-weight:600; padding: 4px 10px; border-radius: 99px; color: var(--secondary-text-color);
         background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
