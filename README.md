@@ -43,7 +43,8 @@ Star Jar card) before handoff.
    - visionOS theme (Theme) and the `uix` integration it uses
 4. **Copy this repo into `/config`** over the Samba share: `packages/`, `dashboards/`, `www/`.
    Merge `configuration.yaml` into the existing one (keep `default_config:`).
-5. **Add the custom card resources**: Settings → Dashboards → ⋮ → Resources → Add
+5. **House photo**: put the front photo of the house at `www/house.jpg` (kept out of git on purpose; it shows the house number). The window, lamp and roofline positions in `build_dashboard.py` (HERO) are measured on that photo.
+6. **Add the custom card resources**: Settings → Dashboards → ⋮ → Resources → Add
    `/local/star-jar-card.js`, `/local/money-card.js`, `/local/ev-card.js` and `/local/house-cards.js` as JavaScript modules.
 6. **Check and restart**: Developer tools → YAML → Check configuration → Restart.
    The Star Jar works now, with no devices needed.

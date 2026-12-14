@@ -138,7 +138,8 @@ class HouseHeaderCard extends HTMLElement {
     const g = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
     const user = this._hass?.user?.name?.split(" ")[0];
     const known = this._config.people.some((p) => p.name === user);
-    return known ? `${g}, ${user}.` : `${g}.`;
+    if (known) return `${g}, ${user}.`;
+    return this._config.family_name ? `${g}, ${this._config.family_name}.` : `${g}.`;
   }
 
   _renderClock() {
@@ -369,6 +370,47 @@ class HouseWeatherCard extends HTMLElement {
           <span class="rng"><span style="left:${left}%;width:${w}%"></span></span><span class="hi">${t(d.temperature)}</span></div>`;
       })
       .join("");
+
+    if (c.layout === "strip") {
+      const sdays = daily
+        .map((d, i) => {
+          const [di, dc] = wxIcon(d.condition);
+          const name = i === 0 ? "Today" : new Date(d.datetime).toLocaleDateString("en-US", { weekday: "short" });
+          const p = d.precipitation_probability;
+          return `<div class="sd ${i === 0 ? "today" : ""}"><span>${name}</span><ha-icon icon="${di}" style="color:${dc}"></ha-icon>
+            <b>${t(d.temperature)}</b><em>${t(d.templow)}</em><i>${p >= 20 ? `${p}%` : ""}</i></div>`;
+        })
+        .join("");
+      this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}${this._css()}
+          ha-card { padding: 12px 18px; }
+          .strip { display:flex; align-items:center; gap: 18px; }
+          .strip .cur { flex:none; gap: 10px; }
+          .strip .big { --mdc-icon-size: 46px; }
+          .strip .temp { font-size: 34px; }
+          .strip .cond { font-size: 14px; }
+          .strip .hours { flex: 1.2; margin-top:0; min-width: 0; }
+          .sdays { flex: 2; display:grid; grid-template-columns: repeat(${Math.max(daily.length, 1)}, 1fr); gap: 4px; }
+          .sd { display:flex; flex-direction:column; align-items:center; gap: 2px; font-size: 12px; padding: 4px 0; border-radius: 12px; }
+          .sd.today { background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
+          .sd span { color: var(--secondary-text-color); font-weight:600; }
+          .sd ha-icon { --mdc-icon-size: 22px; }
+          .sd b { font-size: 14px; } .sd em { font-style:normal; color: var(--secondary-text-color); }
+          .sd i { font-style:normal; font-size: 10.5px; color:#60A5FA; min-height: 12px; font-weight:600; }
+          .vr { width:1px; align-self: stretch; background: color-mix(in srgb, var(--primary-text-color) 12%, transparent); }
+          @container (max-width: 760px) { .strip .hours, .vr.h { display:none; } }
+          @container (max-width: 520px) { .strip { flex-wrap: wrap; } .sdays { flex-basis: 100%; } }
+        </style>
+        <ha-card><div class="strip">
+          <div class="cur"><ha-icon class="big" icon="${ic}" style="color:${icc}"></ha-icon>
+            <div><div class="temp">${t(a.temperature)}</div><div class="cond">${wxLabel(st.state)}</div>
+            <div class="muted hl">${today ? `H ${t(today.temperature)} · L ${t(today.templow)}` : ""}</div></div></div>
+          ${hours ? `<div class="vr h"></div><div class="hours">${hours}</div>` : ""}
+          <div class="vr"></div>
+          <div class="sdays">${sdays || `<span class="muted">Loading forecast…</span>`}</div>
+        </div></ha-card>`;
+      this.shadowRoot.querySelector("ha-card").addEventListener("click", () => hcMoreInfo(this, c.entity));
+      return;
+    }
 
     this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}${this._css()}</style>
       <ha-card>
@@ -666,7 +708,8 @@ class HouseHeroCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     const c = this._config;
-    const ids = [c.sun, c.weather, c.holiday, c.car, c.outside, ...Object.values(c.windows)].filter(Boolean);
+    const ids = [c.sun, c.weather, c.holiday, c.car, c.outside, ...Object.values(c.windows),
+      ...(c.photo_windows || []).map((w) => w.entity)].filter(Boolean);
     const key = ids.map((e) => hass.states[e]?.state).join("|");
     if (key !== this._key) {
       this._key = key;
@@ -676,6 +719,141 @@ class HouseHeroCard extends HTMLElement {
   getCardSize() {
     return 5;
   }
+
+  // ---------------------------------------------------------------- photo mode
+  // Your own photo of the house; coordinates are in the photo's pixels.
+  _renderPhoto() {
+    const c = this._config;
+    const h = this._hass;
+    const [IW, IH] = c.image_size || [2576, 1450];
+    const phase = this._phase();
+    const wx = h.states[c.weather]?.state || "";
+    const snowy = /snow|hail/.test(wx);
+    const rainy = /rain|pour|lightning/.test(wx);
+    const pct = (v, of) => `${((v / of) * 100).toFixed(3)}%`;
+    const box = (x, y, w, hh) => `left:${pct(x, IW)};top:${pct(y, IH)};width:${pct(w, IW)};height:${pct(hh, IH)}`;
+    const holiday = this._on(c.holiday);
+    const outside = this._on(c.outside);
+    const charging = c.car && (c.car_charging || []).includes(h.states[c.car]?.state);
+    const dark = phase !== "day";
+
+    const base = { day: "none", dusk: "brightness(.62) saturate(1.05) sepia(.18)", night: "brightness(.30) saturate(.55) contrast(1.08)" }[phase];
+    const tint = {
+      day: "transparent",
+      dusk: "linear-gradient(180deg, rgba(88,54,140,.55) 0%, rgba(240,128,80,.28) 38%, rgba(20,16,40,.15) 70%)",
+      night: "linear-gradient(180deg, rgba(6,12,38,.78) 0%, rgba(10,18,48,.45) 40%, rgba(0,0,0,.15) 75%)",
+    }[phase];
+
+    const wins = (c.photo_windows || [])
+      .map((w) => {
+        const on = this._on(w.entity);
+        if (!on) return "";
+        const glass = `background-image:url('${c.image}');background-size:${(IW / w.w) * 100}% ${(IH / w.h) * 100}%;background-position:${(w.x / (IW - w.w)) * 100}% ${(w.y / (IH - w.h)) * 100}%;`;
+        return `<div class="win" style="${box(w.x, w.y, w.w, w.h)};${glass}opacity:${dark ? 1 : 0.55}"></div>
+          ${dark ? `<div class="halo" style="${box(w.x - w.w * 0.6, w.y - w.h * 0.5, w.w * 2.2, w.h * 2)}"></div>` : ""}`;
+      })
+      .join("");
+
+    const lamps = outside && dark
+      ? (c.photo_lamps || []).map(([x, y]) => `<div class="lamp" style="${box(x - 90, y - 90, 180, 180)}"></div><div class="bulbc" style="${box(x - 9, y - 9, 18, 18)}"></div>`).join("")
+      : "";
+
+    const garland = holiday
+      ? (c.photo_garlands || [])
+          .flatMap((pts) => {
+            const out = [];
+            for (let i = 0; i < pts.length - 1; i++) {
+              const [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
+              const n = Math.max(2, Math.round(Math.hypot(x2 - x1, y2 - y1) / 34));
+              for (let k = 0; k < n; k++) out.push([x1 + ((x2 - x1) * k) / n, y1 + ((y2 - y1) * k) / n]);
+            }
+            out.push(pts[pts.length - 1]);
+            return out;
+          })
+          .map(([x, y], i) => {
+            const col = ["#ff4d4d", "#ffd84d", "#3ee07a", "#5aa8ff", "#ff6fc4"][i % 5];
+            return `<i class="b" style="left:${pct(x, IW)};top:${pct(y, IH)};background:${col};color:${col};animation-delay:-${(i % 7) * 0.3}s"></i>`;
+          })
+          .join("")
+      : "";
+
+    const ev = charging && c.photo_ev
+      ? `<div class="ev" style="${box(...c.photo_ev)}"></div>`
+      : "";
+
+    const precip = rainy || snowy
+      ? `<div class="precip ${snowy ? "snow" : "rain"}"></div>`
+      : "";
+
+    this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}
+        ha-card { padding:0; position:relative; height:${c.height}px; }
+        .stage { position:absolute; }
+        .stage img { position:absolute; inset:0; width:100%; height:100%; filter:${base}; transition: filter 1s; }
+        .tint { position:absolute; inset:0; background:${tint}; pointer-events:none; }
+        .win { position:absolute; border-radius:2px;
+          filter: brightness(1.55) sepia(1) saturate(2.6) hue-rotate(-14deg) contrast(1.05);
+          box-shadow: 0 0 6px rgba(255,190,90,.6); }
+        .halo { position:absolute; border-radius:50%; pointer-events:none; mix-blend-mode: screen;
+          background: radial-gradient(closest-side, rgba(255,186,90,.40), rgba(255,170,70,.12) 55%, transparent 72%); }
+        .lamp { position:absolute; border-radius:50%; mix-blend-mode: screen; pointer-events:none;
+          background: radial-gradient(closest-side, rgba(255,205,120,.85), rgba(255,170,80,.25) 45%, transparent 75%); }
+        .bulbc { position:absolute; border-radius:50%; background:#fff3cf; box-shadow: 0 0 8px 3px rgba(255,210,130,.9); }
+        .b { position:absolute; width:7px; height:7px; margin:-3.5px 0 0 -3.5px; border-radius:50%;
+          box-shadow: 0 0 7px 2px currentColor; animation: tw 2.2s ease-in-out infinite; color: inherit; }
+        ${holiday ? ".b { filter: saturate(1.2); }" : ""}
+        @keyframes tw { 50% { opacity:.3 } }
+        .ev { position:absolute; border-radius: 40%; mix-blend-mode: screen; pointer-events:none;
+          background: radial-gradient(closest-side, rgba(45,212,191,.75), rgba(45,212,191,.18) 55%, transparent 75%);
+          animation: pulse 1.8s ease-in-out infinite; }
+        @keyframes pulse { 50% { opacity:.4 } }
+        .precip { position:absolute; inset:0; pointer-events:none; }
+        .precip.snow { background-image: radial-gradient(2px 2px at 20px 30px, #fff, transparent), radial-gradient(2px 2px at 80px 120px, #fff, transparent),
+          radial-gradient(1.5px 1.5px at 150px 60px, #fff, transparent), radial-gradient(2px 2px at 210px 170px, #fff, transparent);
+          background-size: 240px 220px; animation: snow 9s linear infinite; opacity:.9; }
+        @keyframes snow { to { background-position: -40px 220px, -30px 220px, -50px 220px, -20px 220px; } }
+        .precip.rain { background-image: linear-gradient(105deg, transparent 47%, rgba(190,215,245,.45) 50%, transparent 53%);
+          background-size: 26px 60px; animation: rain .5s linear infinite; opacity:.5; }
+        @keyframes rain { to { background-position: -10px 60px; } }
+        .cap { position:absolute; left:18px; bottom:14px; font-size: 13px; font-weight:600; color: rgba(255,255,255,.92);
+          text-shadow: 0 1px 8px rgba(0,0,0,.7); }
+        .shade { position:absolute; inset:auto 0 0 0; height: 40%; background: linear-gradient(0deg, rgba(0,0,0,.35), transparent); pointer-events:none; }
+      </style>
+      <ha-card>
+        <div class="stage">
+          <img src="${c.image}" alt="">
+          <div class="tint"></div>
+          ${wins}${lamps}${ev}${garland}
+        </div>
+        ${precip}
+        <div class="shade"></div>
+        ${c.caption ? `<div class="cap">${c.caption}</div>` : ""}
+      </ha-card>`;
+    const card = this.shadowRoot.querySelector("ha-card");
+    card.addEventListener("click", () => c.navigate && hcNavigate(c.navigate));
+    this._fit();
+    if (!this._ro) {
+      this._ro = new ResizeObserver(() => this._fit());
+    }
+    this._ro.disconnect();
+    this._ro.observe(card);
+  }
+
+  // cover the card with the photo, keeping the focus point in view
+  _fit() {
+    const card = this.shadowRoot?.querySelector("ha-card");
+    const stage = this.shadowRoot?.querySelector(".stage");
+    if (!card || !stage) return;
+    const [IW, IH] = this._config.image_size || [2576, 1450];
+    const [fx, fy] = this._config.focus || [0.5, 0.5];
+    const W = card.clientWidth, H = card.clientHeight;
+    if (!W || !H) return;
+    const k = Math.max(W / IW, H / IH) * (this._config.zoom || 1);
+    const sw = IW * k, sh = IH * k;
+    const left = Math.min(0, Math.max(W - sw, W / 2 - fx * sw));
+    const top = Math.min(0, Math.max(H - sh, H / 2 - fy * sh));
+    Object.assign(stage.style, { width: `${sw}px`, height: `${sh}px`, left: `${left}px`, top: `${top}px` });
+  }
+
   getGridOptions() {
     return { columns: 12, min_columns: 6 };
   }
@@ -683,8 +861,17 @@ class HouseHeroCard extends HTMLElement {
     const s = e && this._hass.states[e]?.state;
     return s === "on" || s === "playing" || s === "home";
   }
+  _phase() {
+    const c = this._config;
+    const h = this._hass;
+    const elev = hcNum(h.states[c.sun]?.attributes?.elevation);
+    const sunUp = h.states[c.sun]?.state === "above_horizon";
+    return c.phase || (elev === null ? (sunUp ? "day" : "night") : elev > 8 ? "day" : elev > -6 ? "dusk" : "night");
+  }
+
   _render() {
     if (!this._hass) return;
+    if (this._config.image) return this._renderPhoto();
     const c = this._config;
     const h = this._hass;
     const elev = hcNum(h.states[c.sun]?.attributes?.elevation);

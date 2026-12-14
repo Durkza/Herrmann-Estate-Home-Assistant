@@ -269,6 +269,7 @@ NAV = {"type": "custom:house-nav-card", "base": "/family-home", "items": [
 HEADER_CARD = {
     "type": "custom:house-header-card",
     "status": "sensor.house_status",
+    "family_name": "Herrmann Family",
     "people": [
         {"entity": "person.paul", "name": "Paul", "color": C["paul"]},
         {"entity": "person.lyss", "name": "Lyss", "color": C["lyss"]},
@@ -298,9 +299,29 @@ HEADER_CARD = {
     ],
 }
 
-HERO = {"type": "custom:house-hero-card", "caption": "Herrmann Estate", "height": 300,
+# Your house: www/house.jpg (front photo, 2576x1450). Coordinates are photo pixels.
+# Windows glow when their room's lights are on; edit the room for each window here.
+HERO = {"type": "custom:house-hero-card", "caption": "Herrmann Estate", "height": 330,
+        "image": "/local/house.jpg", "image_size": [2576, 1450], "focus": [0.53, 0.47],
         "holiday": "switch.holiday_lights", "outside": "light.outside_lights",
         "car": "sensor.car_charging_status", "navigate": "#outside",
+        "photo_windows": [
+            {"name": "Upstairs 1", "entity": "light.parker_room_lights", "x": 1274, "y": 521, "w": 60, "h": 108},
+            {"name": "Upstairs 2", "entity": "light.parker_room_lights", "x": 1421, "y": 521, "w": 60, "h": 108},
+            {"name": "Upstairs center", "entity": "light.upstairs_hall_light", "x": 1604, "y": 521, "w": 60, "h": 108},
+            {"name": "Upstairs 4", "entity": "light.preston_room_lights", "x": 1787, "y": 521, "w": 61, "h": 108},
+            {"name": "Upstairs 5", "entity": "light.preston_room_lights", "x": 1935, "y": 521, "w": 62, "h": 108},
+            {"name": "Over garage", "entity": "light.game_room_light", "x": 944, "y": 549, "w": 44, "h": 72},
+            {"name": "Front room", "entity": "light.dining_room_lights", "x": 1822, "y": 745, "w": 174, "h": 140},
+        ],
+        "photo_lamps": [[705, 790], [1205, 795], [1523, 800], [1695, 768]],
+        "photo_garlands": [
+            [[665, 682], [970, 402], [1247, 682]],
+            [[1190, 486], [1384, 307], [1565, 482], [1712, 482], [1886, 302], [2087, 488]],
+            [[1528, 690], [1690, 604], [1860, 690]],
+        ],
+        "photo_ev": [1240, 950, 280, 70],
+        # drawn fallback if the photo is missing
         "windows": {"up1": "light.parker_room_lights", "up2": "light.preston_room_lights",
                     "up3": "light.game_room_light", "up4": "light.master_bedroom_lights",
                     "down1": "light.living_room_lights", "down2": "light.dining_room_lights",
@@ -540,12 +561,15 @@ CAL_V6 = [
 # Skylight-style week: person-colored events, legend chips to filter by person,
 # tap a day to add an event, to-do lists in a side rail. Panel view = full width.
 calendar_panel = {"type": "vertical-stack", "cards": [
+    {"type": "custom:house-weather-card", "entity": "weather.forecast_home", "layout": "strip", "days": 7},
     {
         "type": "custom:calendar-card-pro",
         "config_version": 6,
         "entities": CAL_V6,
         "view": "column",
         "days_to_show": 7,
+        "start_date": "start_of_week",
+        "first_day_of_week": "sunday",
         "filter_duplicates": True,
         "show_progress_bar": True,
         "show_empty_days": True,
@@ -555,13 +579,14 @@ calendar_panel = {"type": "vertical-stack", "cards": [
                     "view_switcher": True, "view_switcher_layouts": ["column", "grid", "month", "list"],
                     "search": False},
         "column": {"lanes": True, "event_background_opacity": 22, "weather": {"position": "date"},
+                   "min_day_width": 96,
                    "day_font_size": "26px", "event_font_size": "15px", "time_font_size": "13px",
                    "today_background_color": "color-mix(in srgb, #8D7BFF 12%, transparent)"},
         "time_grid": {"start_time": "07:00", "end_time": "21:00", "hour_height": "56px", "lanes": True},
         "month": {"weekday_font_size": "14px"},
         "todo_lists": ["todo.family_to_do", "todo.groceries"],
-        "todos": {"sidebar": "open"},
-        "card_height": "calc(100vh - 230px)",
+        "todos": {"sidebar": "closed"},
+        "card_height": "calc(100vh - 330px)",
     },
     {"type": "grid", "columns": 2, "square": False, "cards": [
         state("sensor.tonights_dinner", "Tonight's dinner", "mdi:silverware-fork-knife", C["meals"]),

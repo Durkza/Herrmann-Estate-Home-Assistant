@@ -4,3 +4,4 @@ secrets.yaml
 .storage/
 *.db
 *.log
+www/house.jpg
