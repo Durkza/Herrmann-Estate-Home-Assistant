@@ -127,6 +127,13 @@ class EvCard extends HTMLElement {
       .catch(() => {});
   }
 
+  // the car picture: your image if it loads, otherwise the drawn car
+  _carPic(carSvg) {
+    const c = this._config;
+    if (!c.image || this._imgFailed) return carSvg("100%");
+    return `<img src="${c.image}" alt="" data-carimg="1">`;
+  }
+
   _gauge(kw, max, col, active, label, unit) {
     const r = 46;
     const c = 2 * Math.PI * r;
@@ -209,7 +216,7 @@ class EvCard extends HTMLElement {
         <div class="show" data-nav="1">
           <div class="sh2"><span class="logo"><ha-icon icon="mdi:car-electric"></ha-icon></span>
             <span><b>${c.name}</b><em>${sub}</em></span></div>
-          <div class="hero2">${c.image ? `<img src="${c.image}" alt="">` : carSvg("100%")}</div>
+          <div class="hero2">${this._carPic(carSvg)}</div>
           <div class="bigrow"><span class="big">${big}</span><span class="side">${side}</span></div>
           <div class="bar"><div style="width:${Math.min(Math.max(pct, 0), 100).toFixed(1)}%"></div></div>
           ${bottom}
@@ -231,7 +238,7 @@ class EvCard extends HTMLElement {
         <div class="row"><div><div class="title big">${c.name}</div><div class="subt">${sub}</div></div>
           <span class="where">Wall Connector</span></div>
         <div class="photo">
-          ${c.image ? `<img src="${c.image}" alt="">` : carSvg("100%")}
+          ${this._carPic(carSvg)}
           <div class="ochip">${statusPill}</div>
         </div>
         <div class="vitals">
@@ -256,6 +263,12 @@ class EvCard extends HTMLElement {
     if (c.fill) this.setAttribute("fill", "");
     this.shadowRoot.innerHTML = `<style>${this._css(col)}</style><ha-card class="${c.mode}">${body}</ha-card>`;
     const root = this.shadowRoot;
+    root.querySelectorAll("img[data-carimg]").forEach((img) =>
+      img.addEventListener("error", () => {
+        this._imgFailed = true;
+        this._render();
+      })
+    );
     root.querySelectorAll("[data-t]").forEach((btn) =>
       btn.addEventListener("click", (e) => {
         e.stopPropagation();

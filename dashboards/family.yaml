@@ -155,6 +155,7 @@ views:
           name: Model Y
           navigate: '#car'
           fill: true
+          image: https://static-assets.tesla.com/v1/compositor/?model=my&view=STUD_3QTR&size=1440&options=$MDLY,$PPSW,$WY19B,$INPB0&bkba_opt=1&crop=0,0,0,0
       - area: money
         card:
           type: custom:money-card
@@ -566,6 +567,7 @@ views:
       mode: compact
       name: Model Y
       navigate: '#car'
+      image: https://static-assets.tesla.com/v1/compositor/?model=my&view=STUD_3QTR&size=1440&options=$MDLY,$PPSW,$WY19B,$INPB0&bkba_opt=1&crop=0,0,0,0
       grid_options:
         columns: 12
     visibility: *id003
@@ -1617,6 +1619,7 @@ views:
       - type: custom:ev-card
         mode: full
         name: Model Y
+        image: https://static-assets.tesla.com/v1/compositor/?model=my&view=STUD_3QTR&size=1440&options=$MDLY,$PPSW,$WY19B,$INPB0&bkba_opt=1&crop=0,0,0,0
       grid_options:
         columns: 12
     - &id014

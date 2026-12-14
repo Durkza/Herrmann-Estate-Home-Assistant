@@ -238,14 +238,18 @@ money = {"type": "grid", "cards": [
     full({"type": "custom:money-card", "mode": "compact", "navigate": "#money", "privacy": True}),
 ]}
 
+# Tesla's own render of the car (the same "compositor" image the Tesla account shows).
+# For the exact car, copy the image URL from tesla.com > Account > My products and paste it here.
+TESLA_IMAGE = ("https://static-assets.tesla.com/v1/compositor/?model=my&view=STUD_3QTR&size=1440"
+               "&options=$MDLY,$PPSW,$WY19B,$INPB0&bkba_opt=1&crop=0,0,0,0")
 # Home tile: car + charging at a glance (tap opens #car)
 car = {"type": "grid", "cards": [
     heading("Model Y", "mdi:car-electric"),
-    full({"type": "custom:ev-card", "mode": "compact", "name": "Model Y", "navigate": "#car"}),
+    full({"type": "custom:ev-card", "mode": "compact", "name": "Model Y", "navigate": "#car", "image": TESLA_IMAGE}),
 ]}
 
 car_popup = popup("#car", "Model Y", "mdi:car-electric", [
-    {"type": "custom:ev-card", "mode": "full", "name": "Model Y"},
+    {"type": "custom:ev-card", "mode": "full", "name": "Model Y", "image": TESLA_IMAGE},
 ])
 
 money_popup = popup("#money", "Money", "mdi:cash", [
@@ -571,7 +575,8 @@ COMFORT = {"type": "vertical-stack", "cards": [
 ]}
 
 ROOMS_COMPACT = dict(ROOMS_CARD, compact=True)
-EV_TILE = {"type": "custom:ev-card", "mode": "compact", "name": "Model Y", "navigate": "#car", "fill": True}
+EV_TILE = {"type": "custom:ev-card", "mode": "compact", "name": "Model Y", "navigate": "#car", "fill": True,
+           "image": TESLA_IMAGE}
 MONEY_TILE = {"type": "custom:money-card", "mode": "compact", "navigate": "#money", "privacy": True, "mini": True}
 DOOR_CAM = {"type": "picture-entity", "entity": "camera.front_doorbell", "name": "Front door",
             "camera_view": "auto", "show_state": False, "fit_mode": "cover",
