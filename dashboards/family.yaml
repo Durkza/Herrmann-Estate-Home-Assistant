@@ -19,8 +19,8 @@ views:
   dense_section_placement: true
   sections:
   - type: grid
-    visibility: &id008
-    - &id028
+    visibility: &id009
+    - &id029
       condition: screen
       media_query: '(min-width: 1000px)'
     cards:
@@ -44,7 +44,7 @@ views:
           status: sensor.house_status
           family_name: Herrmann Family
           weather: weather.forecast_home
-          nav: &id007
+          nav: &id008
           - name: Home
             icon: mdi:home-variant
             navigate: /family-home/home
@@ -63,8 +63,8 @@ views:
             navigate: /family-home/money
           - name: Hedwig
             icon: mdi:car-electric
-            navigate: /family-home/home#car
-          people: &id009
+            navigate: /family-home/hedwig
+          people: &id010
           - entity: person.paul
             name: Paul
             color: '#3B82F6'
@@ -92,7 +92,7 @@ views:
             sub: Hedwig · {s:sensor.car_charging_power} kW
             icon: mdi:ev-station
             color: '#2DD4BF'
-            tap: '#car'
+            tap: /family-home/hedwig
           - entity: sensor.washer_status
             inactive:
             - 'off'
@@ -169,7 +169,7 @@ views:
           mode: compact
           style: app
           name: Hedwig
-          navigate: '#car'
+          navigate: /family-home/hedwig
           fill: true
           image: /local/model-y.png
           image_unplugged: /local/model-y-unplugged.png
@@ -184,6 +184,14 @@ views:
           climate: climate.hedwig_climate
           charge_port: cover.hedwig_charge_port_door
           charge_switch: switch.hedwig_charge
+          inside_temp: sensor.hedwig_inside_temperature
+          outside_temp: sensor.hedwig_outside_temperature
+          odometer: sensor.hedwig_odometer
+          tires: &id006
+            fl: sensor.hedwig_tire_pressure_front_left
+            fr: sensor.hedwig_tire_pressure_front_right
+            rl: sensor.hedwig_tire_pressure_rear_left
+            rr: sensor.hedwig_tire_pressure_rear_right
       - area: money
         card:
           type: custom:money-card
@@ -201,35 +209,35 @@ views:
           type: custom:calendar-card-pro
           config_version: 6
           entities:
-          - &id010
+          - &id011
             entity: calendar.family
             accent_color: '#14B8A6'
             name: Family
-          - &id011
+          - &id012
             entity: calendar.paul
             accent_color: '#3B82F6'
             name: Paul
-          - &id012
+          - &id013
             entity: calendar.lyss
             accent_color: '#EC4899'
             name: Lyss
-          - &id013
+          - &id014
             entity: calendar.parker
             accent_color: '#22C55E'
             name: Parker
-          - &id014
+          - &id015
             entity: calendar.preston
             accent_color: '#0EA5E9'
             name: Preston
-          - &id015
+          - &id016
             entity: calendar.sophie
             accent_color: '#A855F7'
             name: Sophie
-          - &id016
+          - &id017
             entity: calendar.school
             accent_color: '#EAB308'
             name: School
-          - &id017
+          - &id018
             entity: calendar.events
             accent_color: '#F97316'
             name: Events
@@ -264,7 +272,7 @@ views:
         card:
           type: custom:house-rooms-card
           title: Rooms
-          floors: &id006
+          floors: &id007
           - name: First floor
             rooms:
             - name: Kitchen
@@ -475,7 +483,7 @@ views:
     cards:
     - *id002
     visibility: &id003
-    - &id030
+    - &id031
       condition: screen
       media_query: '(max-width: 999px)'
   - type: grid
@@ -654,7 +662,7 @@ views:
       mode: compact
       style: app
       name: Hedwig
-      navigate: '#car'
+      navigate: /family-home/hedwig
       image: /local/model-y.png
       image_unplugged: /local/model-y-unplugged.png
       car_color: '#d7263d'
@@ -668,6 +676,10 @@ views:
       climate: climate.hedwig_climate
       charge_port: cover.hedwig_charge_port_door
       charge_switch: switch.hedwig_charge
+      inside_temp: sensor.hedwig_inside_temperature
+      outside_temp: sensor.hedwig_outside_temperature
+      odometer: sensor.hedwig_odometer
+      tires: *id006
       grid_options:
         columns: 12
     visibility: *id003
@@ -692,7 +704,7 @@ views:
     cards:
     - type: custom:house-rooms-card
       title: Rooms
-      floors: *id006
+      floors: *id007
       grid_options:
         columns: 12
     visibility: *id003
@@ -1658,35 +1670,10 @@ views:
           styles: '.bubble-icon { color: #8D7BFF !important; }'
       grid_options:
         columns: 12
-    - type: custom:bubble-card
-      card_type: pop-up
-      hash: '#car'
-      name: Hedwig
-      icon: mdi:car-electric
-      cards:
-      - type: custom:ev-card
-        mode: full
-        style: app
-        name: Hedwig
-        image: /local/model-y.png
-        image_unplugged: /local/model-y-unplugged.png
-        car_color: '#d7263d'
-        battery: sensor.hedwig_battery_level
-        range: sensor.hedwig_battery_range
-        charge_limit: number.hedwig_charge_limit
-        time_to_full: sensor.hedwig_time_to_full_charge
-        lock: lock.hedwig_lock
-        frunk: cover.hedwig_frunk
-        trunk: cover.hedwig_trunk
-        climate: climate.hedwig_climate
-        charge_port: cover.hedwig_charge_port_door
-        charge_switch: switch.hedwig_charge
-      grid_options:
-        columns: 12
-    - &id027
+    - &id028
       type: custom:house-nav-card
       base: /family-home
-      items: *id007
+      items: *id008
       doorbell:
         camera: camera.front_doorbell
         ring: event.front_doorbell_chime
@@ -1702,7 +1689,7 @@ views:
   dense_section_placement: true
   sections:
   - type: grid
-    visibility: *id008
+    visibility: *id009
     cards:
     - type: custom:house-panel-card
       offset: 28
@@ -1717,13 +1704,13 @@ views:
         - dinners
       cards:
       - area: header
-        card: &id018
+        card: &id019
           type: custom:house-header-card
           status: sensor.house_status
           family_name: Herrmann Family
           weather: weather.forecast_home
-          nav: *id007
-          people: *id009
+          nav: *id008
+          people: *id010
           chips: []
           grid_options:
             columns: 12
@@ -1732,8 +1719,7 @@ views:
         card:
           type: custom:calendar-card-pro
           config_version: 6
-          entities: &id019
-          - *id010
+          entities: &id020
           - *id011
           - *id012
           - *id013
@@ -1741,6 +1727,7 @@ views:
           - *id015
           - *id016
           - *id017
+          - *id018
           view: column
           days_to_show: 7
           start_date: start_of_week
@@ -1750,9 +1737,9 @@ views:
           show_empty_days: true
           show_past_events: true
           past_event_opacity: 55
-          day_tap_action: &id020
+          day_tap_action: &id021
             action: add-event
-          weather: &id021
+          weather: &id022
             entity: weather.forecast_home
             position: date
             date:
@@ -1761,7 +1748,7 @@ views:
               show_low_temp: true
               icon_size: 18px
               font_size: 13px
-          toolbar: &id022
+          toolbar: &id023
             show: true
             legend: chips
             refresh: false
@@ -1774,7 +1761,7 @@ views:
             - month
             - list
             search: false
-          column: &id023
+          column: &id024
             lanes: false
             event_background_opacity: 26
             weather:
@@ -1784,16 +1771,16 @@ views:
             event_font_size: 15px
             time_font_size: 13px
             today_background_color: 'color-mix(in srgb, #8D7BFF 12%, transparent)'
-          time_grid: &id024
+          time_grid: &id025
             start_time: 07:00
             end_time: '21:00'
             hour_height: 56px
-          month: &id025
+          month: &id026
             weekday_font_size: 14px
           card_height: 100%
         card_css: '.event:has(.empty-day-title) { display: none !important; }'
       - area: dinners
-        card: &id026
+        card: &id027
           type: custom:house-dinners-card
           entity: calendar.meals
           url: https://claude.ai/artifact/GoWUmCecTf1ykWQFtJiaq9
@@ -1806,13 +1793,13 @@ views:
     column_span: 4
   - type: grid
     cards:
-    - *id018
+    - *id019
     visibility: *id003
   - type: grid
     cards:
     - type: custom:calendar-card-pro
       config_version: 6
-      entities: *id019
+      entities: *id020
       view: list
       days_to_show: 7
       start_date: start_of_week
@@ -1822,23 +1809,23 @@ views:
       show_empty_days: true
       show_past_events: true
       past_event_opacity: 55
-      day_tap_action: *id020
-      weather: *id021
-      toolbar: *id022
-      column: *id023
-      time_grid: *id024
-      month: *id025
+      day_tap_action: *id021
+      weather: *id022
+      toolbar: *id023
+      column: *id024
+      time_grid: *id025
+      month: *id026
       card_height: auto
       grid_options:
         columns: 12
     visibility: *id003
   - type: grid
     cards:
-    - *id026
+    - *id027
     visibility: *id003
   - type: grid
     cards:
-    - *id027
+    - *id028
 - title: Star Jar
   path: star-jar
   icon: mdi:star-face
@@ -1848,7 +1835,7 @@ views:
   sections:
   - type: grid
     visibility:
-    - *id028
+    - *id029
     - condition: state
       entity: input_boolean.star_jar_sophie
       state_not: 'on'
@@ -1865,7 +1852,7 @@ views:
         - parker preston grown
       cards:
       - area: header
-        card: *id018
+        card: *id019
         fit: auto
       - area: parker
         card:
@@ -1893,7 +1880,7 @@ views:
           fullscreen: true
         scroll: true
       - area: grown
-        card: &id029
+        card: &id030
           type: vertical-stack
           cards:
           - type: entities
@@ -1914,8 +1901,8 @@ views:
     column_span: 4
   - type: grid
     visibility:
-    - *id028
-    - &id031
+    - *id029
+    - &id032
       condition: state
       entity: input_boolean.star_jar_sophie
       state: 'on'
@@ -1932,7 +1919,7 @@ views:
         - parker preston sophie grown
       cards:
       - area: header
-        card: *id018
+        card: *id019
         fit: auto
       - area: parker
         card:
@@ -1960,7 +1947,7 @@ views:
           fullscreen: true
         scroll: true
       - area: sophie
-        card: &id032
+        card: &id033
           type: custom:star-jar-card
           child: sophie
           name: Sophie
@@ -1974,14 +1961,14 @@ views:
             columns: 12
         scroll: true
       - area: grown
-        card: *id029
+        card: *id030
         scroll: true
       grid_options:
         columns: full
     column_span: 4
   - type: grid
     cards:
-    - *id018
+    - *id019
     visibility: *id003
   - type: grid
     cards:
@@ -2014,21 +2001,21 @@ views:
     visibility: *id003
   - type: grid
     visibility:
-    - *id030
     - *id031
-    cards:
     - *id032
+    cards:
+    - *id033
   - type: grid
     cards:
     - type: heading
       heading: For grown-ups
       heading_style: title
       icon: mdi:account-supervisor
-    - *id029
+    - *id030
     visibility: *id003
   - type: grid
     cards:
-    - *id027
+    - *id028
 - title: Money
   path: money
   icon: mdi:cash
@@ -2037,7 +2024,7 @@ views:
   dense_section_placement: true
   sections:
   - type: grid
-    visibility: *id008
+    visibility: *id009
     cards:
     - type: custom:house-panel-card
       offset: 28
@@ -2051,18 +2038,18 @@ views:
         - worth month side
       cards:
       - area: header
-        card: *id018
+        card: *id019
         fit: auto
       - area: worth
         card:
           type: custom:money-card
           mode: full
           privacy: true
-          reveal_users: &id033
+          reveal_users: &id034
           - Paul
           - Lyss
           reveal_default: true
-          categories: &id034
+          categories: &id035
           - key: groceries
             name: Groceries
             icon: mdi:cart-outline
@@ -2075,7 +2062,7 @@ views:
           - key: shopping
             name: Shopping
             icon: mdi:shopping-outline
-          rentals: &id035
+          rentals: &id036
           - key: 234_maple_ridge_income
             name: 234 Maple Ridge
           - key: 236_maple_ridge_income
@@ -2092,10 +2079,10 @@ views:
           type: custom:money-card
           mode: full
           privacy: true
-          reveal_users: *id033
+          reveal_users: *id034
           reveal_default: true
-          categories: *id034
-          rentals: *id035
+          categories: *id035
+          rentals: *id036
           bills: calendar.bills
           parts:
           - flow
@@ -2109,10 +2096,10 @@ views:
           type: custom:money-card
           mode: full
           privacy: true
-          reveal_users: *id033
+          reveal_users: *id034
           reveal_default: true
-          categories: *id034
-          rentals: *id035
+          categories: *id035
+          rentals: *id036
           bills: calendar.bills
           parts:
           - rentals
@@ -2128,10 +2115,10 @@ views:
           type: custom:money-card
           mode: full
           privacy: true
-          reveal_users: *id033
+          reveal_users: *id034
           reveal_default: true
-          categories: *id034
-          rentals: *id035
+          categories: *id035
+          rentals: *id036
           bills: calendar.bills
           parts:
           - flow
@@ -2144,10 +2131,10 @@ views:
           type: custom:money-card
           mode: full
           privacy: true
-          reveal_users: *id033
+          reveal_users: *id034
           reveal_default: true
-          categories: *id034
-          rentals: *id035
+          categories: *id035
+          rentals: *id036
           bills: calendar.bills
           parts:
           - rentals
@@ -2162,17 +2149,17 @@ views:
     column_span: 4
   - type: grid
     cards:
-    - *id018
+    - *id019
     visibility: *id003
   - type: grid
     cards:
     - type: custom:money-card
       mode: full
       privacy: true
-      reveal_users: *id033
+      reveal_users: *id034
       reveal_default: true
-      categories: *id034
-      rentals: *id035
+      categories: *id035
+      rentals: *id036
       bills: calendar.bills
       grid_options:
         columns: 12
@@ -2188,4 +2175,191 @@ views:
     visibility: *id003
   - type: grid
     cards:
-    - *id027
+    - *id028
+- title: Hedwig
+  path: hedwig
+  icon: mdi:car-electric
+  type: sections
+  max_columns: 4
+  dense_section_placement: true
+  sections:
+  - type: grid
+    visibility: *id009
+    cards:
+    - type: custom:house-panel-card
+      offset: 28
+      gap: 14
+      breakpoints:
+      - min_width: 1000
+        columns: 1.2fr 1fr 1fr
+        rows: auto minmax(0, 1fr)
+        areas:
+        - header header header
+        - hero ctl chg
+      cards:
+      - area: header
+        card: *id019
+        fit: auto
+      - area: hero
+        card:
+          type: custom:ev-card
+          style: app
+          name: Hedwig
+          image: /local/model-y.png
+          image_unplugged: /local/model-y-unplugged.png
+          car_color: '#d7263d'
+          fill: true
+          battery: sensor.hedwig_battery_level
+          range: sensor.hedwig_battery_range
+          charge_limit: number.hedwig_charge_limit
+          time_to_full: sensor.hedwig_time_to_full_charge
+          lock: lock.hedwig_lock
+          frunk: cover.hedwig_frunk
+          trunk: cover.hedwig_trunk
+          climate: climate.hedwig_climate
+          charge_port: cover.hedwig_charge_port_door
+          charge_switch: switch.hedwig_charge
+          inside_temp: sensor.hedwig_inside_temperature
+          outside_temp: sensor.hedwig_outside_temperature
+          odometer: sensor.hedwig_odometer
+          tires: *id006
+          part: hero
+      - area: ctl
+        card:
+          type: custom:ev-card
+          style: app
+          name: Hedwig
+          image: /local/model-y.png
+          image_unplugged: /local/model-y-unplugged.png
+          car_color: '#d7263d'
+          fill: true
+          battery: sensor.hedwig_battery_level
+          range: sensor.hedwig_battery_range
+          charge_limit: number.hedwig_charge_limit
+          time_to_full: sensor.hedwig_time_to_full_charge
+          lock: lock.hedwig_lock
+          frunk: cover.hedwig_frunk
+          trunk: cover.hedwig_trunk
+          climate: climate.hedwig_climate
+          charge_port: cover.hedwig_charge_port_door
+          charge_switch: switch.hedwig_charge
+          inside_temp: sensor.hedwig_inside_temperature
+          outside_temp: sensor.hedwig_outside_temperature
+          odometer: sensor.hedwig_odometer
+          tires: *id006
+          part: controls
+      - area: chg
+        card:
+          type: custom:ev-card
+          style: app
+          name: Hedwig
+          image: /local/model-y.png
+          image_unplugged: /local/model-y-unplugged.png
+          car_color: '#d7263d'
+          fill: true
+          battery: sensor.hedwig_battery_level
+          range: sensor.hedwig_battery_range
+          charge_limit: number.hedwig_charge_limit
+          time_to_full: sensor.hedwig_time_to_full_charge
+          lock: lock.hedwig_lock
+          frunk: cover.hedwig_frunk
+          trunk: cover.hedwig_trunk
+          climate: climate.hedwig_climate
+          charge_port: cover.hedwig_charge_port_door
+          charge_switch: switch.hedwig_charge
+          inside_temp: sensor.hedwig_inside_temperature
+          outside_temp: sensor.hedwig_outside_temperature
+          odometer: sensor.hedwig_odometer
+          tires: *id006
+          part: charging
+      grid_options:
+        columns: full
+    column_span: 4
+  - type: grid
+    cards:
+    - *id019
+    visibility: *id003
+  - type: grid
+    cards:
+    - type: custom:ev-card
+      style: app
+      name: Hedwig
+      image: /local/model-y.png
+      image_unplugged: /local/model-y-unplugged.png
+      car_color: '#d7263d'
+      fill: false
+      battery: sensor.hedwig_battery_level
+      range: sensor.hedwig_battery_range
+      charge_limit: number.hedwig_charge_limit
+      time_to_full: sensor.hedwig_time_to_full_charge
+      lock: lock.hedwig_lock
+      frunk: cover.hedwig_frunk
+      trunk: cover.hedwig_trunk
+      climate: climate.hedwig_climate
+      charge_port: cover.hedwig_charge_port_door
+      charge_switch: switch.hedwig_charge
+      inside_temp: sensor.hedwig_inside_temperature
+      outside_temp: sensor.hedwig_outside_temperature
+      odometer: sensor.hedwig_odometer
+      tires: *id006
+      part: hero
+      grid_options:
+        columns: 12
+    visibility: *id003
+  - type: grid
+    cards:
+    - type: custom:ev-card
+      style: app
+      name: Hedwig
+      image: /local/model-y.png
+      image_unplugged: /local/model-y-unplugged.png
+      car_color: '#d7263d'
+      fill: false
+      battery: sensor.hedwig_battery_level
+      range: sensor.hedwig_battery_range
+      charge_limit: number.hedwig_charge_limit
+      time_to_full: sensor.hedwig_time_to_full_charge
+      lock: lock.hedwig_lock
+      frunk: cover.hedwig_frunk
+      trunk: cover.hedwig_trunk
+      climate: climate.hedwig_climate
+      charge_port: cover.hedwig_charge_port_door
+      charge_switch: switch.hedwig_charge
+      inside_temp: sensor.hedwig_inside_temperature
+      outside_temp: sensor.hedwig_outside_temperature
+      odometer: sensor.hedwig_odometer
+      tires: *id006
+      part: controls
+      grid_options:
+        columns: 12
+    visibility: *id003
+  - type: grid
+    cards:
+    - type: custom:ev-card
+      style: app
+      name: Hedwig
+      image: /local/model-y.png
+      image_unplugged: /local/model-y-unplugged.png
+      car_color: '#d7263d'
+      fill: false
+      battery: sensor.hedwig_battery_level
+      range: sensor.hedwig_battery_range
+      charge_limit: number.hedwig_charge_limit
+      time_to_full: sensor.hedwig_time_to_full_charge
+      lock: lock.hedwig_lock
+      frunk: cover.hedwig_frunk
+      trunk: cover.hedwig_trunk
+      climate: climate.hedwig_climate
+      charge_port: cover.hedwig_charge_port_door
+      charge_switch: switch.hedwig_charge
+      inside_temp: sensor.hedwig_inside_temperature
+      outside_temp: sensor.hedwig_outside_temperature
+      odometer: sensor.hedwig_odometer
+      tires: *id006
+      part: charging
+      grid_options:
+        columns: 12
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id028

@@ -141,6 +141,9 @@ what the dashboard already expects. Until then the card simply leaves these out.
 | Climate | `climate.hedwig_climate` |
 | Charge port door | `cover.hedwig_charge_port_door` |
 | Charge on/off | `switch.hedwig_charge` |
+| Inside / outside temp | `sensor.hedwig_inside_temperature`, `sensor.hedwig_outside_temperature` |
+| Odometer | `sensor.hedwig_odometer` |
+| Tire pressure | `sensor.hedwig_tire_pressure_front_left` (also `_front_right`, `_rear_left`, `_rear_right`) |
 
 If any ID comes out different, rename it here or change `TESLA_FLEET` in `build_dashboard.py`.
 

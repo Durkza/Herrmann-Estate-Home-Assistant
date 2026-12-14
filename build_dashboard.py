@@ -261,18 +261,19 @@ TESLA_FLEET = {
     "climate": "climate.hedwig_climate",
     "charge_port": "cover.hedwig_charge_port_door",
     "charge_switch": "switch.hedwig_charge",
+    "inside_temp": "sensor.hedwig_inside_temperature",
+    "outside_temp": "sensor.hedwig_outside_temperature",
+    "odometer": "sensor.hedwig_odometer",
+    "tires": {"fl": "sensor.hedwig_tire_pressure_front_left", "fr": "sensor.hedwig_tire_pressure_front_right",
+              "rl": "sensor.hedwig_tire_pressure_rear_left", "rr": "sensor.hedwig_tire_pressure_rear_right"},
 }
-# Home tile: car + charging at a glance (tap opens #car)
+CAR_PAGE = "/family-home/hedwig"
+# Home tile: car + charging at a glance (tap opens the Hedwig page)
 car = {"type": "grid", "cards": [
     heading(CAR_NAME, "mdi:car-electric"),
-    full({"type": "custom:ev-card", "mode": "compact", "style": "app", "name": CAR_NAME, "navigate": "#car",
+    full({"type": "custom:ev-card", "mode": "compact", "style": "app", "name": CAR_NAME, "navigate": CAR_PAGE,
           "image": TESLA_IMAGE, "image_unplugged": TESLA_IMAGE_UNPLUGGED, "car_color": CAR_COLOR, **TESLA_FLEET}),
 ]}
-
-car_popup = popup("#car", CAR_NAME, "mdi:car-electric", [
-    {"type": "custom:ev-card", "mode": "full", "style": "app", "name": CAR_NAME, "image": TESLA_IMAGE,
-     "image_unplugged": TESLA_IMAGE_UNPLUGGED, "car_color": CAR_COLOR, **TESLA_FLEET},
-])
 
 # Only Paul's and Lyss's logins get the eye button; the wall-tablet login always sees percentages.
 MONEY_BASE = {"type": "custom:money-card", "mode": "full", "privacy": True, "reveal_users": ["Paul", "Lyss"],
@@ -288,7 +289,7 @@ NAV_ITEMS = [
     {"name": "Star Jar", "icon": "mdi:star-face", "navigate": "/family-home/star-jar",
      "badge": "sensor.prizes_waiting", "badge_color": "#F5A524"},
     {"name": "Money", "icon": "mdi:cash", "navigate": "/family-home/money"},
-    {"name": CAR_NAME, "icon": "mdi:car-electric", "navigate": "/family-home/home#car"},
+    {"name": CAR_NAME, "icon": "mdi:car-electric", "navigate": CAR_PAGE},
 ]
 # wall iPads (1000px+) show these tabs in the header; phones keep the floating bottom bar
 NAV = {"type": "custom:house-nav-card", "base": "/family-home", "items": NAV_ITEMS,
@@ -312,7 +313,7 @@ HEADER_CARD = {
          "sub": "Tap to see", "icon": "mdi:lock-open-variant", "color": C["alert"]},
         {"entity": "sensor.car_charging_status", "active": ["Charging"], "name": "Charging",
          "sub": CAR_NAME + " · {s:sensor.car_charging_power} kW", "icon": "mdi:ev-station",
-         "color": C["ev"], "tap": "#car"},
+         "color": C["ev"], "tap": CAR_PAGE},
         {"entity": "sensor.washer_status", "inactive": ["off", "power_off", "Power off", "idle", "Off"],
          "name": "Washer", "sub": "{state}", "icon": "mdi:washing-machine", "color": C["climate"], "tap": "#laundry"},
         {"entity": "sensor.dryer_status", "inactive": ["off", "power_off", "Power off", "idle", "Off"],
@@ -633,7 +634,7 @@ WATCH = {"type": "custom:house-watch-card", "rows": [
 THERMOSTATS_WALL = dict(THERMOSTATS, compact=True)
 
 ROOMS_COMPACT = dict(ROOMS_CARD, compact=True)
-EV_TILE = {"type": "custom:ev-card", "mode": "compact", "style": "app", "name": CAR_NAME, "navigate": "#car",
+EV_TILE = {"type": "custom:ev-card", "mode": "compact", "style": "app", "name": CAR_NAME, "navigate": CAR_PAGE,
            "fill": True, "image": TESLA_IMAGE, "image_unplugged": TESLA_IMAGE_UNPLUGGED, "car_color": CAR_COLOR, **TESLA_FLEET}
 MONEY_TILE = {"type": "custom:money-card", "mode": "compact", "navigate": "/family-home/money", "privacy": True,
               "mini": True, "reveal_users": ["Paul", "Lyss"], "reveal_default": True}
@@ -685,7 +686,7 @@ home_sections = [
     narrow({"type": "grid", "cards": [full(WEATHER)]}),
     narrow(money),
     # pop-ups + nav (always present)
-    {"type": "grid", "cards": [full(p) for p in popups + [car_popup]] + [full(NAV_HOME)]},
+    {"type": "grid", "cards": [full(p) for p in popups] + [full(NAV_HOME)]},
 ]
 
 # ---------------------------------------------------------------- calendar view
@@ -825,6 +826,29 @@ MONEY_PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
                                  accounts_skip=["invested"])},
                ]}
 
+# ---------------------------------------------------------------- Hedwig view
+# Wall iPads: car + battery | labeled controls + charge limit | charging cost + history. No scrolling.
+CAR_BASE = {"type": "custom:ev-card", "style": "app", "name": CAR_NAME, "image": TESLA_IMAGE,
+            "image_unplugged": TESLA_IMAGE_UNPLUGGED, "car_color": CAR_COLOR, "fill": True, **TESLA_FLEET}
+HEDWIG_PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
+                "breakpoints": [{"min_width": 1000, "columns": "1.2fr 1fr 1fr", "rows": "auto minmax(0, 1fr)",
+                                 "areas": ["header header header", "hero ctl chg"]}],
+                "cards": [
+                    {"area": "header", "card": HEADER_PLAIN, "fit": "auto"},
+                    {"area": "hero", "card": dict(CAR_BASE, part="hero")},
+                    {"area": "ctl", "card": dict(CAR_BASE, part="controls")},
+                    {"area": "chg", "card": dict(CAR_BASE, part="charging")},
+                ]}
+
+hedwig_sections = [
+    span({"type": "grid", "visibility": WIDE, "cards": [full(HEDWIG_PANEL)]}, 4),
+    narrow({"type": "grid", "cards": [full(HEADER_PLAIN)]}),
+    narrow({"type": "grid", "cards": [full(dict(CAR_BASE, part="hero", fill=False))]}),
+    narrow({"type": "grid", "cards": [full(dict(CAR_BASE, part="controls", fill=False))]}),
+    narrow({"type": "grid", "cards": [full(dict(CAR_BASE, part="charging", fill=False))]}),
+    {"type": "grid", "cards": [full(NAV_HOME)]},
+]
+
 money_sections = [
     span({"type": "grid", "visibility": WIDE, "cards": [full(MONEY_PANEL)]}, 4),
     narrow({"type": "grid", "cards": [full(HEADER_PLAIN)]}),
@@ -850,6 +874,8 @@ dash = {
          "max_columns": 4, "dense_section_placement": True, "sections": star_sections},
         {"title": "Money", "path": "money", "icon": "mdi:cash", "type": "sections",
          "max_columns": 4, "dense_section_placement": True, "sections": money_sections},
+        {"title": CAR_NAME, "path": "hedwig", "icon": "mdi:car-electric", "type": "sections",
+         "max_columns": 4, "dense_section_placement": True, "sections": hedwig_sections},
     ],
 }
 

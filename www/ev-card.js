@@ -40,6 +40,9 @@ const EV_DEFAULTS = {
   current: "sensor.wall_connector_current",
   voltage: "sensor.wall_connector_voltage",
   max_current: 48,
+  part: null,         // wall-iPad page: "hero", "controls" or "charging" (one column each)
+  inside_temp: null, outside_temp: null, odometer: null,
+  tires: null,        // { fl, fr, rl, rr } tire pressure sensors
   charge_limit: null, time_to_full: null, lock: null, frunk: null, trunk: null, charge_port: null, charge_switch: null,      // later, with Tesla Fleet: climate.model_y_climate
   car_color: "#eef1f4",   // body color for the drawn car (white Model Y)
   image: null,
@@ -79,13 +82,14 @@ class EvCard extends HTMLElement {
     this._hass = hass;
     const c = this._config;
     const ids = [c.status, c.power, c.session, c.month_energy, c.month_cost, c.rate, c.reminder, c.battery, c.range, c.climate,
-      c.current, c.voltage, c.charge_limit, c.time_to_full, c.lock, c.frunk, c.trunk, c.charge_port, c.charge_switch];
+      c.current, c.voltage, c.charge_limit, c.time_to_full, c.lock, c.frunk, c.trunk, c.charge_port, c.charge_switch,
+      c.inside_temp, c.outside_temp, c.odometer, ...Object.values(c.tires || {})];
     const key = ids.map((e) => (e ? hass.states[e]?.last_updated : "")).join("|");
     if (key !== this._key) {
       this._key = key;
       this._render();
     }
-    if (this._config.mode === "full" && Date.now() - this._fetchedAt > 15 * 60 * 1000) this._fetch();
+    if ((this._config.mode === "full" || this._config.part === "charging") && Date.now() - this._fetchedAt > 15 * 60 * 1000) this._fetch();
   }
 
   getCardSize() {
@@ -275,6 +279,128 @@ class EvCard extends HTMLElement {
       </div>`;
   }
 
+  // ------------------------------------------------------------ wall-iPad page
+  // The Hedwig page is three of these cards side by side, each filling its column:
+  // hero (car + battery), controls (labeled buttons + charge limit), charging (cost + history).
+  _renderPart(ctx) {
+    const c = this._config;
+    const { status, charging, plugged, kw, sess, batt, range, rem, rate, mKwh, mCost, carSvg } = ctx;
+    const S = (id) => (id ? this._hass.states[id] : null);
+    const limit = this._v(c.charge_limit);
+    const mins = this._minsTo(c.time_to_full);
+    const fmtDur = (m) => (m < 60 ? `${Math.round(m)} min` : `${Math.floor(m / 60)} hr ${Math.round(m % 60)} min`);
+    const temp = (id) => { const v = this._v(id); return v === null ? null : `${Math.round(v)}°`; };
+
+    if (c.part === "hero") {
+      const lock = S(c.lock);
+      const chips = [];
+      if (lock) chips.push(`<span class="hchip ${lock.state === "unlocked" ? "warn" : ""}"><ha-icon icon="${lock.state === "unlocked" ? "mdi:lock-open-variant" : "mdi:lock"}"></ha-icon>${lock.state === "unlocked" ? "Unlocked" : "Locked"}</span>`);
+      chips.push(`<span class="hchip"><ha-icon icon="${plugged ? "mdi:ev-plug-tesla" : "mdi:power-plug-off-outline"}"></ha-icon>${plugged ? "Plugged in" : status === "Unknown" ? "Charger offline" : "Not plugged in"}</span>`);
+      const sub = charging
+        ? `${mins !== null ? `${fmtDur(mins)} to ${limit !== null ? Math.round(limit) + "%" : "charge limit"}` : "Charging"}${kw !== null ? ` · ${kw.toFixed(1)} kW` : ""}`
+        : plugged ? `Plugged in${limit !== null ? ` · stops at ${Math.round(limit)}%` : ""}` : "Not charging";
+      const facts = [];
+      const tin = temp(c.inside_temp), tout = temp(c.outside_temp);
+      if (tin) facts.push(`<div><span>Inside</span><b>${tin}</b></div>`);
+      if (tout) facts.push(`<div><span>Outside</span><b>${tout}</b></div>`);
+      const t = c.tires || {};
+      const tv = ["fl", "fr", "rl", "rr"].map((k) => this._v(t[k]));
+      if (tv.some((v) => v !== null)) {
+        const low = tv.some((v) => v !== null && v < 38);
+        const got = tv.filter((v) => v !== null).map(Math.round);
+        const lo = Math.min(...got), hi = Math.max(...got);
+        facts.push(`<div class="${low ? "lowt" : ""}"><span>Tires psi</span><b>${lo === hi ? lo : lo + "–" + hi}</b></div>`);
+      }
+      const odo = this._v(c.odometer);
+      if (odo !== null) facts.push(`<div><span>Odometer</span><b>${odo >= 10000 ? (odo / 1000).toFixed(1) + "K" : Math.round(odo).toLocaleString()} mi</b></div>`);
+      return `
+        <div class="pg phero">
+          <div class="ph-top"><div class="aname">${c.name}</div><div class="hchips">${chips.join("")}</div></div>
+          <div class="ph-batt">
+            ${batt !== null ? `<b class="pct">${Math.round(batt)}<small>%</small></b>` : ""}
+            ${range !== null ? `<span class="rng">${Math.round(range)} mi</span>` : ""}
+            ${charging ? `<span class="chg"><ha-icon icon="mdi:lightning-bolt"></ha-icon>Charging</span>` : ""}
+          </div>
+          <div class="asub">${sub}</div>
+          <div class="stage"><div class="pic">${this._carPic(carSvg, plugged)}</div></div>
+          ${facts.length ? `<div class="hfacts">${facts.join("")}</div>` : ""}
+        </div>`;
+    }
+
+    if (c.part === "controls") {
+      const tiles = [];
+      const tile = (key, entity, icon, name, stateText, on, warn) =>
+        tiles.push(`<button class="ptile ${on ? "on" : ""} ${warn ? "warn" : ""}" data-pc="${key}" data-e="${entity}">
+          <ha-icon icon="${icon}"></ha-icon><span><b>${name}</b><em>${stateText}</em></span></button>`);
+      const lock = S(c.lock);
+      if (lock) tile("lock", c.lock, lock.state === "unlocked" ? "mdi:lock-open-variant" : "mdi:lock", "Doors",
+        lock.state === "unlocked" ? "Unlocked" : "Locked", false, lock.state === "unlocked");
+      const cl = S(c.climate);
+      if (cl) {
+        const onC = cl.state !== "off" && cl.state !== "unavailable";
+        const ct = evNum(cl.attributes.current_temperature);
+        tile("climate", c.climate, onC ? "mdi:fan" : "mdi:fan-off", "Climate", onC ? (ct !== null ? `On · ${Math.round(ct)}°` : "On") : "Off", onC);
+      }
+      const sw = S(c.charge_switch);
+      if (sw) tile("toggle", c.charge_switch, sw.state === "on" ? "mdi:stop-circle-outline" : "mdi:play-circle-outline",
+        "Charging", sw.state === "on" ? "On · tap to stop" : plugged ? "Tap to start" : "Unplugged", sw.state === "on");
+      const cov = (key, ent, icon, name) => { const st = S(ent); if (st) tile(key, ent, icon, name, st.state === "open" ? "Open" : "Closed", st.state === "open"); };
+      cov("more", c.frunk, "mdi:car-select", "Frunk");
+      cov("more", c.trunk, "mdi:car-back", "Trunk");
+      cov("port", c.charge_port, "mdi:ev-plug-tesla", "Port");
+
+      let climRow = "";
+      if (cl) {
+        const tt = evNum(cl.attributes.temperature);
+        climRow = `<div class="prow"><span class="plabel">Cabin temperature</span>
+          <span class="stepper"><button data-t="-1">−</button><b>${tt === null ? "—" : Math.round(tt) + "°"}</b><button data-t="1">+</button></span></div>`;
+      }
+      let lim = "";
+      if (limit !== null) {
+        const st = S(c.charge_limit);
+        const mn = evNum(st?.attributes?.min) ?? 50, mx = evNum(st?.attributes?.max) ?? 100;
+        const b = batt ?? 0;
+        const pos = (v) => ((v - mn) / (mx - mn)) * 100;
+        lim = `<div class="plim">
+            <div class="plhead"><span class="plabel">Charge limit</span><b>${Math.round(limit)}%</b></div>
+            <div class="lbar"><div class="lfill" style="width:${Math.min(Math.max(b, 0), 100)}%"></div>
+              <div class="lmark" style="left:${limit}%"></div></div>
+            <div class="lkey"><span><i class="dot" style="background:#4ADE80"></i>Battery ${batt === null ? "—" : Math.round(batt) + "%"}</span>
+              <span><i class="dot" style="background:#f1f5f9"></i>Stops at ${Math.round(limit)}%</span></div>
+            <div class="lpre">${[70, 80, 90, 100].filter((v) => v >= mn && v <= mx)
+              .map((v) => `<button class="${Math.round(limit) === v ? "on" : ""}" data-lim="${v}">${v}%</button>`).join("")}</div>
+            <div class="lhint">80% for every day · 100% before a road trip</div>
+          </div>`;
+      }
+      return `<div class="pg pctl"><div class="phead">Controls</div><div class="ptiles">${tiles.join("")}</div>${climRow}${lim}</div>`;
+    }
+
+    // charging
+    const amps = this._v(c.current), volts = this._v(c.voltage);
+    const mph = charging && kw !== null ? Math.round(kw * c.efficiency) : null;
+    const added = sess === null ? null : Math.round(sess * c.efficiency);
+    const facts = [mph !== null ? `${mph} mi/hr` : null, added !== null ? `+${added} mi this session` : null,
+      amps !== null ? `${Math.round(amps)}A` : null, volts !== null ? `${Math.round(volts)}V` : null].filter(Boolean).join(" · ");
+    const gasSaved = mKwh === null ? null : Math.max((mKwh * c.efficiency) / c.gas_mpg * c.gas_price - (mCost ?? 0), 0);
+    const month = new Date().toLocaleDateString("en-US", { month: "long" });
+    return `
+      <div class="pg pchg">
+        <div class="phead">${month} charging</div>
+        <div class="ptri">
+          <div><span>Cost</span><b>${mCost === null ? "—" : "$" + mCost.toFixed(2)}</b></div>
+          <div><span>Energy</span><b>${mKwh === null ? "—" : Math.round(mKwh)} <small>kWh</small></b><em>${mKwh === null ? "" : "≈" + Math.round(mKwh * c.efficiency).toLocaleString() + " mi"}</em></div>
+          <div><span>vs. gas</span><b class="good">${gasSaved === null ? "—" : "$" + Math.round(gasSaved)}</b><em>saved</em></div>
+        </div>
+        <div class="pwc"><span class="pdot ${charging ? "blink" : ""}" style="background:${charging ? "#4ADE80" : plugged ? "#38BDF8" : "#94A3B8"}"></span>
+          <span><b>Wall Connector · ${status}</b>${facts ? `<em>${facts}</em>` : ""}</span></div>
+        <div class="pbars">${this._bars()}</div>
+        <div class="pfoot">
+          <button data-rem="1" class="${rem ? "on" : ""}"><ha-icon icon="${rem ? "mdi:bell-ring" : "mdi:bell-off-outline"}"></ha-icon><span><b>Plug-in reminder</b><em>${rem ? "On" : "Off"}</em></span></button>
+          <button data-more="${c.rate}"><ha-icon icon="mdi:currency-usd"></ha-icon><span><b>Rate</b><em>$${rate === null ? "—" : rate}/kWh</em></span></button>
+        </div>
+      </div>`;
+  }
+
   _render() {
     if (!this._hass) return;
     const c = this._config;
@@ -303,7 +429,9 @@ class EvCard extends HTMLElement {
       </svg>`;
 
     let body;
-    if (c.style === "app") {
+    if (c.part) {
+      body = this._renderPart({ status, charging, plugged, kw, sess, batt, range, rem, rate, mKwh, mCost, carSvg });
+    } else if (c.style === "app") {
       body = this._renderApp({ status, charging, plugged, kw, sess, batt, range, rem, rate, mKwh, mCost, carSvg });
     } else if (c.mode === "compact") {
       // showcase layout: name + where, big car, big number, bar, one control row
@@ -393,6 +521,20 @@ class EvCard extends HTMLElement {
         else this._imgFailed = true;
         this._render();
       })
+    );
+    root.querySelectorAll("[data-pc]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const e = b.dataset.e, k = b.dataset.pc, st = this._hass.states[e]?.state;
+        const more = () => { const ev = new Event("hass-more-info", { bubbles: true, composed: true }); ev.detail = { entityId: e }; this.dispatchEvent(ev); };
+        if (k === "lock") return this._hass.callService("lock", st === "locked" ? "unlock" : "lock", { entity_id: e });
+        if (k === "climate") return this._hass.callService("climate", st === "off" ? "turn_on" : "turn_off", { entity_id: e });
+        if (k === "port") return this._hass.callService("cover", st === "open" ? "close_cover" : "open_cover", { entity_id: e });
+        if (k === "toggle") return this._hass.callService("homeassistant", "toggle", { entity_id: e });
+        more(); // frunk and trunk: confirm in the pop-up (they can't be closed from here)
+      })
+    );
+    root.querySelectorAll("[data-lim]").forEach((b) =>
+      b.addEventListener("click", () => this._hass.callService("number", "set_value", { entity_id: c.charge_limit, value: +b.dataset.lim }))
     );
     root.querySelectorAll("[data-t]").forEach((btn) =>
       btn.addEventListener("click", (e) => {
@@ -621,6 +763,78 @@ class EvCard extends HTMLElement {
       .mini { display:flex; justify-content:space-between; margin-top: 8px; padding-top: 8px; font-size: 12.5px;
         border-top: 1px solid color-mix(in srgb, var(--primary-text-color) 10%, transparent); color: var(--secondary-text-color); }
       .mini b { color: var(--primary-text-color); font-weight: 600; }
+
+      /* ---- wall-iPad page parts ---- */
+      :host([fill]) .pg { height: 100%; min-height: 0; }
+      .pg { display:flex; flex-direction:column; min-height: 0; }
+      .phead { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--secondary-text-color); margin: 2px 2px 12px; }
+      .ph-top { display:flex; align-items:center; justify-content:space-between; gap: 10px; }
+      .hchips { display:flex; gap: 8px; flex-wrap: wrap; justify-content:flex-end; }
+      .hchip { display:inline-flex; align-items:center; gap: 6px; padding: 6px 12px 6px 9px; border-radius: 99px; font-size: 14px; font-weight: 600;
+        background: color-mix(in srgb, var(--primary-text-color) 9%, transparent); white-space: nowrap; }
+      .hchip ha-icon { --mdc-icon-size: 17px; color: var(--secondary-text-color); }
+      .hchip.warn { background: rgba(251,191,36,.22); } .hchip.warn ha-icon { color: #FBBF24; }
+      .ph-batt { display:flex; align-items:baseline; gap: 14px; margin-top: 10px; }
+      .pct { font-size: 64px; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
+      .pct small { font-size: 28px; color: var(--secondary-text-color); font-weight: 600; }
+      .rng { font-size: 24px; font-weight: 600; }
+      .ph-batt .chg { align-self: center; }
+      .phero .stage { margin: 6px -18px 0; min-height: 120px; }
+      :host(:not([fill])) .phero .stage { min-height: 200px; }
+      .hfacts { display:grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 8px; margin-top: 8px; }
+      .hfacts div { padding: 8px 10px; border-radius: 14px; background: color-mix(in srgb, var(--primary-text-color) 6%, transparent);
+        display:flex; flex-direction:column; min-width: 0; }
+      .hfacts span { font-size: 12px; color: var(--secondary-text-color); font-weight: 600; white-space: nowrap; }
+      .hfacts b { font-size: 16px; white-space: nowrap; overflow:hidden; text-overflow: ellipsis; }
+      .hfacts .lowt b { color: #FBBF24; }
+      .ptiles { display:grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+      :host([fill]) .pctl .ptiles { flex: 1 1 auto; grid-auto-rows: minmax(0, 1fr); max-height: 440px; }
+      :host([fill]) .ptile { justify-content: center; }
+      .ptile { display:flex; flex-direction:column; align-items:center; text-align:center; gap: 8px; padding: 14px 6px 12px; border-radius: 18px; min-width: 0;
+        background: color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
+      .ptile ha-icon { --mdc-icon-size: 26px; flex: none; width: 44px; height: 44px; border-radius: 50%; display:grid; place-items:center;
+        background: color-mix(in srgb, var(--primary-text-color) 9%, transparent); }
+      .ptile span { display:flex; flex-direction:column; align-items:center; min-width: 0; max-width: 100%; line-height: 1.2; }
+      .ptile b { font-size: 16px; white-space: nowrap; overflow:hidden; text-overflow: ellipsis; }
+      .ptile em { font-style: normal; font-size: 13px; color: var(--secondary-text-color); white-space: nowrap; overflow:hidden; text-overflow: ellipsis; }
+      .ptile.on ha-icon { background: #4ADE80; color: #052e16; }
+      .ptile.warn ha-icon { background: #FBBF24; color: #1f1300; }
+      .prow { display:flex; align-items:center; justify-content:space-between; margin-top: 14px; }
+      .plabel { font-size: 15px; font-weight: 600; }
+      .plim { margin-top: auto; padding-top: 14px; }
+      .plhead { display:flex; justify-content:space-between; align-items:baseline; }
+      .plhead b { font-size: 24px; }
+      .lbar { position:relative; height: 14px; border-radius: 7px; margin: 10px 0 8px; background: color-mix(in srgb, var(--primary-text-color) 12%, transparent); }
+      .lfill { height: 100%; border-radius: 7px; background: #4ADE80; }
+      .lmark { position:absolute; top: -5px; bottom: -5px; width: 4px; margin-left: -2px; border-radius: 2px; background: #f1f5f9; box-shadow: 0 0 6px rgba(0,0,0,.5); }
+      .lkey { display:flex; justify-content:space-between; font-size: 13px; color: var(--secondary-text-color); }
+      .dot { display:inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+      .lhint { margin-top: 8px; font-size: 12.5px; color: var(--secondary-text-color); text-align:center; }
+      .lpre { display:grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+      .lpre button { text-align:center; padding: 10px 4px; border-radius: 14px; font-size: 14px; font-weight: 600; white-space: nowrap;
+        background: color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
+      .lpre button.on { background: #f1f5f9; color: #0f172a; }
+      .ptri { display:grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .ptri div { padding: 10px 12px; border-radius: 16px; background: color-mix(in srgb, var(--primary-text-color) 6%, transparent);
+        display:flex; flex-direction:column; min-width: 0; }
+      .ptri span { font-size: 12px; font-weight: 600; color: var(--secondary-text-color); }
+      .ptri b { font-size: 22px; white-space: nowrap; } .ptri b small { font-size: 13px; color: var(--secondary-text-color); }
+      .ptri em { font-style: normal; font-size: 12px; color: var(--secondary-text-color); white-space: nowrap; }
+      .ptri .good { color: #4ADE80; }
+      .pwc { display:flex; align-items:center; gap: 10px; margin-top: 14px; }
+      .pwc .pdot { width: 10px; height: 10px; flex: none; }
+      .pwc span:last-child { display:flex; flex-direction:column; line-height: 1.25; min-width: 0; }
+      .pwc b { font-size: 15px; } .pwc em { font-style: normal; font-size: 13px; color: var(--secondary-text-color); white-space: nowrap; overflow:hidden; text-overflow: ellipsis; }
+      .pbars { flex: 1; min-height: 110px; display:flex; flex-direction:column; margin-top: 14px; padding-top: 12px;
+        border-top: 1px solid color-mix(in srgb, var(--primary-text-color) 10%, transparent); }
+      .pbars .bars { flex: 1; height: auto; min-height: 70px; }
+      .pfoot { display:grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin-top: 12px; }
+      .pfoot button { display:flex; align-items:center; gap: 10px; padding: 10px 12px; border-radius: 16px; min-width: 0;
+        background: color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
+      .pfoot ha-icon { --mdc-icon-size: 22px; color: var(--secondary-text-color); flex: none; }
+      .pfoot button.on ha-icon { color: #FBBF24; }
+      .pfoot span { display:flex; flex-direction:column; line-height: 1.2; min-width: 0; }
+      .pfoot b { font-size: 14px; } .pfoot em { font-style: normal; font-size: 12px; color: var(--secondary-text-color); white-space: nowrap; overflow:hidden; text-overflow: ellipsis; }
     `;
   }
 }
