@@ -59,7 +59,7 @@ views:
           - name: Money
             icon: mdi:cash
             navigate: /family-home/home#money
-          - name: Model Y
+          - name: Hedwig
             icon: mdi:car-electric
             navigate: /family-home/home#car
           people:
@@ -87,7 +87,7 @@ views:
             active:
             - Charging
             name: Charging
-            sub: Model Y · {s:sensor.car_charging_power} kW
+            sub: Hedwig · {s:sensor.car_charging_power} kW
             icon: mdi:ev-station
             color: '#2DD4BF'
             tap: '#car'
@@ -172,6 +172,16 @@ views:
           image: /local/model-y.png
           image_unplugged: /local/model-y-unplugged.png
           car_color: '#d7263d'
+          battery: sensor.hedwig_battery_level
+          range: sensor.hedwig_battery_range
+          charge_limit: number.hedwig_charge_limit
+          time_to_full: sensor.hedwig_time_to_full_charge
+          lock: lock.hedwig_lock
+          frunk: cover.hedwig_frunk
+          trunk: cover.hedwig_trunk
+          climate: climate.hedwig_climate
+          charge_port: cover.hedwig_charge_port_door
+          charge_switch: switch.hedwig_charge
       - area: money
         card:
           type: custom:money-card
@@ -575,7 +585,7 @@ views:
   - type: grid
     cards:
     - type: heading
-      heading: Model Y
+      heading: Hedwig
       heading_style: title
       icon: mdi:car-electric
     - type: custom:ev-card
@@ -586,6 +596,16 @@ views:
       image: /local/model-y.png
       image_unplugged: /local/model-y-unplugged.png
       car_color: '#d7263d'
+      battery: sensor.hedwig_battery_level
+      range: sensor.hedwig_battery_range
+      charge_limit: number.hedwig_charge_limit
+      time_to_full: sensor.hedwig_time_to_full_charge
+      lock: lock.hedwig_lock
+      frunk: cover.hedwig_frunk
+      trunk: cover.hedwig_trunk
+      climate: climate.hedwig_climate
+      charge_port: cover.hedwig_charge_port_door
+      charge_switch: switch.hedwig_charge
       grid_options:
         columns: 12
     visibility: *id003
@@ -1641,6 +1661,16 @@ views:
         image: /local/model-y.png
         image_unplugged: /local/model-y-unplugged.png
         car_color: '#d7263d'
+        battery: sensor.hedwig_battery_level
+        range: sensor.hedwig_battery_range
+        charge_limit: number.hedwig_charge_limit
+        time_to_full: sensor.hedwig_time_to_full_charge
+        lock: lock.hedwig_lock
+        frunk: cover.hedwig_frunk
+        trunk: cover.hedwig_trunk
+        climate: climate.hedwig_climate
+        charge_port: cover.hedwig_charge_port_door
+        charge_switch: switch.hedwig_charge
       grid_options:
         columns: 12
     - type: custom:house-nav-card

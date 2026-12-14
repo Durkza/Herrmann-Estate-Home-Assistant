@@ -99,6 +99,16 @@ class EvCard extends HTMLElement {
   _v(id) {
     return id ? evNum(this._hass?.states[id]?.state) : null;
   }
+  // Minutes until full: Tesla Fleet gives a timestamp; a plain number is read as minutes.
+  _minsTo(id) {
+    const st = this._st(id);
+    if (st === undefined || st === null || st === "unknown" || st === "unavailable") return null;
+    if (/^\d{4}-\d\d-\d\dT/.test(st)) {
+      const m = (new Date(st).getTime() - Date.now()) / 60000;
+      return m > 0 ? m : null;
+    }
+    return evNum(st);
+  }
   _st(id) {
     return id ? this._hass?.states[id]?.state : undefined;
   }
@@ -188,7 +198,7 @@ class EvCard extends HTMLElement {
     const amps = this._v(c.current);
     const volts = this._v(c.voltage);
     const limit = this._v(c.charge_limit);
-    const mins = this._v(c.time_to_full);
+    const mins = this._minsTo(c.time_to_full);
     const mph = charging && kw !== null ? Math.round(kw * c.efficiency) : null;
     const added = sess === null ? null : Math.round(sess * c.efficiency);
     const fmtDur = (h) => (h === null ? "" : h < 1 ? `${Math.round(h * 60)} min` : `${Math.floor(h)} hr ${Math.round((h % 1) * 60)} min`);
@@ -203,7 +213,7 @@ class EvCard extends HTMLElement {
       : `<b>${plugged ? "Plugged in" : status === "Unknown" ? "Wall Connector offline" : "Not plugged in"}</b>`;
     // line 2
     const sub = charging && mins !== null
-      ? `${fmtDur(mins / 60)} remaining to charge limit`
+      ? `${fmtDur(mins / 60)} ${c.mode === "compact" ? "to charge limit" : "remaining to charge limit"}`
       : charging
       ? `${added !== null ? `+${added} mi added` : ""}${mph !== null ? ` · ${mph} mi/hr` : ""}`
       : plugged ? "Ready to charge" : added !== null ? `Last charge +${added} mi` : "";
@@ -241,7 +251,7 @@ class EvCard extends HTMLElement {
         <div class="ctop"><b>${limit !== null ? `Charge limit: ${Math.round(limit)}%` : "Wall Connector"}</b>
           <span class="muted">· ${charging ? "Charging" : plugged ? "Plugged in" : "Not plugged in"}</span></div>
         ${facts ? `<div class="cfacts">${facts}</div>` : ""}
-        <div class="slider"><div class="sfill" style="width:${Math.min(Math.max(barPct, 0), 100)}%"></div>
+        <div class="slider" ${limit !== null ? `data-more="${c.charge_limit}" style="cursor:pointer"` : ""}><div class="sfill" style="width:${Math.min(Math.max(barPct, 0), 100)}%"></div>
           ${limit !== null ? `<div class="knob" style="left:${limit}%"></div>` : ""}</div>
         <div class="cmonth"><span>This month</span><b>${mKwh === null ? "—" : mKwh.toFixed(0)} kWh · ${mCost === null ? "—" : "$" + mCost.toFixed(2)}</b></div>
         <div class="cbtns">
@@ -260,7 +270,7 @@ class EvCard extends HTMLElement {
           <div class="asub">${sub}</div>
         </div>
         ${stage}
-        ${ctl.length ? `<div class="ctl">${ctl.join("")}</div>` : ""}
+        ${ctl.length ? `<div class="actl">${ctl.join("")}</div>` : ""}
         ${c.mode === "full" ? panel + `<div class="section">${this._bars()}</div>` : ""}
       </div>`;
   }
@@ -456,6 +466,10 @@ class EvCard extends HTMLElement {
         .app.compact .aname { order: 1; font-size: 26px; } .app.compact .aline { order: 2; } .app.compact .asub { order: 3; font-size: 13.5px; }
         .app.compact .aspend { order: 4; margin: 10px 0 0; flex-direction: row; align-items: baseline; gap: 8px; }
         .app.compact .aspend b { font-size: 20px; }
+        .app.compact .aline { gap: 8px; font-size: 17px; } .app.compact .bt { width: 34px; height: 16px; }
+        .app.compact .asub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .app.compact .aspend span { white-space: nowrap; }
+        .app.compact .actl { display: none; }
         .app.compact .chg { font-size: 14px; padding: 4px 12px 4px 9px; }
       }
       .atop { padding: 2px 4px 0; position: relative; }
@@ -464,7 +478,7 @@ class EvCard extends HTMLElement {
       .aspend span { font-size: 12.5px; color: var(--secondary-text-color); }
       .aname { display:flex; align-items:center; gap: 6px; font-size: 30px; font-weight: 700; letter-spacing: -.01em; }
       .aname ha-icon { --mdc-icon-size: 26px; color: var(--secondary-text-color); }
-      .aline { display:flex; align-items:center; gap: 10px; margin-top: 4px; font-size: 19px; }
+      .aline { display:flex; align-items:center; gap: 10px; margin-top: 4px; font-size: 19px; white-space: nowrap; }
       .aline ha-icon { --mdc-icon-size: 22px; }
       .chg { display:inline-flex; align-items:center; white-space: nowrap; gap: 6px; padding: 5px 14px 5px 10px; border-radius: 99px; font-size: 16px; font-weight: 700;
         color: #052e16; background: #4ADE80; box-shadow: 0 4px 14px rgba(74,222,128,.35); }
@@ -482,7 +496,7 @@ class EvCard extends HTMLElement {
       .post .pole { position:absolute; left: 9px; top: 18%; bottom: 0; width: 4px; border-radius: 2px; background: #2a2d33; }
       .post .head { position:absolute; left: 3px; top: 0; width: 16px; height: 30%; border-radius: 8px;
         background: linear-gradient(180deg, #f3f4f6, #c9ccd2); box-shadow: 0 0 10px rgba(255,255,255,.15); }
-      .ctl { display:flex; justify-content:space-around; padding: 10px 0 2px; }
+      .actl { display:flex; justify-content:space-around; padding: 10px 0 2px; }
       .ic { width: 56px; height: 56px; border-radius: 50%; display:grid; place-items:center; }
       .ic ha-icon { --mdc-icon-size: 30px; color: var(--secondary-text-color); }
       .ic.on ha-icon { color: var(--primary-text-color); }

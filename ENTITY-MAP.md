@@ -122,6 +122,25 @@ keep its entity type and update the three dashboard lines that reference it.
 `packages/car.yaml` builds `sensor.car_charging_status`, `sensor.car_charging_power`,
 `sensor.car_charging_this_month` and `sensor.car_charging_cost_month`.
 
+## Tesla Fleet (later, for Hedwig)
+
+Name the car **Hedwig** when adding Tesla Fleet and HA names everything `hedwig_*`, which is
+what the dashboard already expects. Until then the card simply leaves these out.
+
+| Tesla Fleet entity | Expected ID |
+| --- | --- |
+| Battery level | `sensor.hedwig_battery_level` |
+| Battery range | `sensor.hedwig_battery_range` (set to miles) |
+| Charge limit | `number.hedwig_charge_limit` |
+| Time to full charge | `sensor.hedwig_time_to_full_charge` |
+| Lock | `lock.hedwig_lock` |
+| Frunk / Trunk | `cover.hedwig_frunk`, `cover.hedwig_trunk` |
+| Climate | `climate.hedwig_climate` |
+| Charge port door | `cover.hedwig_charge_port_door` |
+| Charge on/off | `switch.hedwig_charge` |
+
+If any ID comes out different, rename it here or change `TESLA_FLEET` in `build_dashboard.py`.
+
 ## Monarch Money (nothing to rename)
 
 The Monarch Money integration creates one `..._balance` sensor per account and

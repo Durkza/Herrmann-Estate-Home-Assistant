@@ -246,16 +246,30 @@ TESLA_IMAGE = "/local/model-y.png"
 TESLA_IMAGE_UNPLUGGED = "/local/model-y-unplugged.png"   # optional; falls back to model-y.png
 CAR_COLOR = "#d7263d"
 CAR_NAME = "Hedwig"
+# Tesla Fleet entities. HA names them after the car ("Hedwig" -> hedwig_*). They don't exist
+# until Tesla Fleet is set up; the card leaves out anything missing, so these are safe now.
+TESLA_FLEET = {
+    "battery": "sensor.hedwig_battery_level",
+    "range": "sensor.hedwig_battery_range",
+    "charge_limit": "number.hedwig_charge_limit",
+    "time_to_full": "sensor.hedwig_time_to_full_charge",
+    "lock": "lock.hedwig_lock",
+    "frunk": "cover.hedwig_frunk",
+    "trunk": "cover.hedwig_trunk",
+    "climate": "climate.hedwig_climate",
+    "charge_port": "cover.hedwig_charge_port_door",
+    "charge_switch": "switch.hedwig_charge",
+}
 # Home tile: car + charging at a glance (tap opens #car)
 car = {"type": "grid", "cards": [
-    heading("Model Y", "mdi:car-electric"),
+    heading(CAR_NAME, "mdi:car-electric"),
     full({"type": "custom:ev-card", "mode": "compact", "style": "app", "name": CAR_NAME, "navigate": "#car",
-          "image": TESLA_IMAGE, "image_unplugged": TESLA_IMAGE_UNPLUGGED, "car_color": CAR_COLOR}),
+          "image": TESLA_IMAGE, "image_unplugged": TESLA_IMAGE_UNPLUGGED, "car_color": CAR_COLOR, **TESLA_FLEET}),
 ]}
 
 car_popup = popup("#car", CAR_NAME, "mdi:car-electric", [
     {"type": "custom:ev-card", "mode": "full", "style": "app", "name": CAR_NAME, "image": TESLA_IMAGE,
-     "image_unplugged": TESLA_IMAGE_UNPLUGGED, "car_color": CAR_COLOR},
+     "image_unplugged": TESLA_IMAGE_UNPLUGGED, "car_color": CAR_COLOR, **TESLA_FLEET},
 ])
 
 money_popup = popup("#money", "Money", "mdi:cash", [
@@ -273,7 +287,7 @@ NAV_ITEMS = [
     {"name": "Star Jar", "icon": "mdi:star-face", "navigate": "/family-home/star-jar",
      "badge": "sensor.prizes_waiting", "badge_color": "#F5A524"},
     {"name": "Money", "icon": "mdi:cash", "navigate": "/family-home/home#money"},
-    {"name": "Model Y", "icon": "mdi:car-electric", "navigate": "/family-home/home#car"},
+    {"name": CAR_NAME, "icon": "mdi:car-electric", "navigate": "/family-home/home#car"},
 ]
 # wall iPads (1000px+) show these tabs in the header; phones keep the floating bottom bar
 NAV = {"type": "custom:house-nav-card", "base": "/family-home", "items": NAV_ITEMS}
@@ -295,7 +309,7 @@ HEADER_CARD = {
         {"entity": "lock.man_door", "active": ["unlocked", "open"], "name": "Man door unlocked",
          "sub": "Tap to see", "icon": "mdi:lock-open-variant", "color": C["alert"]},
         {"entity": "sensor.car_charging_status", "active": ["Charging"], "name": "Charging",
-         "sub": "Model Y · {s:sensor.car_charging_power} kW", "icon": "mdi:ev-station",
+         "sub": CAR_NAME + " · {s:sensor.car_charging_power} kW", "icon": "mdi:ev-station",
          "color": C["ev"], "tap": "#car"},
         {"entity": "sensor.washer_status", "inactive": ["off", "power_off", "Power off", "idle", "Off"],
          "name": "Washer", "sub": "{state}", "icon": "mdi:washing-machine", "color": C["climate"], "tap": "#laundry"},
@@ -586,7 +600,7 @@ COMFORT = {"type": "vertical-stack", "cards": [
 
 ROOMS_COMPACT = dict(ROOMS_CARD, compact=True)
 EV_TILE = {"type": "custom:ev-card", "mode": "compact", "style": "app", "name": CAR_NAME, "navigate": "#car",
-           "fill": True, "image": TESLA_IMAGE, "image_unplugged": TESLA_IMAGE_UNPLUGGED, "car_color": CAR_COLOR}
+           "fill": True, "image": TESLA_IMAGE, "image_unplugged": TESLA_IMAGE_UNPLUGGED, "car_color": CAR_COLOR, **TESLA_FLEET}
 MONEY_TILE = {"type": "custom:money-card", "mode": "compact", "navigate": "#money", "privacy": True, "mini": True}
 DOOR_CAM = {"type": "picture-entity", "entity": "camera.front_doorbell", "name": "Front door",
             "camera_view": "auto", "show_state": False, "fit_mode": "cover",

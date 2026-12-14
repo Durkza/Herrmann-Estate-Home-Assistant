@@ -46,25 +46,27 @@ Star Jar card) before handoff.
 5. **Photos**: put `model-y.png` (the cut-out of Hedwig) and the front photo of the house at `www/house.jpg` (kept out of git on purpose; it shows the house number). The window, lamp and roofline positions in `build_dashboard.py` (HERO) are measured on that photo.
 6. **Add the custom card resources**: Settings → Dashboards → ⋮ → Resources → Add
    `/local/star-jar-card.js`, `/local/money-card.js`, `/local/ev-card.js` and `/local/house-cards.js` as JavaScript modules.
-6. **Check and restart**: Developer tools → YAML → Check configuration → Restart.
+7. **Check and restart**: Developer tools → YAML → Check configuration → Restart.
    The Star Jar works now, with no devices needed.
-7. **Integrations** (one at a time): TP-Link Kasa, Google Nest, Google Calendar, Remote Calendar
+8. **Integrations** (one at a time): TP-Link Kasa, Google Nest, Google Calendar, Remote Calendar
    (school feed), Local To-do (Family To-Do, Groceries), VeSync, Tuya, Govee, LG ThinQ,
    Samsung Smart TV, Tesla Wall Connector, Roborock, UniFi Network, Happiest Baby Snoo, Monarch Money, Google Cast;
    from HACS: GE Home, Kidde HomeSafe, Pura, Orbit B-hyve, Eufy Security.
-8. **Rename and place devices** with `ENTITY-MAP.md`. Convert Kasa light switches with
+9. **Rename and place devices** with `ENTITY-MAP.md`. Convert Kasa light switches with
    Helpers → "Change device type of a switch" → Light first.
-9. **People**: add Parker and Preston (photos show on their Star Jar cards); attach Paul's and
+10. **People**: add Parker and Preston (photos show on their Star Jar cards); attach Paul's and
    Lyss's phones and UniFi trackers to their people.
-10. **Phones**: install the Companion app on both iPhones, name them as in the map, allow
+11. **Phones**: install the Companion app on both iPhones, name them as in the map, allow
     notifications and Critical Alerts, set "Home" as the default dashboard.
 
 ## Wall iPads (kitchen 13", hallway 11")
 
 - SimpliDock flush in-wall, powered from the PoE switch through a PoE-to-USB-C splitter.
 - iPad Settings → Battery → Charging Optimization: **80% limit**.
-- Companion app named "Kitchen iPad" / "Hallway iPad", signed in with the shared tablet login
-  (non-admin), default dashboard "Home".
+- **Tablet login** (you create it; I never set passwords): Settings → People → Users → Add user
+  "Wall Tablet", **not** an administrator, "Can only log in from the local network" on.
+  Non-admins get no sidebar or Settings tab (kiosk-mode), so caregivers only see the family dashboard.
+- Companion app named "Kitchen iPad" / "Hallway iPad", signed in as Wall Tablet, default dashboard "Home".
 - Companion app → Settings → **Kiosk mode** on: hides the sidebar and status bar, clock
   screensaver at night, wakes on camera motion.
 - Turn on Guided Access (Settings → Accessibility) so the app stays in front.
@@ -84,6 +86,10 @@ Star Jar card) before handoff.
 previewed on a throwaway HA instance. Never copy it to the real house.
 
 ## Later: Tesla battery and control (optional, free)
+
+The car card is already wired for Tesla Fleet (`TESLA_FLEET` in `build_dashboard.py`, IDs in
+`ENTITY-MAP.md`): name the car Hedwig during setup and battery, range, charge limit, time to full,
+lock, frunk, trunk, climate, charge port and Start/Stop Charging appear on their own.
 
 The Wall Connector can't see battery level or control charging. To add those without a
 subscription: the Tesla Local Control add-on (Bluetooth, at home) and/or the Tesla Fleet

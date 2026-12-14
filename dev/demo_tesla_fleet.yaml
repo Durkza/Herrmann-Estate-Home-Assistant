@@ -1,0 +1,51 @@
+# TEST ONLY: stand-in Tesla Fleet entities for Hedwig, so the car card can be previewed
+input_boolean:
+  d_hedwig_locked: {initial: true}
+  d_hedwig_frunk: {initial: false}
+  d_hedwig_trunk: {initial: false}
+  d_hedwig_port: {initial: true}
+  d_hedwig_charge: {initial: true}
+input_number:
+  d_hedwig_limit: {min: 50, max: 100, step: 1, initial: 80}
+template:
+  - sensor:
+      - {name: hedwig_battery_level, unique_id: tf1, state: "62", unit_of_measurement: "%", device_class: battery}
+      - {name: hedwig_battery_range, unique_id: tf2, state: "187", unit_of_measurement: mi}
+      - {name: hedwig_time_to_full_charge, unique_id: tf3, device_class: timestamp,
+         state: "{{ (now() + timedelta(minutes=55)).isoformat() }}"}
+  - number:
+      - name: hedwig_charge_limit
+        unique_id: tf4
+        state: "{{ states('input_number.d_hedwig_limit') }}"
+        min: 50
+        max: 100
+        step: 1
+        set_value: {action: input_number.set_value, target: {entity_id: input_number.d_hedwig_limit}, data: {value: "{{ value }}"}}
+  - switch:
+      - name: hedwig_charge
+        unique_id: tf5
+        state: "{{ is_state('input_boolean.d_hedwig_charge','on') }}"
+        turn_on: {action: input_boolean.turn_on, target: {entity_id: input_boolean.d_hedwig_charge}}
+        turn_off: {action: input_boolean.turn_off, target: {entity_id: input_boolean.d_hedwig_charge}}
+lock:
+  - platform: template
+    name: hedwig_lock
+    unique_id: tf6
+    value_template: "{{ is_state('input_boolean.d_hedwig_locked','on') }}"
+    lock: {action: input_boolean.turn_on, target: {entity_id: input_boolean.d_hedwig_locked}}
+    unlock: {action: input_boolean.turn_off, target: {entity_id: input_boolean.d_hedwig_locked}}
+cover:
+  - platform: template
+    covers:
+      hedwig_frunk:
+        value_template: "{{ is_state('input_boolean.d_hedwig_frunk','on') }}"
+        open_cover: {action: input_boolean.turn_on, target: {entity_id: input_boolean.d_hedwig_frunk}}
+        close_cover: {action: input_boolean.turn_off, target: {entity_id: input_boolean.d_hedwig_frunk}}
+      hedwig_trunk:
+        value_template: "{{ is_state('input_boolean.d_hedwig_trunk','on') }}"
+        open_cover: {action: input_boolean.turn_on, target: {entity_id: input_boolean.d_hedwig_trunk}}
+        close_cover: {action: input_boolean.turn_off, target: {entity_id: input_boolean.d_hedwig_trunk}}
+      hedwig_charge_port_door:
+        value_template: "{{ is_state('input_boolean.d_hedwig_port','on') }}"
+        open_cover: {action: input_boolean.turn_on, target: {entity_id: input_boolean.d_hedwig_port}}
+        close_cover: {action: input_boolean.turn_off, target: {entity_id: input_boolean.d_hedwig_port}}
