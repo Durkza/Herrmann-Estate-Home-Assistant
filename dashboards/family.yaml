@@ -20,7 +20,7 @@ views:
   sections:
   - type: grid
     visibility: &id008
-    - &id027
+    - &id028
       condition: screen
       media_query: '(min-width: 1000px)'
     cards:
@@ -225,6 +225,10 @@ views:
             entity: calendar.school
             accent_color: '#EAB308'
             name: School
+          - &id017
+            entity: calendar.events
+            accent_color: '#F97316'
+            name: Events
           - entity: calendar.meals
             accent_color: '#EF4444'
             name: Meals
@@ -467,7 +471,7 @@ views:
     cards:
     - *id002
     visibility: &id003
-    - &id029
+    - &id030
       condition: screen
       media_query: '(max-width: 999px)'
   - type: grid
@@ -1704,7 +1708,7 @@ views:
         charge_switch: switch.hedwig_charge
       grid_options:
         columns: 12
-    - &id026
+    - &id027
       type: custom:house-nav-card
       base: /family-home
       items: *id007
@@ -1738,7 +1742,7 @@ views:
         - dinners
       cards:
       - area: header
-        card: &id017
+        card: &id018
           type: custom:house-header-card
           status: sensor.house_status
           family_name: Herrmann Family
@@ -1753,7 +1757,7 @@ views:
         card:
           type: custom:calendar-card-pro
           config_version: 6
-          entities: &id018
+          entities: &id019
           - *id010
           - *id011
           - *id012
@@ -1761,6 +1765,7 @@ views:
           - *id014
           - *id015
           - *id016
+          - *id017
           view: column
           days_to_show: 7
           start_date: start_of_week
@@ -1770,9 +1775,9 @@ views:
           show_empty_days: true
           show_past_events: true
           past_event_opacity: 55
-          day_tap_action: &id019
+          day_tap_action: &id020
             action: add-event
-          weather: &id020
+          weather: &id021
             entity: weather.forecast_home
             position: date
             date:
@@ -1781,7 +1786,7 @@ views:
               show_low_temp: true
               icon_size: 18px
               font_size: 13px
-          toolbar: &id021
+          toolbar: &id022
             show: true
             legend: chips
             refresh: false
@@ -1794,7 +1799,7 @@ views:
             - month
             - list
             search: false
-          column: &id022
+          column: &id023
             lanes: false
             event_background_opacity: 26
             weather:
@@ -1804,16 +1809,16 @@ views:
             event_font_size: 15px
             time_font_size: 13px
             today_background_color: 'color-mix(in srgb, #8D7BFF 12%, transparent)'
-          time_grid: &id023
+          time_grid: &id024
             start_time: 07:00
             end_time: '21:00'
             hour_height: 56px
-          month: &id024
+          month: &id025
             weekday_font_size: 14px
           card_height: 100%
         card_css: '.event:has(.empty-day-title) { display: none !important; }'
       - area: dinners
-        card: &id025
+        card: &id026
           type: custom:house-dinners-card
           entity: calendar.meals
           url: https://claude.ai/artifact/GoWUmCecTf1ykWQFtJiaq9
@@ -1826,13 +1831,13 @@ views:
     column_span: 4
   - type: grid
     cards:
-    - *id017
+    - *id018
     visibility: *id003
   - type: grid
     cards:
     - type: custom:calendar-card-pro
       config_version: 6
-      entities: *id018
+      entities: *id019
       view: list
       days_to_show: 7
       start_date: start_of_week
@@ -1842,23 +1847,23 @@ views:
       show_empty_days: true
       show_past_events: true
       past_event_opacity: 55
-      day_tap_action: *id019
-      weather: *id020
-      toolbar: *id021
-      column: *id022
-      time_grid: *id023
-      month: *id024
+      day_tap_action: *id020
+      weather: *id021
+      toolbar: *id022
+      column: *id023
+      time_grid: *id024
+      month: *id025
       card_height: auto
       grid_options:
         columns: 12
     visibility: *id003
   - type: grid
     cards:
-    - *id025
+    - *id026
     visibility: *id003
   - type: grid
     cards:
-    - *id026
+    - *id027
 - title: Star Jar
   path: star-jar
   icon: mdi:star-face
@@ -1868,7 +1873,7 @@ views:
   sections:
   - type: grid
     visibility:
-    - *id027
+    - *id028
     - condition: state
       entity: input_boolean.star_jar_sophie
       state_not: 'on'
@@ -1885,7 +1890,7 @@ views:
         - parker preston grown
       cards:
       - area: header
-        card: *id017
+        card: *id018
         fit: auto
       - area: parker
         card:
@@ -1913,7 +1918,7 @@ views:
           fullscreen: true
         scroll: true
       - area: grown
-        card: &id028
+        card: &id029
           type: vertical-stack
           cards:
           - type: entities
@@ -1934,8 +1939,8 @@ views:
     column_span: 4
   - type: grid
     visibility:
-    - *id027
-    - &id030
+    - *id028
+    - &id031
       condition: state
       entity: input_boolean.star_jar_sophie
       state: 'on'
@@ -1952,7 +1957,7 @@ views:
         - parker preston sophie grown
       cards:
       - area: header
-        card: *id017
+        card: *id018
         fit: auto
       - area: parker
         card:
@@ -1980,7 +1985,7 @@ views:
           fullscreen: true
         scroll: true
       - area: sophie
-        card: &id031
+        card: &id032
           type: custom:star-jar-card
           child: sophie
           name: Sophie
@@ -1994,14 +1999,14 @@ views:
             columns: 12
         scroll: true
       - area: grown
-        card: *id028
+        card: *id029
         scroll: true
       grid_options:
         columns: full
     column_span: 4
   - type: grid
     cards:
-    - *id017
+    - *id018
     visibility: *id003
   - type: grid
     cards:
@@ -2034,18 +2039,18 @@ views:
     visibility: *id003
   - type: grid
     visibility:
-    - *id029
     - *id030
-    cards:
     - *id031
+    cards:
+    - *id032
   - type: grid
     cards:
     - type: heading
       heading: For grown-ups
       heading_style: title
       icon: mdi:account-supervisor
-    - *id028
+    - *id029
     visibility: *id003
   - type: grid
     cards:
-    - *id026
+    - *id027

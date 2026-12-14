@@ -581,6 +581,7 @@ CAL_WEEK = [
     {"entity": "calendar.preston", "accent_color": C["preston"], "name": "Preston"},
     {"entity": "calendar.sophie", "accent_color": C["sophie"], "name": "Sophie"},
     {"entity": "calendar.school", "accent_color": C["school"], "name": "School"},
+    {"entity": "calendar.events", "accent_color": C["events"], "name": "Events"},
 ]
 CAL_V6 = CAL_WEEK + [{"entity": "calendar.meals", "accent_color": C["meals"], "name": "Meals"}]
 
