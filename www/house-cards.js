@@ -10,6 +10,9 @@
  *   custom:house-list-card     groceries / to-do tabs, check off, quick add
  *   custom:house-climate-card  thermostats with big - / + setpoints and mode chips
  *   custom:house-actions-card  compact scene and toggle pills
+ *   custom:house-group-card    a card of device rows (Home Detail, Network, Basement)
+ *   custom:house-vacuum-card   robot vacuum: status, clean all / dock, one room
+ *   custom:house-media-card    Spotify now playing + TVs and speakers
  */
 
 const HC = {
@@ -41,6 +44,13 @@ function hcNavigate(path) {
   }
   history.pushState(null, "", path);
   window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+}
+
+// tabs: show_if (an input_boolean that must be on) and bar: false (header tabs only, not the phone bar)
+function hcNavShown(it, hass, where) {
+  if (it.show_if && hass?.states[it.show_if]?.state !== "on") return false;
+  if (where === "bar" && it.bar === false) return false;
+  return true;
 }
 
 function hcMoreInfo(el, entityId) {
@@ -223,6 +233,7 @@ class HouseHeaderCard extends HTMLElement {
       </div>`;
     this._chipTaps = chips.map((x) => x.tap);
     this._renderClock();
+    this._fitTabs();
 
     this.shadowRoot.querySelectorAll("[data-more]").forEach((b) => b.addEventListener("click", () => hcMoreInfo(this, b.dataset.more)));
     this.shadowRoot.querySelectorAll("[data-tab]").forEach((b) =>
@@ -242,13 +253,38 @@ class HouseHeaderCard extends HTMLElement {
     );
   }
 
+  // more tabs than room: first tighten them, then show the label on the active tab only
+  _fitTabs() {
+    const run = () => {
+      const nav = this.shadowRoot.querySelector(".tabs");
+      const right = this.shadowRoot.querySelector(".right");
+      if (!nav || !right || getComputedStyle(nav).display === "none") return;
+      const top = this.shadowRoot.querySelector(".top");
+      nav.classList.remove("tight", "icons");
+      top.classList.remove("longtabs");
+      const fits = () => nav.getBoundingClientRect().right <= (top.classList.contains("longtabs")
+        ? top.getBoundingClientRect().right : right.getBoundingClientRect().left - 18);
+      if (fits()) return;
+      nav.classList.add("tight");
+      if (fits()) return;
+      top.classList.add("longtabs");   // the tabs run on under the clock; who's-home moves out of the way
+      if (fits()) return;
+      nav.classList.add("icons");
+    };
+    requestAnimationFrame(run);
+    if (!this._ro) {
+      this._ro = new ResizeObserver(() => requestAnimationFrame(run));
+      this._ro.observe(this);
+    }
+  }
+
   // tabs in the header on wide screens (wall iPads); phones keep the bottom bar
   _tabs() {
     const items = this._config.nav || [];
     if (!items.length) return "";
     const h = this._hass;
     const path = location.pathname;
-    const all = [...items];
+    const all = items.filter((it) => hcNavShown(it, h, "tabs"));
     if (h?.user?.is_admin) all.push({ name: "Settings", icon: "mdi:cog-outline", navigate: "/config/dashboard" });
     this._navItems = all;
     return `<nav class="tabs">${all
@@ -314,6 +350,10 @@ class HouseHeaderCard extends HTMLElement {
       .tab.on { background: color-mix(in srgb, var(--primary-text-color) 90%, transparent); color: #111; }
       .tab i { font-style:normal; font-size: 11px; font-weight: 700; color:#1f1300; min-width: 18px; height: 18px; border-radius: 99px;
         display:grid; place-items:center; padding: 0 5px; }
+      .top.longtabs .people { display:none; } .top.longtabs .right { align-self: flex-start; flex: none; }
+      .top.longtabs .hello { flex: 1 1 0; min-width: 0; } .top.longtabs .tabs { position: relative; z-index: 1; }
+      .tabs.tight { gap: 2px; } .tabs.tight .tab { padding: 8px 11px; gap: 6px; font-size: 13.5px; }
+      .tabs.icons .tab:not(.on) span { display:none; } .tabs.icons .tab:not(.on) { padding: 8px 12px; }
       @container (min-width: 900px) { .tabs { display:flex; } .msg { display:none; } }
       .timewx { display:flex; align-items:center; gap: 22px; }
       .wx { display:flex; align-items:center; gap: 8px; }
@@ -1102,7 +1142,7 @@ class HouseNavCard extends HTMLElement {
     const path = location.pathname;
     const popupOpen = !!location.hash && location.hash.length > 1;
     const onDash = path.startsWith(c.base || "/");
-    const items = [...c.items];
+    const items = c.items.filter((it) => hcNavShown(it, h, "bar"));
     if (c.settings && h?.user?.is_admin) items.push({ name: "Settings", icon: "mdi:cog-outline", navigate: "/config/dashboard" });
     const html = items
       .map((it, i) => {
@@ -1887,13 +1927,23 @@ class HousePanelCard extends HTMLElement {
       cell.dataset.i = i;
       cell.className = `cell ${x.scroll ? "scroll" : ""} ${x.fit === "auto" ? "auto" : ""}`;
       cell.style.gridArea = x.area;
-      const el = helpers.createCardElement(x.card);
-      if (this._hass) el.hass = this._hass;
-      if (x.card_css) hcInjectCss(el, x.card_css);
-      cell.appendChild(el);
       grid.appendChild(cell);
-      return el;
-    });
+      // stack: several cards in one cell, top to bottom; grow shares the height, fit "auto" sizes to content
+      const parts = x.stack || [{ card: x.card, card_css: x.card_css }];
+      if (x.stack) cell.style.gap = `${this._config.gap}px`;
+      return parts.map((p) => {
+        const el = helpers.createCardElement(p.card);
+        if (this._hass) el.hass = this._hass;
+        if (p.card_css) hcInjectCss(el, p.card_css);
+        if (x.stack) {
+          el.style.flex = p.fit === "auto" ? "none" : `${p.grow ?? 1} 1 0`;
+          el.style.minHeight = "0";
+          if (p.fit === "auto") el.style.height = "auto";
+        }
+        cell.appendChild(el);
+        return el;
+      });
+    }).flat();
   }
   set hass(hass) {
     this._hass = hass;
@@ -1906,6 +1956,436 @@ class HousePanelCard extends HTMLElement {
     return { columns: "full", rows: "auto" };
   }
 }
+
+/* ------------------------------------------------------------- device lists */
+/* custom:house-group-card  One glass card of device rows; the Home Detail, Network and Basement pages
+   are built from these.
+     title, icon, color
+     hero:  { entity, ok: ["on"], ok_text, bad_text, ok_icon, bad_icon, sub }   big status line
+     tiles: [{ entity, name, digits, unit, warn_above }]                         small stat tiles
+     bars:  [{ entity, name, warn_above }]                                        percent bars (disk use etc.)
+     image: { entity, name, sub }                                                 e.g. the guest Wi-Fi QR code
+     rows:  [{ entity | entities, name, icon, color, control, detail, alert, planned, sub, area }]
+       control: toggle (default for switches, fans, humidifiers, lights), cover, lock, more, none
+       entities: a group row ("2 of 3 on") that opens to show each one
+       planned: true shows "Not added yet" until the device exists
+*/
+const HG_ON = ["on", "open", "unlocked", "playing", "cleaning", "heat", "cool", "heat_cool", "auto"];
+function hgCap(s) { return s ? String(s).charAt(0).toUpperCase() + String(s).slice(1).replace(/_/g, " ") : ""; }
+function hgText(st) {
+  if (!st) return "";
+  const d = st.entity_id.split(".")[0], s = st.state, a = st.attributes;
+  if (s === "unavailable") return "Offline";
+  if (s === "unknown") return "—";
+  if (d === "fan") return s === "on" ? `On${a.percentage ? " · " + Math.round(a.percentage) + "%" : ""}` : "Off";
+  if (d === "humidifier") return s === "on" ? `On${a.humidity ? " · " + Math.round(a.humidity) + "%" : ""}` : "Off";
+  if (d === "light") return s === "on" ? `On${a.brightness ? " · " + Math.round((a.brightness / 255) * 100) + "%" : ""}` : "Off";
+  if (d === "cover") return s === "open" ? (a.current_position != null && a.current_position < 100 ? `Open ${a.current_position}%` : "Open") : hgCap(s);
+  if (d === "lock") return hgCap(s);
+  if (d === "binary_sensor") {
+    const dc = a.device_class;
+    if (["co", "gas", "smoke", "safety", "problem"].includes(dc)) return s === "on" ? "Detected!" : "Clear";
+    if (dc === "moisture") return s === "on" ? "Wet!" : "Dry";
+    if (["door", "window", "opening", "garage_door"].includes(dc)) return s === "on" ? "Open" : "Closed";
+    if (dc === "connectivity") return s === "on" ? "Online" : "Offline";
+    return s === "on" ? "On" : "Off";
+  }
+  if (d === "media_player") return s === "playing" ? (a.media_title ? `Playing · ${a.media_title}` : "Playing") : hgCap(s);
+  if (d === "update") return s === "on" ? "Update available" : "Up to date";
+  if (a.device_class === "timestamp") return hgAgo(st);
+  if (d === "sensor" || d === "number" || d === "input_number") {
+    const n = s.trim() !== "" && !isNaN(Number(s)) ? Number(s) : null;
+    if (n === null) return hgCap(s);
+    const u = a.unit_of_measurement || "";
+    if (a.device_class === "duration" || u === "min") return n >= 60 ? `${Math.floor(n / 60)} hr ${Math.round(n % 60)} min` : `${Math.round(n)} min`;
+    return `${Number.isInteger(n) ? n.toLocaleString() : n.toFixed(Math.abs(n) < 10 ? 1 : 0)}${u ? (u === "%" || u.startsWith("°") ? u : " " + u) : ""}`;
+  }
+  return hgCap(s);
+}
+function hgAgo(st) {
+  const t = new Date(st?.state);
+  if (!st || isNaN(t)) return "";
+  const m = (Date.now() - t) / 60000;
+  if (m < 0) return t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  if (m < 60) return `${Math.round(m)} min ago`;
+  if (m < 24 * 60) return `${Math.round(m / 60)} hr ago`;
+  return t.toDateString() === new Date(Date.now() - 864e5).toDateString() ? "Yesterday" : t.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+}
+const hgOn = (st) => !!st && HG_ON.includes(st.state);
+const hgCtl = (id) => {
+  const d = id.split(".")[0];
+  if (["switch", "fan", "humidifier", "light", "input_boolean", "siren"].includes(d)) return "toggle";
+  if (d === "cover") return "cover";
+  if (d === "lock") return "lock";
+  if (d === "script" || d === "scene" || d === "button") return "run";
+  return "more";
+};
+
+class HouseGroupCard extends HTMLElement {
+  setConfig(config) {
+    this._config = { rows: [], ...config };
+    this._open = this._open || new Set();
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+  }
+  getCardSize() { return 2 + (this._config.rows?.length || 0); }
+  _ids() {
+    const c = this._config;
+    return [c.hero?.entity, c.hero?.sub_entity, c.image?.entity, ...(c.tiles || []).map((t) => t.entity), ...(c.bars || []).map((b) => b.entity),
+      ...c.rows.flatMap((r) => [r.entity, ...(r.entities || []), ...[].concat(r.detail || [])])].filter(Boolean);
+  }
+  set hass(hass) {
+    this._hass = hass;
+    const key = this._ids().map((e) => { const s = hass.states[e]; return s ? s.state + JSON.stringify(s.attributes).length : "x"; }).join("|");
+    if (key !== this._key) { this._key = key; this._render(); }
+  }
+  _st(id) { return id ? this._hass.states[id] : null; }
+
+  _ctl(kind, ids, i, j) {
+    const sts = ids.map((e) => this._st(e)).filter(Boolean);
+    if (!sts.length || kind === "none") return "";
+    const tag = `data-i="${i}" ${j != null ? `data-j="${j}"` : ""}`;
+    if (kind === "toggle") return `<button class="sw ${sts.some(hgOn) ? "on" : ""}" data-act="toggle" ${tag}><i></i></button>`;
+    if (kind === "cover") return `<span class="cv"><button data-act="open" ${tag}><ha-icon icon="mdi:chevron-up"></ha-icon></button><button data-act="close" ${tag}><ha-icon icon="mdi:chevron-down"></ha-icon></button></span>`;
+    if (kind === "lock") return `<button class="pill ${sts[0].state === "unlocked" ? "warn" : ""}" data-act="lock" ${tag}>${sts[0].state === "unlocked" ? "Lock" : "Unlock"}</button>`;
+    if (kind === "run") return `<button class="pill" data-act="run" ${tag}>Run</button>`;
+    return `<ha-icon class="chev" icon="mdi:chevron-right"></ha-icon>`;
+  }
+
+  _row(r, i) {
+    const h = this._hass;
+    const color = r.color || this._config.color || "#FBBF24";
+    if (r.entities) {
+      const sts = r.entities.map((e) => this._st(e));
+      const got = sts.filter(Boolean);
+      if (!got.length) return r.planned ? this._plannedRow(r) : "";
+      const alertSts = got.filter((st) => (r.alert || []).includes(st.state));
+      const onN = got.filter(hgOn).length;
+      const bin = got[0].entity_id.startsWith("binary_sensor.");
+      const sub = r.sub || (alertSts.length ? `${alertSts.length} need${alertSts.length === 1 ? "s" : ""} a look`
+        : bin ? (got.every((st) => st.state === "off") ? "All clear" : `${onN} on`)
+        : got[0].entity_id.startsWith("update.") ? (onN ? `${onN} update${onN === 1 ? "" : "s"} ready` : "All up to date")
+        : got[0].entity_id.startsWith("sensor.") ? r.entities.map((e, j) => this._st(e) ? `${((r.names || [])[j] || "").split(" ")[0]} ${hgText(this._st(e)).toLowerCase()}`.trim() : "").filter(Boolean).join(" · ")
+        : onN ? `${onN} of ${got.length} on` : `All ${got.length} off`);
+      const open = this._open.has(i);
+      const kind = r.control || hgCtl(got[0].entity_id);
+      const inner = open ? `<div class="sub">${r.entities.map((e, j) => {
+        const st = this._st(e);
+        if (!st) return "";
+        const nm = (r.names && r.names[j]) || st.attributes.friendly_name || e;
+        return `<div class="row mini ${(r.alert || []).includes(st.state) ? "alert" : ""}" data-more="${e}">
+          <span class="t"><b>${nm}</b><em>${hgText(st)}</em></span>${kind === "more" ? "" : this._ctl(kind, [e], i, j)}</div>`;
+      }).join("")}</div>` : "";
+      return `<div class="row ${alertSts.length ? "alert" : ""}" style="--c:${color}">
+          <span class="ic ${onN && !bin ? "lit" : ""}"><ha-icon icon="${r.icon || "mdi:dots-grid"}"></ha-icon></span>
+          <span class="t" data-open="${i}"><b>${r.name}<ha-icon class="caret ${open ? "up" : ""}" icon="mdi:chevron-down"></ha-icon></b><em>${sub}</em></span>
+          ${kind === "more" ? "" : this._ctl(kind, r.entities, i)}
+        </div>${inner}`;
+    }
+    const st = this._st(r.entity);
+    if (!st) return r.planned ? this._plannedRow(r) : "";
+    const alert = (r.alert || []).includes(st.state);
+    const details = [].concat(r.detail || []).map((d) => {
+      const ds = this._st(d);
+      if (!ds || ["unknown", "unavailable"].includes(ds.state)) return "";
+      return ds.attributes.device_class === "timestamp" ? hgAgo(ds) : hgText(ds);
+    }).filter(Boolean);
+    const sub = r.sub || [r.note, hgText(st) + (r.unit ? " " + r.unit : ""), ...details].filter(Boolean).join(" · ");
+    const kind = r.control || hgCtl(r.entity);
+    return `<div class="row ${alert ? "alert" : ""}" style="--c:${color}">
+        <span class="ic ${hgOn(st) ? "lit" : ""}"><ha-icon icon="${r.icon || st.attributes.icon || "mdi:circle-outline"}"></ha-icon></span>
+        <span class="t" data-more="${r.more || r.entity}"><b>${r.name || st.attributes.friendly_name}</b><em>${sub}</em></span>
+        ${this._ctl(kind, [r.entity], this._config.rows.indexOf(r))}
+      </div>`;
+  }
+  _plannedRow(r) {
+    return `<div class="row dim"><span class="ic"><ha-icon icon="${r.icon || "mdi:circle-outline"}"></ha-icon></span>
+      <span class="t"><b>${r.name}</b><em>${r.planned_text || "Not added yet"}</em></span></div>`;
+  }
+
+  _hero() {
+    const x = this._config.hero;
+    if (!x) return "";
+    const st = this._st(x.entity);
+    const ok = st && (x.ok || ["on"]).includes(st.state);
+    const col = !st ? "#94A3B8" : ok ? HC.ok : HC.alert;
+    const sub = x.sub_entity ? (x.sub_prefix || "") + hgText(this._st(x.sub_entity)) : x.sub || "";
+    return `<div class="hero" data-more="${x.entity}"><span class="hdot" style="background:${col};box-shadow:0 0 12px ${col}"></span>
+      <span><b>${!st ? (x.missing_text || "Not set up yet") : ok ? x.ok_text || "OK" : x.bad_text || hgText(st)}</b>${sub ? `<em>${sub}</em>` : ""}</span></div>`;
+  }
+  _tiles() {
+    const t = (this._config.tiles || []).map((x) => {
+      const st = this._st(x.entity);
+      if (!st) return "";
+      const n = hcNum(st.state);
+      const u = x.unit ?? st.attributes.unit_of_measurement ?? "";
+      const val = n === null ? hgCap(st.state) : x.format === "duration" ? hgText(st) : `${n.toFixed(x.digits ?? 0)}<small>${u}</small>`;
+      const warn = x.warn_above != null && n !== null && n > x.warn_above;
+      return `<div class="tile ${warn ? "warn" : ""}" data-more="${x.entity}"><span>${x.name}</span><b>${val}</b></div>`;
+    }).join("");
+    return t ? `<div class="tiles">${t}</div>` : "";
+  }
+  _bars() {
+    const b = (this._config.bars || []).map((x) => {
+      const st = this._st(x.entity);
+      if (!st) return "";
+      const n = hcNum(st.state);
+      if (n === null) return "";
+      const warn = n > (x.warn_above ?? 85);
+      return `<div class="bar" data-more="${x.entity}"><div class="bh"><span>${x.name}</span><b>${Math.round(n)}%${x.of ? ` <i>of ${x.of}</i>` : ""}</b></div>
+        <div class="bt"><div style="width:${Math.min(n, 100)}%;background:${warn ? HC.alert : this._config.color || "#38BDF8"}"></div></div></div>`;
+    }).join("");
+    return b ? `<div class="bars">${b}</div>` : "";
+  }
+  _image() {
+    const x = this._config.image;
+    const st = x && this._st(x.entity);
+    if (!st) return "";
+    const src = st.attributes.entity_picture;
+    return `<div class="qr" data-more="${x.entity}">${src ? `<img src="${src}" alt="">` : ""}<span><b>${x.name || "Guest Wi-Fi"}</b><em>${x.sub || "Scan with your phone camera to join"}</em></span></div>`;
+  }
+
+  _render() {
+    const c = this._config;
+    const rows = c.rows.map((r, i) => this._row(r, i)).filter(Boolean).join("");
+    this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}
+      :host { height: 100%; }
+      ha-card { height: 100%; box-sizing: border-box; padding: 14px 16px 10px; display:flex; flex-direction:column; min-height: 0; }
+      .head { display:flex; align-items:center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+        color: var(--secondary-text-color); margin: 0 2px 8px; }
+      .head ha-icon { --mdc-icon-size: 17px; }
+      .head .sum { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 600; }
+      .rows { display:flex; flex-direction:column; min-height: 0; }
+      .row { display:flex; align-items:center; gap: 11px; min-height: 46px; padding: 3px 0; min-width: 0;
+        border-top: 1px solid color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
+      .rows > .row:first-child { border-top: 0; }
+      .row.mini { min-height: 38px; padding-left: 49px; border-top: 0; }
+      .row.mini .t b { font-size: 14px; font-weight: 600; }
+      .sub { display:flex; flex-direction:column; margin-bottom: 4px; }
+      .ic { width: 38px; height: 38px; border-radius: 50%; display:grid; place-items:center; flex:none;
+        background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
+      .ic ha-icon { --mdc-icon-size: 21px; color: var(--secondary-text-color); }
+      .ic.lit { background: color-mix(in srgb, var(--c) 24%, transparent); } .ic.lit ha-icon { color: var(--c); }
+      .row.alert .ic { background: color-mix(in srgb, ${HC.alert} 28%, transparent); } .row.alert .ic ha-icon, .row.alert em { color: ${HC.alert}; }
+      .row.dim { opacity: .5; }
+      .t { flex:1; display:flex; flex-direction:column; line-height: 1.2; min-width: 0; cursor: pointer; }
+      .t b { font-size: 15px; display:flex; align-items:center; gap: 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .t em { font-style: normal; font-size: 12.5px; color: var(--secondary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .caret { --mdc-icon-size: 16px; color: var(--secondary-text-color); transition: transform .2s; } .caret.up { transform: rotate(180deg); }
+      .chev { --mdc-icon-size: 20px; color: var(--secondary-text-color); flex: none; }
+      .sw { width: 46px; height: 28px; border-radius: 99px; flex:none; position:relative; background: color-mix(in srgb, var(--primary-text-color) 16%, transparent); transition: background .2s; }
+      .sw i { position:absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #f1f5f9; transition: transform .2s; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+      .sw.on { background: #34C759; } .sw.on i { transform: translateX(18px); }
+      .cv { display:flex; gap: 4px; flex: none; }
+      .cv button { width: 34px; height: 30px; border-radius: 10px; display:grid; place-items:center; background: color-mix(in srgb, var(--primary-text-color) 9%, transparent); }
+      .cv ha-icon { --mdc-icon-size: 20px; }
+      .pill { padding: 7px 13px; border-radius: 99px; font-size: 13px; font-weight: 700; flex: none; background: color-mix(in srgb, var(--primary-text-color) 10%, transparent); }
+      .pill.warn { background: ${HC.attention}; color: #1f1300; }
+      .hero { display:flex; align-items:center; gap: 12px; margin: 2px 2px 10px; cursor:pointer; }
+      .hdot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+      .hero span:last-child { display:flex; flex-direction:column; line-height: 1.2; }
+      .hero b { font-size: 22px; letter-spacing: -.01em; } .hero em { font-style: normal; font-size: 13px; color: var(--secondary-text-color); }
+      .tiles { display:grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 8px; margin-bottom: 10px; }
+      .tile { padding: 8px 10px; border-radius: 14px; background: color-mix(in srgb, var(--primary-text-color) 6%, transparent); display:flex; flex-direction:column; min-width: 0; cursor:pointer; }
+      .tile span { font-size: 11.5px; font-weight: 600; color: var(--secondary-text-color); white-space: nowrap; }
+      .tile b { font-size: 19px; white-space: nowrap; overflow:hidden; text-overflow: ellipsis; } .tile small { font-size: 12px; color: var(--secondary-text-color); margin-left: 2px; }
+      .tile.warn b { color: ${HC.alert}; }
+      .bars { display:flex; flex-direction:column; gap: 9px; margin-bottom: 10px; }
+      .bar { cursor:pointer; } .bh { display:flex; justify-content:space-between; font-size: 13.5px; margin-bottom: 5px; } .bh b { font-weight: 700; } .bh i { font-style:normal; font-weight: 500; color: var(--secondary-text-color); }
+      .bt { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--primary-text-color) 10%, transparent); overflow:hidden; } .bt div { height: 100%; border-radius: 4px; }
+      @media (max-height: 900px) {
+        ha-card { padding: 12px 14px 8px; } .head { margin-bottom: 4px; }
+        .row { min-height: 42px; padding: 2px 0; gap: 10px; } .ic { width: 34px; height: 34px; } .ic ha-icon { --mdc-icon-size: 19px; }
+        .row.mini { min-height: 34px; padding-left: 44px; }
+        .qr img { width: 80px; height: 80px; }
+      }
+      .qr { display:flex; align-items:center; gap: 14px; margin-top: auto; padding-top: 10px; cursor:pointer;
+        border-top: 1px solid color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
+      .qr img { width: 92px; height: 92px; border-radius: 12px; background: #fff; padding: 6px; box-sizing: border-box; flex: none; }
+      .qr span { display:flex; flex-direction:column; line-height: 1.25; } .qr b { font-size: 16px; } .qr em { font-style:normal; font-size: 13px; color: var(--secondary-text-color); }
+    </style><ha-card>
+      ${c.title ? `<div class="head">${c.icon ? `<ha-icon icon="${c.icon}"></ha-icon>` : ""}${c.title}${c.summary_entity && this._st(c.summary_entity) ? `<span class="sum">${c.summary_prefix || ""}${hgText(this._st(c.summary_entity))}</span>` : ""}</div>` : ""}
+      ${this._hero()}${this._tiles()}${this._bars()}
+      <div class="rows">${rows}</div>
+      ${this._image()}
+    </ha-card>`;
+    const h = this._hass, root = this.shadowRoot;
+    root.querySelectorAll("[data-more]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); hcMoreInfo(this, b.dataset.more); }));
+    root.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => {
+      const i = +b.dataset.open; this._open.has(i) ? this._open.delete(i) : this._open.add(i); this._render();
+    }));
+    root.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const r = c.rows[+b.dataset.i];
+      const ids = b.dataset.j != null ? [r.entities[+b.dataset.j]] : r.entities || [r.entity];
+      const live = ids.filter((x) => h.states[x]);
+      const act = b.dataset.act;
+      if (act === "toggle") {
+        const anyOn = live.some((x) => hgOn(h.states[x]));
+        return h.callService("homeassistant", anyOn ? "turn_off" : "turn_on", { entity_id: live });
+      }
+      if (act === "open" || act === "close") return h.callService("cover", act === "open" ? "open_cover" : "close_cover", { entity_id: live });
+      if (act === "lock") return h.callService("lock", h.states[live[0]].state === "unlocked" ? "lock" : "unlock", { entity_id: live[0] });
+      if (act === "run") { const d = live[0].split(".")[0]; return h.callService(d, d === "button" ? "press" : "turn_on", { entity_id: live[0] }); }
+    }));
+  }
+}
+
+/* ------------------------------------------------------------- robot vacuum */
+/* custom:house-vacuum-card  entity, battery (optional sensor), last_clean, area, rooms: [{ name, area }],
+   consumables: [{ entity, name }]  (shown only when one is getting low)
+   Rooms use vacuum.clean_area: map the vacuum's rooms to HA areas once (vacuum > gear > Map vacuum segments to areas). */
+class HouseVacuumCard extends HTMLElement {
+  setConfig(config) {
+    if (!config.entity) throw new Error("entity is required");
+    this._config = { rooms: [], consumables: [], low_hours: 15, ...config };
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+  }
+  getCardSize() { return 4; }
+  set hass(hass) {
+    this._hass = hass;
+    const c = this._config;
+    const key = [c.entity, c.battery, c.last_clean, c.area, ...c.consumables.map((x) => x.entity)].map((e) => e && hass.states[e]?.state).join("|")
+      + JSON.stringify(hass.states[c.entity]?.attributes || {}).length;
+    if (key !== this._key) { this._key = key; this._render(); }
+  }
+  _render() {
+    const h = this._hass, c = this._config;
+    const st = h.states[c.entity];
+    if (!st) { this.shadowRoot.innerHTML = `<ha-card style="padding:16px">${c.name || "Vacuum"}: not set up yet</ha-card>`; return; }
+    const s = st.state;
+    const label = { docked: "Docked", cleaning: "Cleaning", returning: "Heading home", paused: "Paused", idle: "Idle", error: "Needs help" }[s] || hgCap(s);
+    const col = s === "error" ? HC.alert : s === "cleaning" ? "#38BDF8" : s === "returning" || s === "paused" ? HC.attention : HC.ok;
+    const batt = hcNum(c.battery ? h.states[c.battery]?.state : st.attributes.battery_level);
+    const last = c.last_clean ? hgAgo(h.states[c.last_clean]) : "";
+    const area = c.area ? hgText(h.states[c.area]) : "";
+    const low = c.consumables.map((x) => ({ ...x, st: h.states[x.entity] })).filter((x) => x.st && (hcNum(x.st.state) ?? 999) <= c.low_hours);
+    const running = s === "cleaning";
+    this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}
+      :host { height: 100%; }
+      ha-card { height: 100%; box-sizing: border-box; padding: 14px 16px; display:flex; flex-direction:column; gap: 10px; }
+      .head { display:flex; align-items:center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--secondary-text-color); }
+      .head ha-icon { --mdc-icon-size: 17px; }
+      .top { display:flex; align-items:center; gap: 14px; cursor:pointer; }
+      .bot { width: 62px; height: 62px; border-radius: 50%; flex:none; display:grid; place-items:center; position:relative;
+        background: radial-gradient(circle at 50% 40%, #3b3f46, #1b1d21); box-shadow: inset 0 0 0 3px color-mix(in srgb, ${col} 70%, transparent), 0 6px 18px rgba(0,0,0,.35); }
+      .bot::after { content:""; width: 16px; height: 16px; border-radius: 50%; background: #2a2d33; box-shadow: inset 0 0 0 2px #555; }
+      .bot.run { animation: hv-spin 3s linear infinite; }
+      @keyframes hv-spin { to { transform: rotate(360deg); } }
+      .st { display:flex; flex-direction:column; line-height: 1.2; min-width: 0; }
+      .st b { font-size: 21px; } .st em { font-style: normal; font-size: 13px; color: var(--secondary-text-color); }
+      .btns { display:grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .btns button { display:flex; align-items:center; justify-content:center; gap: 7px; padding: 11px 8px; border-radius: 14px; font-size: 14.5px; font-weight: 700;
+        background: color-mix(in srgb, var(--primary-text-color) 9%, transparent); }
+      .btns button.go { background: #38BDF8; color: #062033; }
+      .btns ha-icon { --mdc-icon-size: 20px; }
+      .rl { font-size: 12.5px; font-weight: 600; color: var(--secondary-text-color); }
+      .rooms { display:flex; flex-wrap: wrap; gap: 6px; }
+      .rooms button { padding: 8px 12px; border-radius: 99px; font-size: 13.5px; font-weight: 600; background: color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
+      .warn { display:flex; align-items:center; gap: 8px; font-size: 13px; color: ${HC.attention}; } .warn ha-icon { --mdc-icon-size: 18px; }
+    </style><ha-card>
+      <div class="head"><ha-icon icon="mdi:robot-vacuum"></ha-icon>${c.name || "Vacuum"}</div>
+      <div class="top" data-more="${c.entity}"><span class="bot ${running ? "run" : ""}"></span>
+        <span class="st"><b>${label}</b><em>${[batt !== null ? `Battery ${Math.round(batt)}%` : "", running && area ? area + " so far" : last ? `Last clean ${last}` : ""].filter(Boolean).join(" · ")}</em></span></div>
+      <div class="btns">
+        <button class="${running ? "" : "go"}" data-act="${running ? "pause" : "start"}"><ha-icon icon="${running ? "mdi:pause" : "mdi:play"}"></ha-icon>${running ? "Pause" : "Clean all"}</button>
+        <button data-act="return_to_base"><ha-icon icon="mdi:home-import-outline"></ha-icon>Dock</button>
+      </div>
+      ${c.rooms.length ? `<div class="rl">Clean one room</div><div class="rooms">${c.rooms.map((r, i) => `<button data-room="${i}">${r.name}</button>`).join("")}</div>` : ""}
+      ${low.length ? `<div class="warn"><ha-icon icon="mdi:wrench-clock"></ha-icon>${low.map((x) => x.name).join(", ")} due soon</div>` : ""}
+    </ha-card>`;
+    const root = this.shadowRoot;
+    root.querySelector("[data-more]")?.addEventListener("click", () => hcMoreInfo(this, c.entity));
+    root.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", () => h.callService("vacuum", b.dataset.act, { entity_id: c.entity })));
+    root.querySelectorAll("[data-room]").forEach((b) => b.addEventListener("click", () =>
+      h.callService("vacuum", "clean_area", { entity_id: c.entity, cleaning_area_id: c.rooms[+b.dataset.room].area })));
+  }
+}
+
+/* ------------------------------------------------------------- music */
+/* custom:house-media-card  entity (Spotify media player), players: [{ entity, name, icon }] for TVs and speakers
+   Now playing with artwork, play/pause/skip, volume, and which speaker it plays on. */
+class HouseMediaCard extends HTMLElement {
+  setConfig(config) {
+    if (!config.entity) throw new Error("entity is required");
+    this._config = { players: [], ...config };
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+  }
+  getCardSize() { return 4; }
+  set hass(hass) {
+    this._hass = hass;
+    const ids = [this._config.entity, ...this._config.players.map((p) => p.entity)];
+    const key = ids.map((e) => { const s = hass.states[e]; return s ? s.state + s.attributes.media_title + s.attributes.volume_level + s.attributes.source : "x"; }).join("|");
+    if (key !== this._key) { this._key = key; this._render(); }
+  }
+  _render() {
+    const h = this._hass, c = this._config;
+    const st = h.states[c.entity];
+    const a = st?.attributes || {};
+    const playing = st?.state === "playing";
+    const active = st && ["playing", "paused"].includes(st.state);
+    const art = a.entity_picture;
+    const vol = hcNum(a.volume_level);
+    const sources = (a.source_list || []).slice(0, 4);
+    const players = c.players.map((p) => {
+      const ps = h.states[p.entity];
+      if (!ps) return "";
+      const on = !["off", "standby", "unavailable", "unknown"].includes(ps.state);
+      return `<div class="pl" data-more="${p.entity}"><span class="pic ${on ? "on" : ""}"><ha-icon icon="${p.icon || "mdi:television"}"></ha-icon></span>
+        <span class="t"><b>${p.name}</b><em>${on ? hgText(ps) : "Off"}</em></span>
+        <button class="pw ${on ? "on" : ""}" data-pw="${p.entity}"><ha-icon icon="mdi:power"></ha-icon></button></div>`;
+    }).join("");
+    this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}
+      :host { height: 100%; }
+      ha-card { height: 100%; box-sizing: border-box; padding: 14px 16px 10px; display:flex; flex-direction:column; gap: 10px; }
+      .head { display:flex; align-items:center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--secondary-text-color); }
+      .head ha-icon { --mdc-icon-size: 17px; color: #1DB954; }
+      .np { display:flex; gap: 12px; align-items:center; cursor:pointer; min-width: 0; }
+      .art { width: 64px; height: 64px; border-radius: 12px; flex:none; background: color-mix(in srgb, var(--primary-text-color) 9%, transparent) center/cover;
+        display:grid; place-items:center; box-shadow: 0 6px 16px rgba(0,0,0,.35); }
+      .art ha-icon { --mdc-icon-size: 30px; color: var(--secondary-text-color); }
+      .np .t { display:flex; flex-direction:column; line-height: 1.25; min-width: 0; }
+      .np b { font-size: 16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .np em { font-style:normal; font-size: 13px; color: var(--secondary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .ctl { display:flex; align-items:center; gap: 10px; }
+      .ctl button { width: 40px; height: 40px; border-radius: 50%; display:grid; place-items:center; flex: none; }
+      .ctl button.pp { width: 46px; height: 46px; background: #f1f5f9; color: #111; }
+      .ctl ha-icon { --mdc-icon-size: 24px; }
+      .ctl input { flex: 1; min-width: 0; accent-color: #1DB954; }
+      .src { display:flex; gap: 6px; overflow: hidden; }
+      .src button { padding: 6px 11px; border-radius: 99px; font-size: 12.5px; font-weight: 600; background: color-mix(in srgb, var(--primary-text-color) 7%, transparent); white-space: nowrap; }
+      .src button.on { background: #1DB954; color: #04210f; }
+      .pl { display:flex; align-items:center; gap: 11px; min-height: 44px; border-top: 1px solid color-mix(in srgb, var(--primary-text-color) 7%, transparent); cursor:pointer; }
+      .pic { width: 36px; height: 36px; border-radius: 50%; display:grid; place-items:center; flex:none; background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
+      .pic ha-icon { --mdc-icon-size: 20px; color: var(--secondary-text-color); } .pic.on ha-icon { color: #A78BFA; }
+      .pl .t { flex:1; display:flex; flex-direction:column; line-height: 1.2; min-width: 0; }
+      .pl b { font-size: 14.5px; } .pl em { font-style: normal; font-size: 12.5px; color: var(--secondary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .pw { width: 34px; height: 34px; border-radius: 50%; display:grid; place-items:center; background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
+      .pw ha-icon { --mdc-icon-size: 18px; } .pw.on { background: #A78BFA; color: #1a1033; }
+    </style><ha-card>
+      <div class="head"><ha-icon icon="mdi:spotify"></ha-icon>${c.name || "Music"}</div>
+      ${st ? `
+      <div class="np" data-more="${c.entity}"><span class="art" ${art ? `style="background-image:url('${art}')"` : ""}>${art ? "" : `<ha-icon icon="mdi:music"></ha-icon>`}</span>
+        <span class="t"><b>${active ? a.media_title || "Spotify" : "Nothing playing"}</b><em>${active ? [a.media_artist, a.source].filter(Boolean).join(" · ") : "Pick a speaker and press play"}</em></span></div>
+      <div class="ctl">
+        <button data-m="media_previous_track"><ha-icon icon="mdi:skip-previous"></ha-icon></button>
+        <button class="pp" data-m="media_play_pause"><ha-icon icon="${playing ? "mdi:pause" : "mdi:play"}"></ha-icon></button>
+        <button data-m="media_next_track"><ha-icon icon="mdi:skip-next"></ha-icon></button>
+        <input type="range" min="0" max="100" value="${vol === null ? 0 : Math.round(vol * 100)}" aria-label="Volume">
+      </div>
+      ${sources.length ? `<div class="src">${sources.map((x) => `<button class="${x === a.source ? "on" : ""}" data-src="${x}">${x}</button>`).join("")}</div>` : ""}` : `<div class="np"><span class="t"><b>Spotify not connected yet</b><em>Add the Spotify integration in Settings</em></span></div>`}
+      ${players}
+    </ha-card>`;
+    const root = this.shadowRoot;
+    root.querySelectorAll("[data-more]").forEach((b) => b.addEventListener("click", () => hcMoreInfo(this, b.dataset.more)));
+    root.querySelectorAll("[data-m]").forEach((b) => b.addEventListener("click", () => h.callService("media_player", b.dataset.m, { entity_id: c.entity })));
+    root.querySelector("input")?.addEventListener("change", (e) => h.callService("media_player", "volume_set", { entity_id: c.entity, volume_level: +e.target.value / 100 }));
+    root.querySelectorAll("[data-src]").forEach((b) => b.addEventListener("click", () => h.callService("media_player", "select_source", { entity_id: c.entity, source: b.dataset.src })));
+    root.querySelectorAll("[data-pw]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); h.callService("media_player", "toggle", { entity_id: b.dataset.pw }); }));
+  }
+}
+
+customElements.define("house-group-card", HouseGroupCard);
+customElements.define("house-vacuum-card", HouseVacuumCard);
+customElements.define("house-media-card", HouseMediaCard);
 customElements.define("house-panel-card", HousePanelCard);
 customElements.define("house-hero-card", HouseHeroCard);
 customElements.define("house-header-card", HouseHeaderCard);

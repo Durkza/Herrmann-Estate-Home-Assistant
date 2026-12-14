@@ -164,12 +164,47 @@ Restaurants, Amazon, Shopping vs plan), `sensor.over_budget`, `sensor.rent_statu
 Maple Ridge income, checked after the 5th) and `sensor.net_worth_this_week`.
 If a Monarch account or category is renamed, update the keyword lists in `money.yaml`.
 
+## Home Detail extras
+
+| Thing | Entity ID | How it's added |
+| --- | --- | --- |
+| Roborock status, battery, last clean, area | `vacuum.robot_vacuum`, `sensor.robot_vacuum_battery`, `sensor.robot_vacuum_last_clean_end`, `sensor.robot_vacuum_cleaning_area` | Roborock. Then open the vacuum > gear > **Map vacuum segments to areas** so "Clean one room" works |
+| Roborock parts | `sensor.robot_vacuum_main_brush_time_left`, `_side_brush_time_left`, `_filter_time_left` | Roborock |
+| Washer / dryer time left | `sensor.washer_remaining_time`, `sensor.dryer_remaining_time` | LG ThinQ |
+| Pura diffusers | `switch.living_room_pura`, `switch.master_bedroom_pura` (one per diffuser) | HACS: Pura |
+| Spotify | `media_player.spotify_paul` | Spotify integration (Paul's account; it lists the speakers to play on) |
+
+## Network (UniFi, internet, Unraid)
+
+| Thing | Entity ID | How it's added |
+| --- | --- | --- |
+| Internet up/down | `binary_sensor.internet` | Ping integration, host 1.1.1.1, named "Internet" |
+| Speed test | `sensor.speedtest_download`, `sensor.speedtest_upload`, `sensor.speedtest_ping` | Speedtest.net |
+| Gateway | `sensor.udm_state`, `sensor.udm_cpu_utilization`, `sensor.udm_memory_utilization`, `sensor.udm_temperature`, `sensor.udm_uptime`, `update.udm` | UniFi Network (name the gateway "UDM") |
+| 24-port PoE switch | `sensor.core_switch_state`, `sensor.core_switch_temperature`, `update.core_switch` | UniFi Network (name it "Core switch") |
+| Access points | `sensor.upstairs_ap_state`, `sensor.upstairs_ap_clients`, `sensor.downstairs_ap_*`, `update.upstairs_ap`, `update.downstairs_ap` | UniFi Network (rename to your AP names) |
+| Wi-Fi devices | `sensor.herrmann_wifi_clients`, `sensor.iot_wifi_clients`, `sensor.guest_wifi_clients` | UniFi "WLAN clients", one per network |
+| Guest Wi-Fi QR | `image.guest_wifi_qr_code` | UniFi: enable the guest WLAN's QR code image (needs an admin UniFi account) |
+| Unraid | `sensor.unraid_array_state`, `sensor.unraid_uptime`, `sensor.unraid_cpu_usage`, `sensor.unraid_ram_usage`, `sensor.unraid_cpu_temperature`, `sensor.unraid_array_usage`, `sensor.unraid_cache_usage`, `sensor.unraid_parity_check`, `sensor.unraid_last_parity_check` | HACS: Unraid (ruaan-deysel/ha-unraid, official Unraid API key with the Viewer role) |
+| Docker apps | `switch.unraid_container_<name>` | Same; `sensor.unraid_containers` counts them |
+| HA VM (after the move) | `switch.unraid_vm_home_assistant` | Same |
+
+## Basement (after the finish)
+
+| Thing | Entity ID |
+| --- | --- |
+| Theater | `light.theater_lights`, `light.theater_sconces`, `media_player.theater_projector`, `media_player.theater_receiver` |
+| Bar | `light.bar_lights`, `light.bar_undercabinet`, `sensor.bar_fridge_temperature` |
+| Bedroom & bath | `light.basement_bedroom_lights`, `light.basement_bath_lights`, `fan.basement_bath_fan`, `sensor.basement_bath_humidity` |
+| Utility | `binary_sensor.sump_pump_leak`, `humidifier.basement_dehumidifier`, `sensor.basement_humidity`, `sensor.basement_temperature` |
+
 ## Created by these config files (nothing to rename)
 
 `counter.parker_stars`, `counter.preston_stars`, `counter.*_prizes_waiting`, `counter.*_total_stars`,
 `sensor.star_jar_history`, `sensor.house_status`, `sensor.people_home`, `sensor.tonights_dinner`,
 `sensor.events_left_today`, `input_select.house_mode`, `script.goodnight`, `script.good_morning`,
-light groups and `switch.holiday_lights`.
+light groups and `switch.holiday_lights`, `sensor.unraid_containers`, `sensor.wifi_clients`,
+`input_boolean.basement_ready`, `script.movie_time`, `script.intermission`, `script.lights_up`.
 
 ## Phones and tablets (Companion app device names)
 

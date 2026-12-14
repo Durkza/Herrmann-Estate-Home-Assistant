@@ -284,12 +284,17 @@ MONEY_BASE = {"type": "custom:money-card", "mode": "full", "privacy": True, "rev
 # ---------------------------------------------------------------- v1.1 home layout
 NAV_ITEMS = [
     {"name": "Home", "icon": "mdi:home-variant", "navigate": "/family-home/home"},
+    {"name": "Home Detail", "icon": "mdi:home-search-outline", "navigate": "/family-home/home-detail"},
     {"name": "Calendar", "icon": "mdi:calendar-heart", "navigate": "/family-home/calendar",
      "badge": "sensor.events_left_today", "badge_color": C["family"]},
     {"name": "Star Jar", "icon": "mdi:star-face", "navigate": "/family-home/star-jar",
      "badge": "sensor.prizes_waiting", "badge_color": "#F5A524"},
     {"name": "Money", "icon": "mdi:cash", "navigate": "/family-home/money"},
     {"name": CAR_NAME, "icon": "mdi:car-electric", "navigate": CAR_PAGE},
+    # wall iPads only (the phone bar has no room); Basement stays hidden until the finish is done
+    {"name": "Network", "icon": "mdi:lan", "navigate": "/family-home/network", "bar": False},
+    {"name": "Basement", "icon": "mdi:home-floor-b", "navigate": "/family-home/basement", "bar": False,
+     "show_if": "input_boolean.basement_ready"},
 ]
 # wall iPads (1000px+) show these tabs in the header; phones keep the floating bottom bar
 NAV = {"type": "custom:house-nav-card", "base": "/family-home", "items": NAV_ITEMS,
@@ -826,6 +831,197 @@ MONEY_PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
                                  accounts_skip=["invested"])},
                ]}
 
+
+# ---------------------------------------------------------------- Home Detail view
+# Everything that didn't make Home: one card per kind of thing, four columns, no scrolling.
+GROUP = "custom:house-group-card"
+
+
+def stack(*parts):
+    """Several cards in one column of the wall panel: (card, grow) or (card, "auto")."""
+    return [{"card": c, "fit": "auto"} if g == "auto" else {"card": c, "grow": g} for c, g in parts]
+
+
+VACUUM = {"type": "custom:house-vacuum-card", "name": "Roborock", "entity": "vacuum.robot_vacuum",
+          "battery": "sensor.robot_vacuum_battery", "last_clean": "sensor.robot_vacuum_last_clean_end",
+          "area": "sensor.robot_vacuum_cleaning_area",
+          # HA area IDs; map the vacuum's rooms to these once (vacuum > gear > Map vacuum segments to areas)
+          "rooms": [{"name": "Kitchen", "area": "kitchen"}, {"name": "Living room", "area": "living_room"},
+                    {"name": "Dining", "area": "dining_room"}, {"name": "Entryway", "area": "entryway"},
+                    {"name": "Offices", "area": "paul_s_office"}],
+          "consumables": [{"entity": "sensor.robot_vacuum_main_brush_time_left", "name": "Main brush"},
+                          {"entity": "sensor.robot_vacuum_side_brush_time_left", "name": "Side brush"},
+                          {"entity": "sensor.robot_vacuum_filter_time_left", "name": "Filter"}]}
+LAUNDRY_KITCHEN = {"type": GROUP, "title": "Laundry & kitchen", "icon": "mdi:washing-machine", "color": C["climate"], "rows": [
+    {"entity": "sensor.washer_status", "name": "Washer", "icon": "mdi:washing-machine", "detail": "sensor.washer_remaining_time"},
+    {"entity": "sensor.dryer_status", "name": "Dryer", "icon": "mdi:tumble-dryer", "detail": "sensor.dryer_remaining_time"},
+    {"entities": ["sensor.upper_oven_status", "sensor.lower_oven_status"], "names": ["Upper oven", "Lower oven"],
+     "name": "Ovens", "icon": "mdi:stove", "control": "more"},
+]}
+AIR = {"type": GROUP, "title": "Air & comfort", "icon": "mdi:air-filter", "color": "#38BDF8", "rows": [
+    {"entities": ["fan.living_room_purifier", "fan.master_purifier", "fan.parker_purifier"], "name": "Air purifiers",
+     "names": ["Living room", "Master", "Parker's room"], "icon": "mdi:air-purifier"},
+    {"entities": ["humidifier.master_humidifier", "humidifier.parker_humidifier"], "name": "Humidifiers",
+     "names": ["Master", "Parker's room"], "icon": "mdi:air-humidifier"},
+    {"entity": "fan.master_bedroom_fan", "name": "Bedroom fan", "icon": "mdi:ceiling-fan"},
+    {"entities": ["cover.master_left_shade", "cover.master_right_shade"], "name": "Master shades",
+     "names": ["Left", "Right"], "icon": "mdi:roller-shade", "control": "cover"},
+    # Pura (HACS: Pura): rename each diffuser's on/off to these
+    {"entities": ["switch.living_room_pura", "switch.master_bedroom_pura"], "name": "Pura scents",
+     "names": ["Living room", "Master"], "icon": "mdi:scent", "color": "#F472B6", "planned": True},
+]}
+KIDS_ROOMS = {"type": GROUP, "title": "Kids' rooms", "icon": "mdi:teddy-bear", "color": C["accent"], "rows": [
+    {"entity": "switch.sophie_sound_machine", "name": "Sophie", "note": "White noise", "icon": "mdi:music-note", "color": "#F472B6"},
+    {"entity": "switch.preston_sound_machine", "name": "Preston", "note": "Sound machine", "icon": "mdi:music-note", "color": "#0EA5E9"},
+    {"entity": "switch.parker_sound_machine", "name": "Parker", "note": "Sound machine", "icon": "mdi:music-note", "color": "#EF4444"},
+    {"entities": ["switch.parker_outlet", "switch.preston_outlet"], "name": "Bedroom outlets",
+     "names": ["Parker's outlet", "Preston's outlet"], "icon": "mdi:power-socket-us"},
+    {"entity": "camera.parker_room", "name": "Parker's camera", "icon": "mdi:cctv", "control": "more", "sub": "Tap to watch"},
+]}
+OUTSIDE = {"type": GROUP, "title": "Outside", "icon": "mdi:pine-tree", "color": "#4ADE80", "rows": [
+    {"entities": ["switch.left_drip_zone", "switch.right_drip_zone"], "name": "Drip watering",
+     "names": ["Left beds", "Right beds"], "icon": "mdi:sprinkler-variant"},
+    {"entities": ["switch.christmas_wreath_1", "switch.christmas_wreath_2", "switch.christmas_wreath_4",
+                  "switch.christmas_wreath_5", "switch.outside_christmas_1", "switch.outside_christmas_2",
+                  "switch.downstairs_tree"], "name": "Holiday lights", "icon": "mdi:pine-tree-variant", "color": "#EF4444",
+     "names": ["Wreath 1", "Wreath 2", "Wreath 4", "Wreath 5", "Outside 1", "Outside 2", "Downstairs tree"]},
+    {"entity": "sensor.pet_feeder_status", "name": "Pet feeder", "icon": "mdi:bowl-mix", "control": "more"},
+]}
+SAFETY = {"type": GROUP, "title": "Safety", "icon": "mdi:shield-home", "color": C["ok"] if "ok" in C else "#34D399", "rows": [
+    {"entity": "binary_sensor.entryway_co_detector", "name": "CO detector", "icon": "mdi:molecule-co", "alert": ["on"]},
+    {"entity": "lock.man_door", "name": "Man door", "icon": "mdi:door"},
+    {"entities": ["binary_sensor.laundry_leak", "binary_sensor.water_heater_leak", "binary_sensor.kitchen_sink_leak"],
+     "names": ["Laundry", "Water heater", "Kitchen sink"], "name": "Leak sensors", "icon": "mdi:water-alert",
+     "alert": ["on"], "planned": True, "planned_text": "To buy: laundry, water heater, kitchen sink"},
+]}
+MUSIC = {"type": "custom:house-media-card", "name": "Music", "entity": "media_player.spotify_paul", "players": [
+    {"entity": "media_player.living_room_tv", "name": "Living room TV", "icon": "mdi:television"},
+    {"entity": "media_player.pauls_office_display", "name": "Paul's office display", "icon": "mdi:monitor-speaker"},
+]}
+
+DETAIL_PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
+                "breakpoints": [{"min_width": 1000, "columns": "1fr 1fr 1fr 1fr", "rows": "auto minmax(0, 1fr)",
+                                 "areas": ["header header header header", "c1 c2 c3 c4"]}],
+                "cards": [
+                    {"area": "header", "card": HEADER_PLAIN, "fit": "auto"},
+                    {"area": "c1", "stack": stack((VACUUM, "auto"), (LAUNDRY_KITCHEN, 1))},
+                    {"area": "c2", "stack": stack((AIR, "auto"), (SAFETY, 1))},
+                    {"area": "c3", "stack": stack((KIDS_ROOMS, "auto"), (OUTSIDE, 1))},
+                    {"area": "c4", "card": MUSIC},
+                ]}
+detail_sections = [
+    span({"type": "grid", "visibility": WIDE, "cards": [full(DETAIL_PANEL)]}, 4),
+    narrow({"type": "grid", "cards": [full(HEADER_PLAIN)]}),
+    *[narrow({"type": "grid", "cards": [full(c)]}) for c in (VACUUM, LAUNDRY_KITCHEN, AIR, KIDS_ROOMS, MUSIC, OUTSIDE, SAFETY)],
+    {"type": "grid", "cards": [full(NAV_HOME)]},
+]
+
+# ---------------------------------------------------------------- Network view
+# UniFi on the left and middle, the Unraid server on the right. Read-only: nothing here restarts anything.
+INTERNET = {"type": GROUP, "title": "Internet", "icon": "mdi:web", "color": "#38BDF8",
+            "hero": {"entity": "binary_sensor.internet", "ok": ["on"], "ok_text": "Online", "bad_text": "Internet is down",
+                     "sub": "Checked every minute", "missing_text": "Add the Ping integration"},
+            "tiles": [{"entity": "sensor.speedtest_download", "name": "Download", "unit": " Mbps"},
+                      {"entity": "sensor.speedtest_upload", "name": "Upload", "unit": " Mbps"},
+                      {"entity": "sensor.speedtest_ping", "name": "Ping", "unit": " ms"}],
+            "rows": [{"entity": "sensor.udm_state", "name": "Gateway", "icon": "mdi:router-network", "control": "more",
+                      "detail": ["sensor.udm_cpu_utilization", "sensor.udm_temperature"]},
+                     {"entity": "sensor.udm_uptime", "name": "Gateway up since", "icon": "mdi:timer-outline", "control": "none"}]}
+WIFI = {"type": GROUP, "title": "Wi-Fi", "icon": "mdi:wifi", "color": "#38BDF8",
+        "summary_entity": "sensor.wifi_clients", "summary_prefix": "",
+        "rows": [{"entity": "sensor.herrmann_wifi_clients", "name": "Herrmann", "icon": "mdi:wifi", "control": "none", "unit": "devices"},
+                 {"entity": "sensor.iot_wifi_clients", "name": "Smart home (IoT)", "icon": "mdi:home-automation", "control": "none", "unit": "devices"},
+                 {"entity": "sensor.guest_wifi_clients", "name": "Guest", "icon": "mdi:account-group", "control": "none", "unit": "devices"}],
+        "image": {"entity": "image.guest_wifi_qr_code", "name": "Guest Wi-Fi", "sub": "Scan with a phone camera to join"}}
+UNIFI = {"type": GROUP, "title": "UniFi devices", "icon": "mdi:access-point-network", "color": "#38BDF8",
+         "tiles": [{"entity": "sensor.udm_cpu_utilization", "name": "Gateway CPU", "unit": "%", "warn_above": 85},
+                   {"entity": "sensor.udm_memory_utilization", "name": "Memory", "unit": "%", "warn_above": 90},
+                   {"entity": "sensor.udm_temperature", "name": "Temp", "unit": "°"}],
+         "rows": [{"entity": "sensor.core_switch_state", "name": "24-port PoE switch", "icon": "mdi:switch", "control": "more",
+                   "detail": "sensor.core_switch_temperature"},
+                  {"entity": "sensor.upstairs_ap_state", "name": "Upstairs access point", "icon": "mdi:access-point", "control": "more",
+                   "detail": "sensor.upstairs_ap_clients"},
+                  {"entity": "sensor.downstairs_ap_state", "name": "Downstairs access point", "icon": "mdi:access-point", "control": "more",
+                   "detail": "sensor.downstairs_ap_clients"},
+                  {"entities": ["update.udm", "update.core_switch", "update.upstairs_ap", "update.downstairs_ap"],
+                   "names": ["Gateway", "Switch", "Upstairs AP", "Downstairs AP"], "name": "Firmware", "icon": "mdi:update",
+                   "control": "more", "sub": None}]}
+SERVER = {"type": GROUP, "title": "Unraid server", "icon": "mdi:server", "color": "#F97316",
+          "hero": {"entity": "sensor.unraid_array_state", "ok": ["Started", "started"], "ok_text": "Array started",
+                   "sub_entity": "sensor.unraid_uptime", "sub_prefix": "Up since ", "missing_text": "Add the Unraid integration"},
+          "tiles": [{"entity": "sensor.unraid_cpu_usage", "name": "CPU", "unit": "%", "warn_above": 90},
+                    {"entity": "sensor.unraid_ram_usage", "name": "RAM", "unit": "%", "warn_above": 90},
+                    {"entity": "sensor.unraid_cpu_temperature", "name": "CPU temp", "unit": "°", "warn_above": 80}],
+          "bars": [{"entity": "sensor.unraid_array_usage", "name": "Array storage", "warn_above": 85},
+                   {"entity": "sensor.unraid_cache_usage", "name": "Cache", "warn_above": 85}],
+          "rows": [{"entity": "sensor.unraid_containers", "name": "Docker apps", "icon": "mdi:docker", "control": "none"},
+                   {"entity": "switch.unraid_vm_home_assistant", "name": "Home Assistant VM", "icon": "mdi:home-assistant",
+                    "control": "none", "planned": True, "planned_text": "After the move to a VM"},
+                   {"entity": "sensor.unraid_parity_check", "name": "Parity check", "icon": "mdi:shield-check-outline",
+                    "control": "none", "detail": "sensor.unraid_last_parity_check"}]}
+NETWORK_PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
+                 "breakpoints": [{"min_width": 1000, "columns": "1fr 1fr 1fr", "rows": "auto minmax(0, 1fr)",
+                                  "areas": ["header header header", "net unifi server"]}],
+                 "cards": [
+                     {"area": "header", "card": HEADER_PLAIN, "fit": "auto"},
+                     {"area": "net", "stack": stack((INTERNET, "auto"), (WIFI, 1))},
+                     {"area": "unifi", "card": UNIFI},
+                     {"area": "server", "card": SERVER},
+                 ]}
+network_sections = [
+    span({"type": "grid", "visibility": WIDE, "cards": [full(NETWORK_PANEL)]}, 4),
+    narrow({"type": "grid", "cards": [full(HEADER_PLAIN)]}),
+    *[narrow({"type": "grid", "cards": [full(c)]}) for c in (INTERNET, WIFI, UNIFI, SERVER)],
+    {"type": "grid", "cards": [full(NAV_HOME)]},
+]
+
+# ---------------------------------------------------------------- Basement view (staged)
+# Ready for the finish: every row says "Not added yet" until its Lutron/other device exists.
+THEATER_SCENES = {"type": "custom:house-actions-card", "columns": 3, "tiles": True, "actions": [
+    {"name": "Movie time", "icon": "mdi:movie-open", "service": "script.movie_time", "color": C["accent"]},
+    {"name": "Intermission", "icon": "mdi:popcorn", "service": "script.intermission", "color": C["light"]},
+    {"name": "Lights up", "icon": "mdi:lightbulb-on", "service": "script.lights_up", "color": C["light"]},
+]}
+THEATER = {"type": GROUP, "title": "Theater", "icon": "mdi:theater", "color": C["accent"], "rows": [
+    {"entity": "light.theater_lights", "name": "Theater lights", "icon": "mdi:ceiling-light-multiple", "planned": True},
+    {"entity": "light.theater_sconces", "name": "Sconces", "icon": "mdi:wall-sconce-round", "planned": True},
+    {"entity": "media_player.theater_projector", "name": "Projector / TV", "icon": "mdi:projector", "control": "more", "planned": True},
+    {"entity": "media_player.theater_receiver", "name": "Receiver", "icon": "mdi:speaker", "control": "more", "planned": True},
+]}
+BAR = {"type": GROUP, "title": "Bar", "icon": "mdi:glass-cocktail", "color": C["light"], "rows": [
+    {"entity": "light.bar_lights", "name": "Bar lights", "icon": "mdi:lightbulb-group", "planned": True},
+    {"entity": "light.bar_undercabinet", "name": "Under-cabinet", "icon": "mdi:led-strip-variant", "planned": True},
+    {"entity": "sensor.bar_fridge_temperature", "name": "Beverage fridge", "icon": "mdi:fridge", "control": "none", "planned": True},
+]}
+BED_BATH = {"type": GROUP, "title": "Bedroom & bath", "icon": "mdi:bed", "color": "#38BDF8", "rows": [
+    {"entity": "light.basement_bedroom_lights", "name": "Bedroom lights", "icon": "mdi:ceiling-light", "planned": True},
+    {"entity": "light.basement_bath_lights", "name": "Bathroom lights", "icon": "mdi:vanity-light", "planned": True},
+    {"entity": "fan.basement_bath_fan", "name": "Bath fan", "icon": "mdi:fan", "detail": "sensor.basement_bath_humidity", "planned": True},
+]}
+UTILITY = {"type": GROUP, "title": "Utility & storage", "icon": "mdi:water-pump", "color": "#34D399", "rows": [
+    {"entity": "binary_sensor.sump_pump_leak", "name": "Sump pump leak", "icon": "mdi:water-alert", "alert": ["on"], "planned": True},
+    {"entity": "binary_sensor.water_heater_leak", "name": "Water heater leak", "icon": "mdi:water-boiler-alert", "alert": ["on"], "planned": True},
+    {"entity": "humidifier.basement_dehumidifier", "name": "Dehumidifier", "icon": "mdi:air-humidifier",
+     "detail": "sensor.basement_humidity", "planned": True},
+    {"entity": "sensor.basement_temperature", "name": "Basement temperature", "icon": "mdi:thermometer", "control": "none", "planned": True},
+    {"entity": "sensor.pet_feeder_status", "name": "Pet feeder", "icon": "mdi:bowl-mix", "control": "more"},
+]}
+BASEMENT_PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
+                  "breakpoints": [{"min_width": 1000, "columns": "1fr 1fr 1fr", "rows": "auto minmax(0, 1fr)",
+                                   "areas": ["header header header", "theater bar utility"]}],
+                  "cards": [
+                      {"area": "header", "card": HEADER_PLAIN, "fit": "auto"},
+                      {"area": "theater", "stack": stack((THEATER_SCENES, "auto"), (THEATER, 1))},
+                      {"area": "bar", "stack": stack((BAR, "auto"), (BED_BATH, 1))},
+                      {"area": "utility", "card": UTILITY},
+                  ]}
+basement_sections = [
+    span({"type": "grid", "visibility": WIDE, "cards": [full(BASEMENT_PANEL)]}, 4),
+    narrow({"type": "grid", "cards": [full(HEADER_PLAIN)]}),
+    *[narrow({"type": "grid", "cards": [full(c)]}) for c in (THEATER_SCENES, THEATER, BAR, BED_BATH, UTILITY)],
+    {"type": "grid", "cards": [full(NAV_HOME)]},
+]
+
 # ---------------------------------------------------------------- Hedwig view
 # Wall iPads: car + battery | labeled controls + charge limit | charging cost + history. No scrolling.
 CAR_BASE = {"type": "custom:ev-card", "style": "app", "name": CAR_NAME, "image": TESLA_IMAGE,
@@ -867,6 +1063,8 @@ dash = {
         {"title": "Home", "path": "home", "icon": "mdi:home", "type": "sections",
          "max_columns": 4, "dense_section_placement": True,
          "sections": home_sections},
+        {"title": "Home Detail", "path": "home-detail", "icon": "mdi:home-search-outline", "type": "sections",
+         "max_columns": 4, "dense_section_placement": True, "sections": detail_sections},
         # every view uses the same layout as Home so the header and tabs never move
         {"title": "Calendar", "path": "calendar", "icon": "mdi:calendar-heart", "type": "sections",
          "max_columns": 4, "dense_section_placement": True, "sections": calendar_sections},
@@ -876,6 +1074,10 @@ dash = {
          "max_columns": 4, "dense_section_placement": True, "sections": money_sections},
         {"title": CAR_NAME, "path": "hedwig", "icon": "mdi:car-electric", "type": "sections",
          "max_columns": 4, "dense_section_placement": True, "sections": hedwig_sections},
+        {"title": "Network", "path": "network", "icon": "mdi:lan", "type": "sections",
+         "max_columns": 4, "dense_section_placement": True, "sections": network_sections},
+        {"title": "Basement", "path": "basement", "icon": "mdi:home-floor-b", "type": "sections",
+         "max_columns": 4, "dense_section_placement": True, "sections": basement_sections},
     ],
 }
 

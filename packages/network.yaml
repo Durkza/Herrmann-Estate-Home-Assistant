@@ -1,0 +1,34 @@
+# =============================================================================
+# Network page: UniFi + the Unraid server
+# -----------------------------------------------------------------------------
+# Set up in Settings > Devices & services (nothing here needs a password):
+#   - UniFi Network: sign in with a local UniFi account (view-only is enough).
+#     Turn on the guest Wi-Fi "QR code" image entity for the Guest Wi-Fi card.
+#   - Ping: host 1.1.1.1, named "Internet"  -> binary_sensor.internet
+#   - Speedtest.net                          -> sensor.speedtest_download / _upload / _ping
+#   - Unraid (HACS: ruaan-deysel/ha-unraid, uses Unraid's official API; needs an
+#     API key you create in Unraid > Settings > Management Access > API Keys, Viewer role)
+# Rename entities to the IDs in ENTITY-MAP.md (Network section) so the page finds them.
+# =============================================================================
+
+template:
+  - sensor:
+      # "12 of 14 running": counts the Unraid container switches (switch.unraid_container_*)
+      - name: Unraid containers
+        unique_id: unraid_containers
+        icon: mdi:docker
+        state: >-
+          {% set all = states.switch | selectattr('entity_id', 'search', '^switch\\.unraid_container_') | list %}
+          {% if all %}{{ all | selectattr('state', 'eq', 'on') | list | count }} of {{ all | count }} running{% else %}unknown{% endif %}
+        attributes:
+          stopped: >-
+            {{ states.switch | selectattr('entity_id', 'search', '^switch\\.unraid_container_')
+               | selectattr('state', 'eq', 'off') | map(attribute='name') | list }}
+      # everyone on Wi-Fi right now, all networks together
+      - name: WiFi clients
+        unique_id: wifi_clients_total
+        icon: mdi:wifi
+        unit_of_measurement: devices
+        state: >-
+          {{ ['sensor.herrmann_wifi_clients', 'sensor.iot_wifi_clients', 'sensor.guest_wifi_clients']
+             | map('states') | map('int', 0) | sum }}

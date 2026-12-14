@@ -27,6 +27,10 @@ Star Jar card) before handoff.
 | Money | Net worth, FIRE progress bar, cash, everyday spending vs plan (bar turns amber when ahead of the month), rentals paid, categories over budget; tap for a full breakdown. Late rent shows on the status pill | `packages/money.yaml` |
 | Car | Tesla Wall Connector (local): plugged in / charging, live kW, kWh this charge, kWh and cost this month, 9:30 pm plug-in reminder, charging-finished alert | `packages/car.yaml` |
 | Irrigation | The two B-hyve sides never water at the same time | `packages/irrigation.yaml` |
+| Home Detail | Everything that didn't make Home: the Roborock (clean all, dock, one room, parts due), laundry and ovens, purifiers / humidifiers / fan / shades / Pura, kids' sound machines and outlets, safety (CO, man door, leak sensors), outside (drip, holiday lights, pet feeder), and Music (Spotify with speaker picker, TV, office display). Groups open with a tap to show each device | `www/house-cards.js` (group, vacuum, media cards) |
+| Hedwig | The car's own page: battery and range, labeled Doors / Climate / Charging / Frunk / Trunk / Port buttons, cabin temperature, charge limit (70/80/90/100%), this month's cost and savings, the 14-day chart | `www/ev-card.js` |
+| Network | Internet up/down and speed test, Wi-Fi devices per network with a guest Wi-Fi QR code, UniFi gateway / switch / access points and firmware, the Unraid server (array, CPU, RAM, storage, Docker apps, parity). Read-only on purpose | `packages/network.yaml` |
+| Basement | Staged for after the finish: theater scenes (Movie time, Intermission, Lights up), theater, bar, bedroom and bath, utility (sump and water heater leaks, dehumidifier). Hidden until you turn on "Show the Basement tab" | `packages/basement.yaml` |
 
 | Star Jar | Celebration | Calendar |
 | --- | --- | --- |
@@ -91,6 +95,18 @@ Paul and Lyss see real dollars (with percentages alongside) by default; the eye 
 `reveal_users` (Paul, Lyss) get the eye button; on the shared wall-tablet login the eye doesn't
 appear, so caregivers only ever see percentages. Revealing on one card reveals every money card
 on the screen, and they all hide again after 2 minutes.
+
+## Tabs on the wall iPads
+
+Home, Home Detail, Calendar, Star Jar, Money, Hedwig, Network (and Basement once it's turned on), plus Settings for
+admins. When there are more tabs than room, they tighten up and the tab row runs under the clock (the who's-home
+circles step aside on that screen); if that still isn't enough, only the open tab keeps its label. Phones keep the
+bottom bar without Network and Basement.
+
+## Later: the Basement tab
+
+Settings > Devices & services > Helpers > **Show the Basement tab**. Name the Lutron Caséta devices as in
+ENTITY-MAP.md (Basement) and every "Not added yet" row comes alive; the theater scenes already point at them.
 
 ## Later: Sophie's Star Jar
 

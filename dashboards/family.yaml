@@ -20,7 +20,7 @@ views:
   sections:
   - type: grid
     visibility: &id009
-    - &id029
+    - &id036
       condition: screen
       media_query: '(min-width: 1000px)'
     cards:
@@ -48,6 +48,9 @@ views:
           - name: Home
             icon: mdi:home-variant
             navigate: /family-home/home
+          - name: Home Detail
+            icon: mdi:home-search-outline
+            navigate: /family-home/home-detail
           - name: Calendar
             icon: mdi:calendar-heart
             navigate: /family-home/calendar
@@ -64,6 +67,15 @@ views:
           - name: Hedwig
             icon: mdi:car-electric
             navigate: /family-home/hedwig
+          - name: Network
+            icon: mdi:lan
+            navigate: /family-home/network
+            bar: false
+          - name: Basement
+            icon: mdi:home-floor-b
+            navigate: /family-home/basement
+            bar: false
+            show_if: input_boolean.basement_ready
           people: &id010
           - entity: person.paul
             name: Paul
@@ -209,35 +221,35 @@ views:
           type: custom:calendar-card-pro
           config_version: 6
           entities:
-          - &id011
+          - &id020
             entity: calendar.family
             accent_color: '#14B8A6'
             name: Family
-          - &id012
+          - &id021
             entity: calendar.paul
             accent_color: '#3B82F6'
             name: Paul
-          - &id013
+          - &id022
             entity: calendar.lyss
             accent_color: '#EC4899'
             name: Lyss
-          - &id014
+          - &id023
             entity: calendar.parker
             accent_color: '#22C55E'
             name: Parker
-          - &id015
+          - &id024
             entity: calendar.preston
             accent_color: '#0EA5E9'
             name: Preston
-          - &id016
+          - &id025
             entity: calendar.sophie
             accent_color: '#A855F7'
             name: Sophie
-          - &id017
+          - &id026
             entity: calendar.school
             accent_color: '#EAB308'
             name: School
-          - &id018
+          - &id027
             entity: calendar.events
             accent_color: '#F97316'
             name: Events
@@ -483,7 +495,7 @@ views:
     cards:
     - *id002
     visibility: &id003
-    - &id031
+    - &id038
       condition: screen
       media_query: '(max-width: 999px)'
   - type: grid
@@ -1670,7 +1682,7 @@ views:
           styles: '.bubble-icon { color: #8D7BFF !important; }'
       grid_options:
         columns: 12
-    - &id028
+    - &id019
       type: custom:house-nav-card
       base: /family-home
       items: *id008
@@ -1681,6 +1693,308 @@ views:
       hide_min_width: 1000
       grid_options:
         columns: 12
+- title: Home Detail
+  path: home-detail
+  icon: mdi:home-search-outline
+  type: sections
+  max_columns: 4
+  dense_section_placement: true
+  sections:
+  - type: grid
+    visibility: *id009
+    cards:
+    - type: custom:house-panel-card
+      offset: 28
+      gap: 14
+      breakpoints:
+      - min_width: 1000
+        columns: 1fr 1fr 1fr 1fr
+        rows: auto minmax(0, 1fr)
+        areas:
+        - header header header header
+        - c1 c2 c3 c4
+      cards:
+      - area: header
+        card: &id011
+          type: custom:house-header-card
+          status: sensor.house_status
+          family_name: Herrmann Family
+          weather: weather.forecast_home
+          nav: *id008
+          people: *id010
+          chips: []
+          grid_options:
+            columns: 12
+        fit: auto
+      - area: c1
+        stack:
+        - card: &id012
+            type: custom:house-vacuum-card
+            name: Roborock
+            entity: vacuum.robot_vacuum
+            battery: sensor.robot_vacuum_battery
+            last_clean: sensor.robot_vacuum_last_clean_end
+            area: sensor.robot_vacuum_cleaning_area
+            rooms:
+            - name: Kitchen
+              area: kitchen
+            - name: Living room
+              area: living_room
+            - name: Dining
+              area: dining_room
+            - name: Entryway
+              area: entryway
+            - name: Offices
+              area: paul_s_office
+            consumables:
+            - entity: sensor.robot_vacuum_main_brush_time_left
+              name: Main brush
+            - entity: sensor.robot_vacuum_side_brush_time_left
+              name: Side brush
+            - entity: sensor.robot_vacuum_filter_time_left
+              name: Filter
+            grid_options:
+              columns: 12
+          fit: auto
+        - card: &id013
+            type: custom:house-group-card
+            title: Laundry & kitchen
+            icon: mdi:washing-machine
+            color: '#38BDF8'
+            rows:
+            - entity: sensor.washer_status
+              name: Washer
+              icon: mdi:washing-machine
+              detail: sensor.washer_remaining_time
+            - entity: sensor.dryer_status
+              name: Dryer
+              icon: mdi:tumble-dryer
+              detail: sensor.dryer_remaining_time
+            - entities:
+              - sensor.upper_oven_status
+              - sensor.lower_oven_status
+              names:
+              - Upper oven
+              - Lower oven
+              name: Ovens
+              icon: mdi:stove
+              control: more
+            grid_options:
+              columns: 12
+          grow: 1
+      - area: c2
+        stack:
+        - card: &id014
+            type: custom:house-group-card
+            title: Air & comfort
+            icon: mdi:air-filter
+            color: '#38BDF8'
+            rows:
+            - entities:
+              - fan.living_room_purifier
+              - fan.master_purifier
+              - fan.parker_purifier
+              name: Air purifiers
+              names:
+              - Living room
+              - Master
+              - Parker's room
+              icon: mdi:air-purifier
+            - entities:
+              - humidifier.master_humidifier
+              - humidifier.parker_humidifier
+              name: Humidifiers
+              names:
+              - Master
+              - Parker's room
+              icon: mdi:air-humidifier
+            - entity: fan.master_bedroom_fan
+              name: Bedroom fan
+              icon: mdi:ceiling-fan
+            - entities:
+              - cover.master_left_shade
+              - cover.master_right_shade
+              name: Master shades
+              names:
+              - Left
+              - Right
+              icon: mdi:roller-shade
+              control: cover
+            - entities:
+              - switch.living_room_pura
+              - switch.master_bedroom_pura
+              name: Pura scents
+              names:
+              - Living room
+              - Master
+              icon: mdi:scent
+              color: '#F472B6'
+              planned: true
+            grid_options:
+              columns: 12
+          fit: auto
+        - card: &id018
+            type: custom:house-group-card
+            title: Safety
+            icon: mdi:shield-home
+            color: '#34D399'
+            rows:
+            - entity: binary_sensor.entryway_co_detector
+              name: CO detector
+              icon: mdi:molecule-co
+              alert:
+              - 'on'
+            - entity: lock.man_door
+              name: Man door
+              icon: mdi:door
+            - entities:
+              - binary_sensor.laundry_leak
+              - binary_sensor.water_heater_leak
+              - binary_sensor.kitchen_sink_leak
+              names:
+              - Laundry
+              - Water heater
+              - Kitchen sink
+              name: Leak sensors
+              icon: mdi:water-alert
+              alert:
+              - 'on'
+              planned: true
+              planned_text: 'To buy: laundry, water heater, kitchen sink'
+            grid_options:
+              columns: 12
+          grow: 1
+      - area: c3
+        stack:
+        - card: &id015
+            type: custom:house-group-card
+            title: Kids' rooms
+            icon: mdi:teddy-bear
+            color: '#8D7BFF'
+            rows:
+            - entity: switch.sophie_sound_machine
+              name: Sophie
+              note: White noise
+              icon: mdi:music-note
+              color: '#F472B6'
+            - entity: switch.preston_sound_machine
+              name: Preston
+              note: Sound machine
+              icon: mdi:music-note
+              color: '#0EA5E9'
+            - entity: switch.parker_sound_machine
+              name: Parker
+              note: Sound machine
+              icon: mdi:music-note
+              color: '#EF4444'
+            - entities:
+              - switch.parker_outlet
+              - switch.preston_outlet
+              name: Bedroom outlets
+              names:
+              - Parker's outlet
+              - Preston's outlet
+              icon: mdi:power-socket-us
+            - entity: camera.parker_room
+              name: Parker's camera
+              icon: mdi:cctv
+              control: more
+              sub: Tap to watch
+            grid_options:
+              columns: 12
+          fit: auto
+        - card: &id017
+            type: custom:house-group-card
+            title: Outside
+            icon: mdi:pine-tree
+            color: '#4ADE80'
+            rows:
+            - entities:
+              - switch.left_drip_zone
+              - switch.right_drip_zone
+              name: Drip watering
+              names:
+              - Left beds
+              - Right beds
+              icon: mdi:sprinkler-variant
+            - entities:
+              - switch.christmas_wreath_1
+              - switch.christmas_wreath_2
+              - switch.christmas_wreath_4
+              - switch.christmas_wreath_5
+              - switch.outside_christmas_1
+              - switch.outside_christmas_2
+              - switch.downstairs_tree
+              name: Holiday lights
+              icon: mdi:pine-tree-variant
+              color: '#EF4444'
+              names:
+              - Wreath 1
+              - Wreath 2
+              - Wreath 4
+              - Wreath 5
+              - Outside 1
+              - Outside 2
+              - Downstairs tree
+            - entity: sensor.pet_feeder_status
+              name: Pet feeder
+              icon: mdi:bowl-mix
+              control: more
+            grid_options:
+              columns: 12
+          grow: 1
+      - area: c4
+        card: &id016
+          type: custom:house-media-card
+          name: Music
+          entity: media_player.spotify_paul
+          players:
+          - entity: media_player.living_room_tv
+            name: Living room TV
+            icon: mdi:television
+          - entity: media_player.pauls_office_display
+            name: Paul's office display
+            icon: mdi:monitor-speaker
+          grid_options:
+            columns: 12
+      grid_options:
+        columns: full
+    column_span: 4
+  - type: grid
+    cards:
+    - *id011
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id012
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id013
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id014
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id015
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id016
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id017
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id018
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id019
 - title: Calendar
   path: calendar
   icon: mdi:calendar-heart
@@ -1704,30 +2018,21 @@ views:
         - dinners
       cards:
       - area: header
-        card: &id019
-          type: custom:house-header-card
-          status: sensor.house_status
-          family_name: Herrmann Family
-          weather: weather.forecast_home
-          nav: *id008
-          people: *id010
-          chips: []
-          grid_options:
-            columns: 12
+        card: *id011
         fit: auto
       - area: cal
         card:
           type: custom:calendar-card-pro
           config_version: 6
-          entities: &id020
-          - *id011
-          - *id012
-          - *id013
-          - *id014
-          - *id015
-          - *id016
-          - *id017
-          - *id018
+          entities: &id028
+          - *id020
+          - *id021
+          - *id022
+          - *id023
+          - *id024
+          - *id025
+          - *id026
+          - *id027
           view: column
           days_to_show: 7
           start_date: start_of_week
@@ -1737,9 +2042,9 @@ views:
           show_empty_days: true
           show_past_events: true
           past_event_opacity: 55
-          day_tap_action: &id021
+          day_tap_action: &id029
             action: add-event
-          weather: &id022
+          weather: &id030
             entity: weather.forecast_home
             position: date
             date:
@@ -1748,7 +2053,7 @@ views:
               show_low_temp: true
               icon_size: 18px
               font_size: 13px
-          toolbar: &id023
+          toolbar: &id031
             show: true
             legend: chips
             refresh: false
@@ -1761,7 +2066,7 @@ views:
             - month
             - list
             search: false
-          column: &id024
+          column: &id032
             lanes: false
             event_background_opacity: 26
             weather:
@@ -1771,16 +2076,16 @@ views:
             event_font_size: 15px
             time_font_size: 13px
             today_background_color: 'color-mix(in srgb, #8D7BFF 12%, transparent)'
-          time_grid: &id025
+          time_grid: &id033
             start_time: 07:00
             end_time: '21:00'
             hour_height: 56px
-          month: &id026
+          month: &id034
             weekday_font_size: 14px
           card_height: 100%
         card_css: '.event:has(.empty-day-title) { display: none !important; }'
       - area: dinners
-        card: &id027
+        card: &id035
           type: custom:house-dinners-card
           entity: calendar.meals
           url: https://claude.ai/artifact/GoWUmCecTf1ykWQFtJiaq9
@@ -1793,13 +2098,13 @@ views:
     column_span: 4
   - type: grid
     cards:
-    - *id019
+    - *id011
     visibility: *id003
   - type: grid
     cards:
     - type: custom:calendar-card-pro
       config_version: 6
-      entities: *id020
+      entities: *id028
       view: list
       days_to_show: 7
       start_date: start_of_week
@@ -1809,23 +2114,23 @@ views:
       show_empty_days: true
       show_past_events: true
       past_event_opacity: 55
-      day_tap_action: *id021
-      weather: *id022
-      toolbar: *id023
-      column: *id024
-      time_grid: *id025
-      month: *id026
+      day_tap_action: *id029
+      weather: *id030
+      toolbar: *id031
+      column: *id032
+      time_grid: *id033
+      month: *id034
       card_height: auto
       grid_options:
         columns: 12
     visibility: *id003
   - type: grid
     cards:
-    - *id027
+    - *id035
     visibility: *id003
   - type: grid
     cards:
-    - *id028
+    - *id019
 - title: Star Jar
   path: star-jar
   icon: mdi:star-face
@@ -1835,7 +2140,7 @@ views:
   sections:
   - type: grid
     visibility:
-    - *id029
+    - *id036
     - condition: state
       entity: input_boolean.star_jar_sophie
       state_not: 'on'
@@ -1852,7 +2157,7 @@ views:
         - parker preston grown
       cards:
       - area: header
-        card: *id019
+        card: *id011
         fit: auto
       - area: parker
         card:
@@ -1880,7 +2185,7 @@ views:
           fullscreen: true
         scroll: true
       - area: grown
-        card: &id030
+        card: &id037
           type: vertical-stack
           cards:
           - type: entities
@@ -1901,8 +2206,8 @@ views:
     column_span: 4
   - type: grid
     visibility:
-    - *id029
-    - &id032
+    - *id036
+    - &id039
       condition: state
       entity: input_boolean.star_jar_sophie
       state: 'on'
@@ -1919,7 +2224,7 @@ views:
         - parker preston sophie grown
       cards:
       - area: header
-        card: *id019
+        card: *id011
         fit: auto
       - area: parker
         card:
@@ -1947,7 +2252,7 @@ views:
           fullscreen: true
         scroll: true
       - area: sophie
-        card: &id033
+        card: &id040
           type: custom:star-jar-card
           child: sophie
           name: Sophie
@@ -1961,14 +2266,14 @@ views:
             columns: 12
         scroll: true
       - area: grown
-        card: *id030
+        card: *id037
         scroll: true
       grid_options:
         columns: full
     column_span: 4
   - type: grid
     cards:
-    - *id019
+    - *id011
     visibility: *id003
   - type: grid
     cards:
@@ -2001,21 +2306,21 @@ views:
     visibility: *id003
   - type: grid
     visibility:
-    - *id031
-    - *id032
+    - *id038
+    - *id039
     cards:
-    - *id033
+    - *id040
   - type: grid
     cards:
     - type: heading
       heading: For grown-ups
       heading_style: title
       icon: mdi:account-supervisor
-    - *id030
+    - *id037
     visibility: *id003
   - type: grid
     cards:
-    - *id028
+    - *id019
 - title: Money
   path: money
   icon: mdi:cash
@@ -2038,18 +2343,18 @@ views:
         - worth month side
       cards:
       - area: header
-        card: *id019
+        card: *id011
         fit: auto
       - area: worth
         card:
           type: custom:money-card
           mode: full
           privacy: true
-          reveal_users: &id034
+          reveal_users: &id041
           - Paul
           - Lyss
           reveal_default: true
-          categories: &id035
+          categories: &id042
           - key: groceries
             name: Groceries
             icon: mdi:cart-outline
@@ -2062,7 +2367,7 @@ views:
           - key: shopping
             name: Shopping
             icon: mdi:shopping-outline
-          rentals: &id036
+          rentals: &id043
           - key: 234_maple_ridge_income
             name: 234 Maple Ridge
           - key: 236_maple_ridge_income
@@ -2079,10 +2384,10 @@ views:
           type: custom:money-card
           mode: full
           privacy: true
-          reveal_users: *id034
+          reveal_users: *id041
           reveal_default: true
-          categories: *id035
-          rentals: *id036
+          categories: *id042
+          rentals: *id043
           bills: calendar.bills
           parts:
           - flow
@@ -2096,10 +2401,10 @@ views:
           type: custom:money-card
           mode: full
           privacy: true
-          reveal_users: *id034
+          reveal_users: *id041
           reveal_default: true
-          categories: *id035
-          rentals: *id036
+          categories: *id042
+          rentals: *id043
           bills: calendar.bills
           parts:
           - rentals
@@ -2115,10 +2420,10 @@ views:
           type: custom:money-card
           mode: full
           privacy: true
-          reveal_users: *id034
+          reveal_users: *id041
           reveal_default: true
-          categories: *id035
-          rentals: *id036
+          categories: *id042
+          rentals: *id043
           bills: calendar.bills
           parts:
           - flow
@@ -2131,10 +2436,10 @@ views:
           type: custom:money-card
           mode: full
           privacy: true
-          reveal_users: *id034
+          reveal_users: *id041
           reveal_default: true
-          categories: *id035
-          rentals: *id036
+          categories: *id042
+          rentals: *id043
           bills: calendar.bills
           parts:
           - rentals
@@ -2149,17 +2454,17 @@ views:
     column_span: 4
   - type: grid
     cards:
-    - *id019
+    - *id011
     visibility: *id003
   - type: grid
     cards:
     - type: custom:money-card
       mode: full
       privacy: true
-      reveal_users: *id034
+      reveal_users: *id041
       reveal_default: true
-      categories: *id035
-      rentals: *id036
+      categories: *id042
+      rentals: *id043
       bills: calendar.bills
       grid_options:
         columns: 12
@@ -2175,7 +2480,7 @@ views:
     visibility: *id003
   - type: grid
     cards:
-    - *id028
+    - *id019
 - title: Hedwig
   path: hedwig
   icon: mdi:car-electric
@@ -2198,7 +2503,7 @@ views:
         - hero ctl chg
       cards:
       - area: header
-        card: *id019
+        card: *id011
         fit: auto
       - area: hero
         card:
@@ -2277,7 +2582,7 @@ views:
     column_span: 4
   - type: grid
     cards:
-    - *id019
+    - *id011
     visibility: *id003
   - type: grid
     cards:
@@ -2362,4 +2667,411 @@ views:
     visibility: *id003
   - type: grid
     cards:
-    - *id028
+    - *id019
+- title: Network
+  path: network
+  icon: mdi:lan
+  type: sections
+  max_columns: 4
+  dense_section_placement: true
+  sections:
+  - type: grid
+    visibility: *id009
+    cards:
+    - type: custom:house-panel-card
+      offset: 28
+      gap: 14
+      breakpoints:
+      - min_width: 1000
+        columns: 1fr 1fr 1fr
+        rows: auto minmax(0, 1fr)
+        areas:
+        - header header header
+        - net unifi server
+      cards:
+      - area: header
+        card: *id011
+        fit: auto
+      - area: net
+        stack:
+        - card: &id044
+            type: custom:house-group-card
+            title: Internet
+            icon: mdi:web
+            color: '#38BDF8'
+            hero:
+              entity: binary_sensor.internet
+              ok:
+              - 'on'
+              ok_text: Online
+              bad_text: Internet is down
+              sub: Checked every minute
+              missing_text: Add the Ping integration
+            tiles:
+            - entity: sensor.speedtest_download
+              name: Download
+              unit: ' Mbps'
+            - entity: sensor.speedtest_upload
+              name: Upload
+              unit: ' Mbps'
+            - entity: sensor.speedtest_ping
+              name: Ping
+              unit: ' ms'
+            rows:
+            - entity: sensor.udm_state
+              name: Gateway
+              icon: mdi:router-network
+              control: more
+              detail:
+              - sensor.udm_cpu_utilization
+              - sensor.udm_temperature
+            - entity: sensor.udm_uptime
+              name: Gateway up since
+              icon: mdi:timer-outline
+              control: none
+            grid_options:
+              columns: 12
+          fit: auto
+        - card: &id045
+            type: custom:house-group-card
+            title: Wi-Fi
+            icon: mdi:wifi
+            color: '#38BDF8'
+            summary_entity: sensor.wifi_clients
+            summary_prefix: ''
+            rows:
+            - entity: sensor.herrmann_wifi_clients
+              name: Herrmann
+              icon: mdi:wifi
+              control: none
+              unit: devices
+            - entity: sensor.iot_wifi_clients
+              name: Smart home (IoT)
+              icon: mdi:home-automation
+              control: none
+              unit: devices
+            - entity: sensor.guest_wifi_clients
+              name: Guest
+              icon: mdi:account-group
+              control: none
+              unit: devices
+            image:
+              entity: image.guest_wifi_qr_code
+              name: Guest Wi-Fi
+              sub: Scan with a phone camera to join
+            grid_options:
+              columns: 12
+          grow: 1
+      - area: unifi
+        card: &id046
+          type: custom:house-group-card
+          title: UniFi devices
+          icon: mdi:access-point-network
+          color: '#38BDF8'
+          tiles:
+          - entity: sensor.udm_cpu_utilization
+            name: Gateway CPU
+            unit: '%'
+            warn_above: 85
+          - entity: sensor.udm_memory_utilization
+            name: Memory
+            unit: '%'
+            warn_above: 90
+          - entity: sensor.udm_temperature
+            name: Temp
+            unit: °
+          rows:
+          - entity: sensor.core_switch_state
+            name: 24-port PoE switch
+            icon: mdi:switch
+            control: more
+            detail: sensor.core_switch_temperature
+          - entity: sensor.upstairs_ap_state
+            name: Upstairs access point
+            icon: mdi:access-point
+            control: more
+            detail: sensor.upstairs_ap_clients
+          - entity: sensor.downstairs_ap_state
+            name: Downstairs access point
+            icon: mdi:access-point
+            control: more
+            detail: sensor.downstairs_ap_clients
+          - entities:
+            - update.udm
+            - update.core_switch
+            - update.upstairs_ap
+            - update.downstairs_ap
+            names:
+            - Gateway
+            - Switch
+            - Upstairs AP
+            - Downstairs AP
+            name: Firmware
+            icon: mdi:update
+            control: more
+            sub: null
+          grid_options:
+            columns: 12
+      - area: server
+        card: &id047
+          type: custom:house-group-card
+          title: Unraid server
+          icon: mdi:server
+          color: '#F97316'
+          hero:
+            entity: sensor.unraid_array_state
+            ok:
+            - Started
+            - started
+            ok_text: Array started
+            sub_entity: sensor.unraid_uptime
+            sub_prefix: 'Up since '
+            missing_text: Add the Unraid integration
+          tiles:
+          - entity: sensor.unraid_cpu_usage
+            name: CPU
+            unit: '%'
+            warn_above: 90
+          - entity: sensor.unraid_ram_usage
+            name: RAM
+            unit: '%'
+            warn_above: 90
+          - entity: sensor.unraid_cpu_temperature
+            name: CPU temp
+            unit: °
+            warn_above: 80
+          bars:
+          - entity: sensor.unraid_array_usage
+            name: Array storage
+            warn_above: 85
+          - entity: sensor.unraid_cache_usage
+            name: Cache
+            warn_above: 85
+          rows:
+          - entity: sensor.unraid_containers
+            name: Docker apps
+            icon: mdi:docker
+            control: none
+          - entity: switch.unraid_vm_home_assistant
+            name: Home Assistant VM
+            icon: mdi:home-assistant
+            control: none
+            planned: true
+            planned_text: After the move to a VM
+          - entity: sensor.unraid_parity_check
+            name: Parity check
+            icon: mdi:shield-check-outline
+            control: none
+            detail: sensor.unraid_last_parity_check
+          grid_options:
+            columns: 12
+      grid_options:
+        columns: full
+    column_span: 4
+  - type: grid
+    cards:
+    - *id011
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id044
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id045
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id046
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id047
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id019
+- title: Basement
+  path: basement
+  icon: mdi:home-floor-b
+  type: sections
+  max_columns: 4
+  dense_section_placement: true
+  sections:
+  - type: grid
+    visibility: *id009
+    cards:
+    - type: custom:house-panel-card
+      offset: 28
+      gap: 14
+      breakpoints:
+      - min_width: 1000
+        columns: 1fr 1fr 1fr
+        rows: auto minmax(0, 1fr)
+        areas:
+        - header header header
+        - theater bar utility
+      cards:
+      - area: header
+        card: *id011
+        fit: auto
+      - area: theater
+        stack:
+        - card: &id048
+            type: custom:house-actions-card
+            columns: 3
+            tiles: true
+            actions:
+            - name: Movie time
+              icon: mdi:movie-open
+              service: script.movie_time
+              color: '#8D7BFF'
+            - name: Intermission
+              icon: mdi:popcorn
+              service: script.intermission
+              color: '#FBBF24'
+            - name: Lights up
+              icon: mdi:lightbulb-on
+              service: script.lights_up
+              color: '#FBBF24'
+            grid_options:
+              columns: 12
+          fit: auto
+        - card: &id049
+            type: custom:house-group-card
+            title: Theater
+            icon: mdi:theater
+            color: '#8D7BFF'
+            rows:
+            - entity: light.theater_lights
+              name: Theater lights
+              icon: mdi:ceiling-light-multiple
+              planned: true
+            - entity: light.theater_sconces
+              name: Sconces
+              icon: mdi:wall-sconce-round
+              planned: true
+            - entity: media_player.theater_projector
+              name: Projector / TV
+              icon: mdi:projector
+              control: more
+              planned: true
+            - entity: media_player.theater_receiver
+              name: Receiver
+              icon: mdi:speaker
+              control: more
+              planned: true
+            grid_options:
+              columns: 12
+          grow: 1
+      - area: bar
+        stack:
+        - card: &id050
+            type: custom:house-group-card
+            title: Bar
+            icon: mdi:glass-cocktail
+            color: '#FBBF24'
+            rows:
+            - entity: light.bar_lights
+              name: Bar lights
+              icon: mdi:lightbulb-group
+              planned: true
+            - entity: light.bar_undercabinet
+              name: Under-cabinet
+              icon: mdi:led-strip-variant
+              planned: true
+            - entity: sensor.bar_fridge_temperature
+              name: Beverage fridge
+              icon: mdi:fridge
+              control: none
+              planned: true
+            grid_options:
+              columns: 12
+          fit: auto
+        - card: &id051
+            type: custom:house-group-card
+            title: Bedroom & bath
+            icon: mdi:bed
+            color: '#38BDF8'
+            rows:
+            - entity: light.basement_bedroom_lights
+              name: Bedroom lights
+              icon: mdi:ceiling-light
+              planned: true
+            - entity: light.basement_bath_lights
+              name: Bathroom lights
+              icon: mdi:vanity-light
+              planned: true
+            - entity: fan.basement_bath_fan
+              name: Bath fan
+              icon: mdi:fan
+              detail: sensor.basement_bath_humidity
+              planned: true
+            grid_options:
+              columns: 12
+          grow: 1
+      - area: utility
+        card: &id052
+          type: custom:house-group-card
+          title: Utility & storage
+          icon: mdi:water-pump
+          color: '#34D399'
+          rows:
+          - entity: binary_sensor.sump_pump_leak
+            name: Sump pump leak
+            icon: mdi:water-alert
+            alert:
+            - 'on'
+            planned: true
+          - entity: binary_sensor.water_heater_leak
+            name: Water heater leak
+            icon: mdi:water-boiler-alert
+            alert:
+            - 'on'
+            planned: true
+          - entity: humidifier.basement_dehumidifier
+            name: Dehumidifier
+            icon: mdi:air-humidifier
+            detail: sensor.basement_humidity
+            planned: true
+          - entity: sensor.basement_temperature
+            name: Basement temperature
+            icon: mdi:thermometer
+            control: none
+            planned: true
+          - entity: sensor.pet_feeder_status
+            name: Pet feeder
+            icon: mdi:bowl-mix
+            control: more
+          grid_options:
+            columns: 12
+      grid_options:
+        columns: full
+    column_span: 4
+  - type: grid
+    cards:
+    - *id011
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id048
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id049
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id050
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id051
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id052
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id019

@@ -1,0 +1,44 @@
+# =============================================================================
+# Basement (staged for after the finish: theater, bar, bedroom, full bath)
+# -----------------------------------------------------------------------------
+# The Basement tab stays hidden until input_boolean.basement_ready is on
+# (Settings > Devices & services > Helpers > "Show the Basement tab").
+# Entity IDs the page expects are in ENTITY-MAP.md (Basement section); name the
+# Lutron Caseta devices to match and the page fills in by itself.
+# The theater scenes below do nothing until those lights exist.
+# =============================================================================
+
+input_boolean:
+  basement_ready:
+    name: Show the Basement tab
+    icon: mdi:home-floor-b
+
+script:
+  movie_time:
+    alias: Movie time
+    icon: mdi:movie-open
+    sequence:
+      - action: light.turn_on
+        target: {entity_id: light.theater_lights}
+        data: {brightness_pct: 5, transition: 4}
+        continue_on_error: true
+      - action: light.turn_off
+        target: {entity_id: [light.theater_sconces, light.bar_lights]}
+        data: {transition: 4}
+        continue_on_error: true
+  intermission:
+    alias: Intermission
+    icon: mdi:popcorn
+    sequence:
+      - action: light.turn_on
+        target: {entity_id: [light.theater_lights, light.theater_sconces, light.bar_lights]}
+        data: {brightness_pct: 40, transition: 3}
+        continue_on_error: true
+  lights_up:
+    alias: Lights up
+    icon: mdi:lightbulb-on
+    sequence:
+      - action: light.turn_on
+        target: {entity_id: [light.theater_lights, light.theater_sconces]}
+        data: {brightness_pct: 100, transition: 2}
+        continue_on_error: true

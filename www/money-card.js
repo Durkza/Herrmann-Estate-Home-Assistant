@@ -369,7 +369,7 @@ class MoneyCard extends HTMLElement {
       // one-glance strip for the wall panel: net worth change + this month's spending
       const up = chg ? chg.abs >= 0 : true;
       const nwTxt = this._revealed ? this._money(nw, { compact: true }) : chg ? `${up ? "+" : "−"}${Math.abs(chg.pct).toFixed(1)}%` : "—";
-      const spTxt = this._revealed ? `${this._money(spent, { compact: true })} <i>/ ${this._money(planned, { compact: true })}</i>` : `${planned ? Math.round((spent / planned) * 100) : 0}%`;
+      const spTxt = this._revealed ? this._money(spent, { compact: true }) : `${planned ? Math.round((spent / planned) * 100) : 0}%`;
       body = `
         <div class="tap mini2" data-nav="1">
           <div class="m2">
@@ -380,7 +380,7 @@ class MoneyCard extends HTMLElement {
           <div class="m2 grow">
             <div class="mrow"><span class="label">${monthName}</span><b>${spTxt}</b></div>
             ${this._budgetBar(spent, planned, pace, 6)}
-            <div class="mrow small"><span>${Math.round(pace)}% of month gone</span><span>FIRE ${firePct.toFixed(1)}%</span></div>
+            <div class="mrow small"><span>${this._revealed ? `of ${this._money(planned, { compact: true })}` : `${Math.round(pace)}% of the month gone`}</span></div>
           </div>
           ${this._eyeBtn(eye)}
         </div>`;
@@ -751,8 +751,10 @@ class MoneyCard extends HTMLElement {
       .mrow { display:flex; justify-content:space-between; font-size: 13px; }
       .mrow.small { font-size: 12px; color: var(--secondary-text-color); gap: 8px; }
       .mrow .label { white-space: nowrap; }
+      .mrow { gap: 8px; } .mrow b { white-space: nowrap; } .mshort { display:none; }
+      @container (max-width: 560px) { .mlong, .mfire { display:none; } .mshort { display:inline; } }
       @container (max-width: 720px) { .long { display:none; } .mini2 { gap: 14px; } }
-      .mrow.small span { white-space: nowrap; }
+      .mrow.small span { min-width: 0; }
       :host([fill]), :host(.fill) { height: 100%; }
       ha-card.fill { height: 100%; box-sizing: border-box; overflow-y: auto; scrollbar-width: none; }
       ha-card.fill::-webkit-scrollbar { display: none; }
