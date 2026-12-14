@@ -15,7 +15,7 @@ import yaml
 C = {
     # people
     "paul": "#3B82F6", "lyss": "#EC4899", "parker": "#22C55E",
-    "preston": "#F97316", "sophie": "#A855F7", "family": "#14B8A6",
+    "preston": "#0EA5E9", "sophie": "#A855F7", "family": "#14B8A6",
     "school": "#EAB308", "meals": "#EF4444",
     # roles
     "light": "#FBBF24", "climate": "#38BDF8", "ok": "#34D399", "attention": "#FBBF24",
@@ -788,16 +788,16 @@ STAR_PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
                                "areas": ["header header header", "parker preston grown"]}],
               "cards": [
                   {"area": "header", "card": HEADER_PLAIN, "fit": "auto"},
-                  {"area": "parker", "card": star_card("parker", "Parker", "🦖"), "scroll": True},
-                  {"area": "preston", "card": star_card("preston", "Preston", "🚀"), "scroll": True},
+                  {"area": "parker", "card": star_card("parker", "Parker", "🚗"), "scroll": True},
+                  {"area": "preston", "card": star_card("preston", "Preston", "🦖"), "scroll": True},
                   {"area": "grown", "card": GROWNUPS, "scroll": True},
               ]}
 
 star_sections = [
     span({"type": "grid", "visibility": WIDE, "cards": [full(STAR_PANEL)]}, 4),
     narrow({"type": "grid", "cards": [full(HEADER_PLAIN)]}),
-    narrow({"type": "grid", "cards": [full(star_card("parker", "Parker", "🦖"))]}),
-    narrow({"type": "grid", "cards": [full(star_card("preston", "Preston", "🚀"))]}),
+    narrow({"type": "grid", "cards": [full(star_card("parker", "Parker", "🚗"))]}),
+    narrow({"type": "grid", "cards": [full(star_card("preston", "Preston", "🦖"))]}),
     narrow({"type": "grid", "cards": [heading("For grown-ups", "mdi:account-supervisor"), full(GROWNUPS)]}),
     {"type": "grid", "cards": [full(NAV_HOME)]},
 ]

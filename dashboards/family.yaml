@@ -342,7 +342,7 @@ views:
             - name: Preston
               icon: mdi:rocket-launch
               navigate: '#preston'
-              color: '#F97316'
+              color: '#0EA5E9'
               light: light.preston_room_lights
               extras:
               - entity: switch.preston_sound_machine
@@ -1302,9 +1302,9 @@ views:
           icon: mdi:music-note
           show_state: true
           styles: |-
-            .bubble-icon { color: ${(state === 'on') ? '#F97316' : ''} !important; }
-            .bubble-button-card-container { background: ${(state === 'on') ? 'color-mix(in srgb, #F97316 22%, var(--bubble-main-background-color))' : ''} !important; }
-            .bubble-button-background { background-color: ${(state === 'on') ? '#F97316' : ''} !important; opacity: .45 !important; }
+            .bubble-icon { color: ${(state === 'on') ? '#0EA5E9' : ''} !important; }
+            .bubble-button-card-container { background: ${(state === 'on') ? 'color-mix(in srgb, #0EA5E9 22%, var(--bubble-main-background-color))' : ''} !important; }
+            .bubble-button-background { background-color: ${(state === 'on') ? '#0EA5E9' : ''} !important; opacity: .45 !important; }
         - type: custom:bubble-card
           card_type: button
           button_type: switch
@@ -1754,7 +1754,7 @@ views:
             replace_with: ''
             show_in_legend: true
           - entity: calendar.family
-            accent_color: '#F97316'
+            accent_color: '#0EA5E9'
             name: Preston
             allowlist: \bPreston\b
             replace_pattern: ^Preston\s*:\s*
@@ -1779,7 +1779,7 @@ views:
             replace_with: ''
             show_in_legend: false
           - entity: calendar.school
-            accent_color: '#F97316'
+            accent_color: '#0EA5E9'
             name: Preston
             allowlist: \bPreston\b
             replace_pattern: ^Preston\s*:\s*
@@ -1915,7 +1915,7 @@ views:
           type: custom:star-jar-card
           child: parker
           name: Parker
-          avatar: 🦖
+          avatar: 🚗
           person: person.parker
           color: '#22C55E'
           goal: 10
@@ -1927,9 +1927,9 @@ views:
           type: custom:star-jar-card
           child: preston
           name: Preston
-          avatar: 🚀
+          avatar: 🦖
           person: person.preston
-          color: '#F97316'
+          color: '#0EA5E9'
           goal: 10
           sound: true
           fullscreen: true
@@ -1963,7 +1963,7 @@ views:
     - type: custom:star-jar-card
       child: parker
       name: Parker
-      avatar: 🦖
+      avatar: 🚗
       person: person.parker
       color: '#22C55E'
       goal: 10
@@ -1977,9 +1977,9 @@ views:
     - type: custom:star-jar-card
       child: preston
       name: Preston
-      avatar: 🚀
+      avatar: 🦖
       person: person.preston
-      color: '#F97316'
+      color: '#0EA5E9'
       goal: 10
       sound: true
       fullscreen: true
