@@ -570,39 +570,18 @@ popups = [
     ]),
 ]
 
-# One place for everything: add events to the shared Family calendar (on the iPad with +,
-# or from either phone). Put a name in the title and the event takes that color:
-# "Preston dentist", "Parker: swim lesson", "Sophie pediatrician", "Lyss hair", "School pictures".
-# Anything without a name stays Family teal. Paul's and Lyss's own calendars and the
-# school's iCal feed show too, in their colors. A leading "Name:" is trimmed off.
-TAGS = [("Paul", C["paul"]), ("Lyss", C["lyss"]), ("Parker", C["parker"]),
-        ("Preston", C["preston"]), ("Sophie", C["sophie"]), ("School", C["school"])]
-TAGS_RE = r"\b(" + "|".join(t for t, _ in TAGS) + r")\b"
-
-
-def tagged(entity):
-    """The Family calendar split into one entry per name, each in that person's color."""
-    out = [{"entity": entity, "accent_color": C["family"], "name": "Family", "blocklist": TAGS_RE}]
-    for tag, col in TAGS:
-        others = "|".join(t for t, _ in TAGS if t != tag)
-        out.append({"entity": entity, "accent_color": col, "name": tag, "show_in_legend": False,
-                    # first name in the title wins, so "Preston and Parker" isn't shown twice
-                    "allowlist": rf"^(?:(?!\b(?:{others})\b).)*\b{tag}\b",
-                    "replace_pattern": rf"^{tag}\s*:\s*", "replace_with": ""})
-    return out
-
-
+# One Google calendar per person (Skylight style): Family is the default; when adding an
+# event, pick the kid's calendar instead (phone: the calendar row; iPad: the + form's dropdown).
+# Each calendar gets its own color and a key chip that hides/shows it. School is the iCal feed.
 CAL_WEEK = [
-    *tagged("calendar.family"),
+    {"entity": "calendar.family", "accent_color": C["family"], "name": "Family"},
     {"entity": "calendar.paul", "accent_color": C["paul"], "name": "Paul"},
     {"entity": "calendar.lyss", "accent_color": C["lyss"], "name": "Lyss"},
+    {"entity": "calendar.parker", "accent_color": C["parker"], "name": "Parker"},
+    {"entity": "calendar.preston", "accent_color": C["preston"], "name": "Preston"},
+    {"entity": "calendar.sophie", "accent_color": C["sophie"], "name": "Sophie"},
     {"entity": "calendar.school", "accent_color": C["school"], "name": "School"},
 ]
-# The color key under the toolbar (the calendar's own chips can only list calendars).
-CAL_KEY = {"type": "custom:house-key-card", "items": [
-    {"name": "Family", "color": C["family"]}, *[{"name": t, "color": c} for t, c in TAGS]],
-    "hint": "Add a name to an event to color it"}
-
 CAL_V6 = CAL_WEEK + [{"entity": "calendar.meals", "accent_color": C["meals"], "name": "Meals"}]
 
 WIDE = [{"condition": "screen", "media_query": "(min-width: 1000px)"}]
@@ -737,7 +716,7 @@ WEEK_CAL = {
     "weather": {"entity": "weather.forecast_home", "position": "date",
                 "date": {"show_conditions": True, "show_high_temp": True, "show_low_temp": True,
                          "icon_size": "18px", "font_size": "13px"}},
-    "toolbar": {"show": True, "legend": False, "refresh": False, "navigation": True, "add_event": True,
+    "toolbar": {"show": True, "legend": "chips", "refresh": False, "navigation": True, "add_event": True,
                 "view_switcher": True, "view_switcher_layouts": ["column", "grid", "month", "list"],
                 "search": False},
     # Skylight style: one tall column per day, events stacked by time, colored by person
@@ -751,7 +730,7 @@ WEEK_CAL = {
 }
 DINNERS = {"type": "custom:house-dinners-card", "entity": "calendar.meals", "url": KITCHEN_URL, "color": C["meals"]}
 HEADER_PLAIN = dict(HEADER_CARD, chips=[])  # same header and tabs as Home, minus the alert chips
-CAL_HEADER = dict(HEADER_PLAIN, key=CAL_KEY["items"])  # plus the color key
+CAL_HEADER = HEADER_PLAIN  # the calendar's own chips are the color key
 
 # Wall iPads: header and tabs exactly where they sit on Home, the week fills the middle,
 # dinners along the bottom. Same panel offset as Home so nothing shifts between tabs.

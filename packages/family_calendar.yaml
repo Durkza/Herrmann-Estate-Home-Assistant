@@ -2,13 +2,14 @@
 # Family calendar helpers: tonight's dinner and today's agenda count
 # -----------------------------------------------------------------------------
 # Calendars themselves are added in the UI (they can't be YAML):
-#   - Google Calendar integration: Paul, Lyss, Family (shared). Family is the
-#     one place to add everything; a name in the title sets the color.
+#   - Google Calendar integration: Paul, Lyss, Family (shared, the default),
+#     plus Parker, Preston, Sophie (one calendar per kid, shared with Lyss)
 #   - Remote Calendar integration: each school's iCal feed
 #   - Meals: the Herrmann Kitchen meal plan feed (Remote Calendar) or a
 #     Local Calendar named "Meals" until the app publishes one
 #   - Local To-do integration: "Family To-Do" and "Groceries" lists
 # Entity IDs expected: calendar.family, calendar.paul, calendar.lyss,
+# calendar.parker, calendar.preston, calendar.sophie,
 # calendar.school, calendar.meals, todo.family_to_do, todo.groceries
 # =============================================================================
 
@@ -23,7 +24,8 @@ template:
       - variables:
           have_meals: "{{ states('calendar.meals') not in ['unknown', 'unavailable'] }}"
           agenda_cals: >-
-            {{ ['calendar.family', 'calendar.paul', 'calendar.lyss', 'calendar.school']
+            {{ ['calendar.family', 'calendar.paul', 'calendar.lyss', 'calendar.parker',
+                'calendar.preston', 'calendar.sophie', 'calendar.school']
                | select('has_value') | list }}
       - if: "{{ have_meals }}"
         then:

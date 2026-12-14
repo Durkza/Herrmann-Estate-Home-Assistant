@@ -20,7 +20,7 @@ views:
   sections:
   - type: grid
     visibility: &id008
-    - &id030
+    - &id027
       condition: screen
       media_query: '(min-width: 1000px)'
     cards:
@@ -201,64 +201,27 @@ views:
             entity: calendar.family
             accent_color: '#14B8A6'
             name: Family
-            blocklist: \b(Paul|Lyss|Parker|Preston|Sophie|School)\b
           - &id011
-            entity: calendar.family
-            accent_color: '#3B82F6'
-            name: Paul
-            show_in_legend: false
-            allowlist: ^(?:(?!\b(?:Lyss|Parker|Preston|Sophie|School)\b).)*\bPaul\b
-            replace_pattern: ^Paul\s*:\s*
-            replace_with: ''
-          - &id012
-            entity: calendar.family
-            accent_color: '#EC4899'
-            name: Lyss
-            show_in_legend: false
-            allowlist: ^(?:(?!\b(?:Paul|Parker|Preston|Sophie|School)\b).)*\bLyss\b
-            replace_pattern: ^Lyss\s*:\s*
-            replace_with: ''
-          - &id013
-            entity: calendar.family
-            accent_color: '#22C55E'
-            name: Parker
-            show_in_legend: false
-            allowlist: ^(?:(?!\b(?:Paul|Lyss|Preston|Sophie|School)\b).)*\bParker\b
-            replace_pattern: ^Parker\s*:\s*
-            replace_with: ''
-          - &id014
-            entity: calendar.family
-            accent_color: '#0EA5E9'
-            name: Preston
-            show_in_legend: false
-            allowlist: ^(?:(?!\b(?:Paul|Lyss|Parker|Sophie|School)\b).)*\bPreston\b
-            replace_pattern: ^Preston\s*:\s*
-            replace_with: ''
-          - &id015
-            entity: calendar.family
-            accent_color: '#A855F7'
-            name: Sophie
-            show_in_legend: false
-            allowlist: ^(?:(?!\b(?:Paul|Lyss|Parker|Preston|School)\b).)*\bSophie\b
-            replace_pattern: ^Sophie\s*:\s*
-            replace_with: ''
-          - &id016
-            entity: calendar.family
-            accent_color: '#EAB308'
-            name: School
-            show_in_legend: false
-            allowlist: ^(?:(?!\b(?:Paul|Lyss|Parker|Preston|Sophie)\b).)*\bSchool\b
-            replace_pattern: ^School\s*:\s*
-            replace_with: ''
-          - &id017
             entity: calendar.paul
             accent_color: '#3B82F6'
             name: Paul
-          - &id018
+          - &id012
             entity: calendar.lyss
             accent_color: '#EC4899'
             name: Lyss
-          - &id019
+          - &id013
+            entity: calendar.parker
+            accent_color: '#22C55E'
+            name: Parker
+          - &id014
+            entity: calendar.preston
+            accent_color: '#0EA5E9'
+            name: Preston
+          - &id015
+            entity: calendar.sophie
+            accent_color: '#A855F7'
+            name: Sophie
+          - &id016
             entity: calendar.school
             accent_color: '#EAB308'
             name: School
@@ -504,7 +467,7 @@ views:
     cards:
     - *id002
     visibility: &id003
-    - &id034
+    - &id029
       condition: screen
       media_query: '(max-width: 999px)'
   - type: grid
@@ -1741,7 +1704,7 @@ views:
         charge_switch: switch.hedwig_charge
       grid_options:
         columns: 12
-    - &id029
+    - &id026
       type: custom:house-nav-card
       base: /family-home
       items: *id007
@@ -1775,37 +1738,22 @@ views:
         - dinners
       cards:
       - area: header
-        card: &id020
+        card: &id017
           type: custom:house-header-card
           status: sensor.house_status
           family_name: Herrmann Family
           weather: weather.forecast_home
           nav: *id007
           people: *id009
-          chips: &id031 []
+          chips: []
           grid_options:
             columns: 12
-          key:
-          - name: Family
-            color: '#14B8A6'
-          - name: Paul
-            color: '#3B82F6'
-          - name: Lyss
-            color: '#EC4899'
-          - name: Parker
-            color: '#22C55E'
-          - name: Preston
-            color: '#0EA5E9'
-          - name: Sophie
-            color: '#A855F7'
-          - name: School
-            color: '#EAB308'
         fit: auto
       - area: cal
         card:
           type: custom:calendar-card-pro
           config_version: 6
-          entities: &id021
+          entities: &id018
           - *id010
           - *id011
           - *id012
@@ -1813,9 +1761,6 @@ views:
           - *id014
           - *id015
           - *id016
-          - *id017
-          - *id018
-          - *id019
           view: column
           days_to_show: 7
           start_date: start_of_week
@@ -1825,9 +1770,9 @@ views:
           show_empty_days: true
           show_past_events: true
           past_event_opacity: 55
-          day_tap_action: &id022
+          day_tap_action: &id019
             action: add-event
-          weather: &id023
+          weather: &id020
             entity: weather.forecast_home
             position: date
             date:
@@ -1836,9 +1781,9 @@ views:
               show_low_temp: true
               icon_size: 18px
               font_size: 13px
-          toolbar: &id024
+          toolbar: &id021
             show: true
-            legend: false
+            legend: chips
             refresh: false
             navigation: true
             add_event: true
@@ -1849,7 +1794,7 @@ views:
             - month
             - list
             search: false
-          column: &id025
+          column: &id022
             lanes: false
             event_background_opacity: 26
             weather:
@@ -1859,16 +1804,16 @@ views:
             event_font_size: 15px
             time_font_size: 13px
             today_background_color: 'color-mix(in srgb, #8D7BFF 12%, transparent)'
-          time_grid: &id026
+          time_grid: &id023
             start_time: 07:00
             end_time: '21:00'
             hour_height: 56px
-          month: &id027
+          month: &id024
             weekday_font_size: 14px
           card_height: 100%
         card_css: '.event:has(.empty-day-title) { display: none !important; }'
       - area: dinners
-        card: &id028
+        card: &id025
           type: custom:house-dinners-card
           entity: calendar.meals
           url: https://claude.ai/artifact/GoWUmCecTf1ykWQFtJiaq9
@@ -1881,13 +1826,13 @@ views:
     column_span: 4
   - type: grid
     cards:
-    - *id020
+    - *id017
     visibility: *id003
   - type: grid
     cards:
     - type: custom:calendar-card-pro
       config_version: 6
-      entities: *id021
+      entities: *id018
       view: list
       days_to_show: 7
       start_date: start_of_week
@@ -1897,23 +1842,23 @@ views:
       show_empty_days: true
       show_past_events: true
       past_event_opacity: 55
-      day_tap_action: *id022
-      weather: *id023
-      toolbar: *id024
-      column: *id025
-      time_grid: *id026
-      month: *id027
+      day_tap_action: *id019
+      weather: *id020
+      toolbar: *id021
+      column: *id022
+      time_grid: *id023
+      month: *id024
       card_height: auto
       grid_options:
         columns: 12
     visibility: *id003
   - type: grid
     cards:
-    - *id028
+    - *id025
     visibility: *id003
   - type: grid
     cards:
-    - *id029
+    - *id026
 - title: Star Jar
   path: star-jar
   icon: mdi:star-face
@@ -1923,7 +1868,7 @@ views:
   sections:
   - type: grid
     visibility:
-    - *id030
+    - *id027
     - condition: state
       entity: input_boolean.star_jar_sophie
       state_not: 'on'
@@ -1940,16 +1885,7 @@ views:
         - parker preston grown
       cards:
       - area: header
-        card: &id032
-          type: custom:house-header-card
-          status: sensor.house_status
-          family_name: Herrmann Family
-          weather: weather.forecast_home
-          nav: *id007
-          people: *id009
-          chips: *id031
-          grid_options:
-            columns: 12
+        card: *id017
         fit: auto
       - area: parker
         card:
@@ -1977,7 +1913,7 @@ views:
           fullscreen: true
         scroll: true
       - area: grown
-        card: &id033
+        card: &id028
           type: vertical-stack
           cards:
           - type: entities
@@ -1998,8 +1934,8 @@ views:
     column_span: 4
   - type: grid
     visibility:
-    - *id030
-    - &id035
+    - *id027
+    - &id030
       condition: state
       entity: input_boolean.star_jar_sophie
       state: 'on'
@@ -2016,7 +1952,7 @@ views:
         - parker preston sophie grown
       cards:
       - area: header
-        card: *id032
+        card: *id017
         fit: auto
       - area: parker
         card:
@@ -2044,7 +1980,7 @@ views:
           fullscreen: true
         scroll: true
       - area: sophie
-        card: &id036
+        card: &id031
           type: custom:star-jar-card
           child: sophie
           name: Sophie
@@ -2058,14 +1994,14 @@ views:
             columns: 12
         scroll: true
       - area: grown
-        card: *id033
+        card: *id028
         scroll: true
       grid_options:
         columns: full
     column_span: 4
   - type: grid
     cards:
-    - *id032
+    - *id017
     visibility: *id003
   - type: grid
     cards:
@@ -2098,18 +2034,18 @@ views:
     visibility: *id003
   - type: grid
     visibility:
-    - *id034
-    - *id035
+    - *id029
+    - *id030
     cards:
-    - *id036
+    - *id031
   - type: grid
     cards:
     - type: heading
       heading: For grown-ups
       heading_style: title
       icon: mdi:account-supervisor
-    - *id033
+    - *id028
     visibility: *id003
   - type: grid
     cards:
-    - *id029
+    - *id026
