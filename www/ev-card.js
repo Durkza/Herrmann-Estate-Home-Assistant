@@ -12,9 +12,10 @@
  *   max_power: 11.5            # kW, the Wall Connector's limit on your circuit
  *   battery: sensor.x          # optional
  *   range: sensor.y            # optional
- *   image: null,        // optional photo of your car (transparent PNG/WebP), e.g. /local/model-y.webp
-  controls: [],       // later, with Tesla Fleet: [{ entity: lock.model_y_lock, name: Lock, icon: mdi:lock }]
-  gas_mpg: 28, gas_price: 3.10   # for the "vs. gas" savings tile
+ *   car_color: "#eef1f4"       # body color for the drawn car (white Model Y)
+ *   image: /local/model-y.png  # optional cut-out photo of your car (replaces the drawing)
+ *   climate: climate.x         # later, with Tesla Fleet: adds the cabin climate row
+ *   gas_mpg: 28, gas_price: 3.10   # for the "vs. gas" savings tile
  */
 
 const EV_DEFAULTS = {
@@ -35,6 +36,7 @@ const EV_DEFAULTS = {
   battery: null,
   range: null,
   climate: null,      // later, with Tesla Fleet: climate.model_y_climate
+  car_color: "#eef1f4",   // body color for the drawn car (white Model Y)
   image: null,        // optional photo of your car (transparent PNG/WebP), e.g. /local/model-y.webp
   controls: [],       // later, with Tesla Fleet: [{ entity: lock.model_y_lock, name: Lock, icon: mdi:lock }]
   gas_mpg: 28,        // for the "vs. gas" tile
@@ -300,8 +302,8 @@ class EvCard extends HTMLElement {
       .pdot { width:7px; height:7px; border-radius:50%; }
       .blink { animation: ev-blink 1.6s ease-in-out infinite; }
       @keyframes ev-blink { 50% { opacity:.25 } }
-      .car .body { fill: color-mix(in srgb, var(--primary-text-color) 16%, transparent); stroke: color-mix(in srgb, var(--primary-text-color) 45%, transparent); stroke-width: 1.4; }
-      .car .glass { fill: color-mix(in srgb, var(--primary-text-color) 9%, #0b1220 40%); }
+      .car .body { fill: ${this._config.car_color}; stroke: rgba(0,0,0,.25); stroke-width: 1.2; }
+      .car .glass { fill: #1b2230; }
       .car .line { fill:none; stroke: color-mix(in srgb, var(--primary-text-color) 20%, transparent); stroke-width: 1; }
       .car .tire { fill: #0f172a; stroke: color-mix(in srgb, var(--primary-text-color) 30%, transparent); stroke-width: 1.2; }
       .car .rim { fill: color-mix(in srgb, var(--primary-text-color) 35%, #1e293b); }
