@@ -1124,10 +1124,14 @@ class HousePanelCard extends HTMLElement {
           .map((b) => `@media (min-width: ${b.min_width}px) { .grid { grid-template-columns: ${b.columns}; grid-template-rows: ${b.rows};
             grid-template-areas: ${b.areas.map((r) => `"${r}"`).join(" ")}; } }`)
           .join("\n")}
+        ${this._config.cards
+          .map((x, i) => (x.show_from ? `@media (max-width: ${x.show_from - 1}px) { .cell[data-i="${i}"] { display:none; } }` : ""))
+          .join("\n")}
       </style><div class="grid"></div>`;
     const grid = root.querySelector(".grid");
-    this._cards = this._config.cards.map((x) => {
+    this._cards = this._config.cards.map((x, i) => {
       const cell = document.createElement("div");
+      cell.dataset.i = i;
       cell.className = `cell ${x.scroll ? "scroll" : ""} ${x.fit === "auto" ? "auto" : ""}`;
       cell.style.gridArea = x.area;
       const el = helpers.createCardElement(x.card);

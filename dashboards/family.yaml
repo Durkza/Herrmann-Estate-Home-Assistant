@@ -32,7 +32,15 @@ views:
         rows: auto minmax(0, 1fr) auto
         areas:
         - header header header
-        - hero today rooms
+        - car today rooms
+        - quick comfort rooms
+      - min_width: 1300
+        columns: 1.3fr 1fr 0.9fr
+        rows: auto auto minmax(0, 1fr) auto
+        areas:
+        - header header header
+        - car today rooms
+        - money today rooms
         - quick comfort rooms
       cards:
       - area: header
@@ -140,141 +148,26 @@ views:
           grid_options:
             columns: 12
         fit: auto
-      - area: hero
+      - area: car
         card:
-          type: custom:house-hero-card
-          caption: Herrmann Estate
-          height: fill
-          image: /local/house.jpg
-          image_size: &id003
-          - 2576
-          - 1450
-          view: &id004
-          - 560
-          - 130
-          - 2190
-          - 1080
-          holiday: switch.holiday_lights
-          outside: light.outside_lights
-          car: sensor.car_charging_status
-          navigate: '#outside'
-          photo_windows: &id005
-          - name: Sophie (left)
-            entity: light.sophie_room_lights
-            x: 1274
-            y: 521
-            w: 60
-            h: 108
-          - name: Sophie (right)
-            entity: light.sophie_room_lights
-            x: 1421
-            y: 521
-            w: 60
-            h: 108
-          - name: Foyer
-            entity: null
-            x: 1604
-            y: 521
-            w: 60
-            h: 108
-          - name: Preston (left)
-            entity: light.preston_room_lights
-            x: 1787
-            y: 521
-            w: 61
-            h: 108
-          - name: Preston (right)
-            entity: light.preston_room_lights
-            x: 1935
-            y: 521
-            w: 62
-            h: 108
-          - name: Over garage
-            entity: light.game_room_light
-            x: 944
-            y: 549
-            w: 44
-            h: 72
-          - name: Lyss's office
-            entity: light.lyss_office_lights
-            x: 1822
-            y: 745
-            w: 174
-            h: 140
-          photo_facade: &id006
-          - - 676
-            - 990
-          - - 668
-            - 688
-          - - 968
-            - 402
-          - - 1205
-            - 640
-          - - 1198
-            - 488
-          - - 1384
-            - 306
-          - - 1563
-            - 482
-          - - 1712
-            - 482
-          - - 1886
-            - 300
-          - - 2088
-            - 490
-          - - 2072
-            - 500
-          - - 2072
-            - 990
-          lamps_entity: light.front_lights
-          photo_lamps: &id007
-          - - 705
-            - 790
-          - - 1205
-            - 795
-          - - 1523
-            - 800
-          photo_dusk_lamps: &id008
-          - - 1695
-            - 768
-          photo_twinkle: &id009
-          - - 1790
-            - 900
-            - 2110
-            - 1000
-            - 26
-          - - 560
-            - 930
-            - 700
-            - 990
-            - 8
-          - - 1560
-            - 930
-            - 1640
-            - 990
-            - 6
-          photo_wreath: &id010
-          - 1640
-          - 822
-          - 34
-          photo_ev: &id011
-          - 1240
-          - 950
-          - 280
-          - 70
-          windows: &id012
-            up1: light.parker_room_lights
-            up2: light.preston_room_lights
-            up3: light.game_room_light
-            up4: light.master_bedroom_lights
-            down1: light.living_room_lights
-            down2: light.dining_room_lights
-            down3: light.kitchen_lights
+          type: custom:ev-card
+          mode: compact
+          name: Model Y
+          navigate: '#car'
+        fit: auto
+      - area: money
+        card:
+          type: custom:money-card
+          mode: compact
+          navigate: '#money'
+          privacy: true
+        fit: auto
+        show_from: 1300
       - area: today
         card:
           type: custom:calendar-card-pro
           config_version: 6
-          entities: &id023
+          entities: &id013
           - entity: calendar.family
             accent_color: '#14B8A6'
             name: Family
@@ -304,7 +197,7 @@ views:
         card:
           type: custom:house-rooms-card
           title: Rooms
-          floors: &id022
+          floors: &id012
           - name: First floor
             rooms:
             - name: Kitchen
@@ -455,7 +348,7 @@ views:
           columns: 2
           square: false
           cards:
-          - &id014
+          - &id004
             type: custom:bubble-card
             card_type: button
             button_type: switch
@@ -469,7 +362,7 @@ views:
               .bubble-button-background { background-color: ${(state === 'on') ? '#FBBF24' : ''} !important; opacity: .45 !important; }
             grid_options:
               columns: 6
-          - &id015
+          - &id005
             type: custom:bubble-card
             card_type: button
             button_type: switch
@@ -483,7 +376,7 @@ views:
               .bubble-button-background { background-color: ${(state === 'on') ? '#FBBF24' : ''} !important; opacity: .45 !important; }
             grid_options:
               columns: 6
-          - &id016
+          - &id006
             type: custom:bubble-card
             card_type: button
             button_type: name
@@ -495,7 +388,7 @@ views:
             styles: '.bubble-icon { color: #8D7BFF !important; }'
             grid_options:
               columns: 6
-          - &id017
+          - &id007
             type: custom:bubble-card
             card_type: button
             button_type: name
@@ -507,7 +400,7 @@ views:
             styles: '.bubble-icon { color: #FBBF24 !important; }'
             grid_options:
               columns: 6
-          - &id018
+          - &id008
             type: custom:bubble-card
             card_type: button
             button_type: switch
@@ -521,7 +414,7 @@ views:
               .bubble-button-background { background-color: ${(state === 'on') ? '#EF4444' : ''} !important; opacity: .45 !important; }
             grid_options:
               columns: 6
-          - &id019
+          - &id009
             type: custom:bubble-card
             card_type: button
             button_type: state
@@ -534,7 +427,7 @@ views:
               action: more-info
             grid_options:
               columns: 6
-          - &id020
+          - &id010
             type: custom:bubble-card
             card_type: button
             button_type: state
@@ -547,7 +440,7 @@ views:
               action: more-info
             grid_options:
               columns: 6
-          - &id021
+          - &id011
             type: custom:bubble-card
             card_type: button
             button_type: name
@@ -611,28 +504,7 @@ views:
   - type: grid
     cards:
     - *id002
-    - type: custom:house-hero-card
-      caption: Herrmann Estate
-      height: 240
-      image: /local/house.jpg
-      image_size: *id003
-      view: *id004
-      holiday: switch.holiday_lights
-      outside: light.outside_lights
-      car: sensor.car_charging_status
-      navigate: '#outside'
-      photo_windows: *id005
-      photo_facade: *id006
-      lamps_entity: light.front_lights
-      photo_lamps: *id007
-      photo_dusk_lamps: *id008
-      photo_twinkle: *id009
-      photo_wreath: *id010
-      photo_ev: *id011
-      windows: *id012
-      grid_options:
-        columns: 12
-    visibility: &id013
+    visibility: &id003
     - condition: screen
       media_query: '(max-width: 999px)'
   - type: grid
@@ -667,30 +539,60 @@ views:
         navigation_path: /family-home/calendar
       grid_options:
         columns: 12
-    visibility: *id013
+    visibility: *id003
   - type: grid
     cards:
     - type: heading
       heading: Quick actions
       heading_style: title
       icon: mdi:flash
-    - *id014
-    - *id015
-    - *id016
-    - *id017
-    - *id018
-    - *id019
-    - *id020
-    - *id021
-    visibility: *id013
+    - *id004
+    - *id005
+    - *id006
+    - *id007
+    - *id008
+    - *id009
+    - *id010
+    - *id011
+    visibility: *id003
+  - type: grid
+    cards:
+    - type: heading
+      heading: Model Y
+      heading_style: title
+      icon: mdi:car-electric
+    - type: custom:ev-card
+      mode: compact
+      name: Model Y
+      navigate: '#car'
+      grid_options:
+        columns: 12
+    visibility: *id003
+  - type: grid
+    cards:
+    - type: heading
+      heading: Front door
+      heading_style: title
+      icon: mdi:doorbell-video
+    - type: picture-entity
+      entity: camera.front_doorbell
+      name: Front door
+      camera_view: auto
+      show_state: false
+      fit_mode: cover
+      tap_action:
+        action: more-info
+      grid_options:
+        columns: 12
+    visibility: *id003
   - type: grid
     cards:
     - type: custom:house-rooms-card
       title: Rooms
-      floors: *id022
+      floors: *id012
       grid_options:
         columns: 12
-    visibility: *id013
+    visibility: *id003
   - type: grid
     cards:
     - type: heading
@@ -753,7 +655,7 @@ views:
         navigation_path: /family-home/calendar
       grid_options:
         columns: 6
-    visibility: *id013
+    visibility: *id003
   - type: grid
     cards:
     - type: heading
@@ -776,7 +678,7 @@ views:
       styles: '.bubble-icon { color: #38BDF8 !important; }'
       grid_options:
         columns: 12
-    visibility: *id013
+    visibility: *id003
   - type: grid
     cards:
     - type: custom:house-weather-card
@@ -784,7 +686,7 @@ views:
       name: Mars, PA
       grid_options:
         columns: 12
-    visibility: *id013
+    visibility: *id003
   - type: grid
     cards:
     - type: heading
@@ -797,20 +699,7 @@ views:
       privacy: true
       grid_options:
         columns: 12
-    visibility: *id013
-  - type: grid
-    cards:
-    - type: heading
-      heading: Model Y
-      heading_style: title
-      icon: mdi:car-electric
-    - type: custom:ev-card
-      mode: compact
-      name: Model Y
-      navigate: '#car'
-      grid_options:
-        columns: 12
-    visibility: *id013
+    visibility: *id003
   - type: grid
     cards:
     - type: custom:bubble-card
@@ -1441,6 +1330,133 @@ views:
       name: Outside
       icon: mdi:home-outline
       cards:
+      - type: custom:house-hero-card
+        caption: Herrmann Estate
+        height: 300
+        image: /local/house.jpg
+        image_size:
+        - 2576
+        - 1450
+        view:
+        - 560
+        - 130
+        - 2190
+        - 1080
+        holiday: switch.holiday_lights
+        outside: light.outside_lights
+        car: sensor.car_charging_status
+        photo_windows:
+        - name: Sophie (left)
+          entity: light.sophie_room_lights
+          x: 1274
+          y: 521
+          w: 60
+          h: 108
+        - name: Sophie (right)
+          entity: light.sophie_room_lights
+          x: 1421
+          y: 521
+          w: 60
+          h: 108
+        - name: Foyer
+          entity: null
+          x: 1604
+          y: 521
+          w: 60
+          h: 108
+        - name: Preston (left)
+          entity: light.preston_room_lights
+          x: 1787
+          y: 521
+          w: 61
+          h: 108
+        - name: Preston (right)
+          entity: light.preston_room_lights
+          x: 1935
+          y: 521
+          w: 62
+          h: 108
+        - name: Over garage
+          entity: light.game_room_light
+          x: 944
+          y: 549
+          w: 44
+          h: 72
+        - name: Lyss's office
+          entity: light.lyss_office_lights
+          x: 1822
+          y: 745
+          w: 174
+          h: 140
+        photo_facade:
+        - - 676
+          - 990
+        - - 668
+          - 688
+        - - 968
+          - 402
+        - - 1205
+          - 640
+        - - 1198
+          - 488
+        - - 1384
+          - 306
+        - - 1563
+          - 482
+        - - 1712
+          - 482
+        - - 1886
+          - 300
+        - - 2088
+          - 490
+        - - 2072
+          - 500
+        - - 2072
+          - 990
+        lamps_entity: light.front_lights
+        photo_lamps:
+        - - 705
+          - 790
+        - - 1205
+          - 795
+        - - 1523
+          - 800
+        photo_dusk_lamps:
+        - - 1695
+          - 768
+        photo_twinkle:
+        - - 1790
+          - 900
+          - 2110
+          - 1000
+          - 26
+        - - 560
+          - 930
+          - 700
+          - 990
+          - 8
+        - - 1560
+          - 930
+          - 1640
+          - 990
+          - 6
+        photo_wreath:
+        - 1640
+        - 822
+        - 34
+        photo_ev:
+        - 1240
+        - 950
+        - 280
+        - 70
+        windows:
+          up1: light.parker_room_lights
+          up2: light.preston_room_lights
+          up3: light.game_room_light
+          up4: light.master_bedroom_lights
+          down1: light.living_room_lights
+          down2: light.dining_room_lights
+          down3: light.kitchen_lights
       - type: custom:bubble-card
         card_type: separator
         name: Lights
@@ -1602,7 +1618,7 @@ views:
         name: Model Y
       grid_options:
         columns: 12
-    - &id024
+    - &id014
       type: custom:house-nav-card
       base: /family-home
       items:
@@ -1640,7 +1656,7 @@ views:
       days: 7
     - type: custom:calendar-card-pro
       config_version: 6
-      entities: *id023
+      entities: *id013
       view: column
       days_to_show: 7
       start_date: start_of_week
@@ -1708,7 +1724,7 @@ views:
           action: url
           url_path: https://claude.ai/artifact/GoWUmCecTf1ykWQFtJiaq9
         styles: '.bubble-icon { color: #EF4444 !important; }'
-    - *id024
+    - *id014
 - title: Star Jar
   path: star-jar
   icon: mdi:star-face
@@ -1763,5 +1779,5 @@ views:
         columns: 12
   - type: grid
     cards:
-    - *id024
+    - *id014
     column_span: 3

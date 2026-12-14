@@ -520,6 +520,8 @@ popups = [
         ]),
     ]),
     popup("#outside", "Outside", "mdi:home-outline", [
+        # the living picture of the house: lights, holiday lights and the car show up on it
+        {k: v for k, v in dict(HERO, height=300).items() if k != "navigate"},
         *group("Lights", "mdi:outdoor-lamp", [
             toggle("light.outside_lights", "Outside lights", "mdi:outdoor-lamp", C["light"]),
             toggle("switch.holiday_lights", "All holiday", "mdi:pine-tree", C["holiday"]),
@@ -569,18 +571,27 @@ COMFORT = {"type": "vertical-stack", "cards": [
 ]}
 
 ROOMS_COMPACT = dict(ROOMS_CARD, compact=True)
-HERO_FILL = dict(HERO, height="fill")
+EV_TILE = {"type": "custom:ev-card", "mode": "compact", "name": "Model Y", "navigate": "#car"}
+MONEY_TILE = {"type": "custom:money-card", "mode": "compact", "navigate": "#money", "privacy": True}
+DOOR_CAM = {"type": "picture-entity", "entity": "camera.front_doorbell", "name": "Front door",
+            "camera_view": "auto", "show_state": False, "fit_mode": "cover",
+            "tap_action": {"action": "more-info"}}
 
 # Wall iPads (landscape, 13" and 11"): one screen, no scrolling. Everything the family
 # needs at a glance or with one tap; money and the car live behind the nav bar.
 PANEL = {"type": "custom:house-panel-card", "offset": 112, "gap": 14,
          "breakpoints": [
+             # 11" (and 13" portrait): the car fills the left slot
              {"min_width": 1000, "columns": "1.3fr 1fr 0.9fr", "rows": "auto minmax(0, 1fr) auto",
-              "areas": ["header header header", "hero today rooms", "quick comfort rooms"]},
+              "areas": ["header header header", "car today rooms", "quick comfort rooms"]},
+             # 13" landscape: car and money stacked
+             {"min_width": 1300, "columns": "1.3fr 1fr 0.9fr", "rows": "auto auto minmax(0, 1fr) auto",
+              "areas": ["header header header", "car today rooms", "money today rooms", "quick comfort rooms"]},
          ],
          "cards": [
              {"area": "header", "card": HEADER_CARD, "fit": "auto"},
-             {"area": "hero", "card": HERO_FILL},
+             {"area": "car", "card": EV_TILE, "fit": "auto"},
+             {"area": "money", "card": MONEY_TILE, "fit": "auto", "show_from": 1300},
              {"area": "today", "card": TODAY_LIST, "scroll": True},
              {"area": "rooms", "card": ROOMS_COMPACT},
              {"area": "quick", "card": QUICK_GRID, "fit": "auto"},
@@ -597,15 +608,16 @@ home_sections = [
     # wall iPads
     span({"type": "grid", "visibility": WIDE, "cards": [full(PANEL)]}, 4),
     # phones: one scrolling column, most-used first
-    narrow({"type": "grid", "cards": [full(HEADER_CARD), full(dict(HERO, height=240))]}),
+    narrow({"type": "grid", "cards": [full(HEADER_CARD)]}),
     narrow(today),
     narrow(quick),
+    narrow(car),
+    narrow({"type": "grid", "cards": [heading("Front door", "mdi:doorbell-video"), full(DOOR_CAM)]}),
     narrow({"type": "grid", "cards": [full(ROOMS_CARD)]}),
     narrow(household),
     narrow(climate),
     narrow({"type": "grid", "cards": [full(WEATHER)]}),
     narrow(money),
-    narrow(car),
     # pop-ups + nav (always present)
     {"type": "grid", "cards": [full(p) for p in popups + [money_popup, car_popup]] + [full(NAV)]},
 ]
