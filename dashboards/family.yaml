@@ -151,9 +151,9 @@ views:
           - 1450
           view: &id004
           - 560
-          - 270
-          - 2200
-          - 1000
+          - 130
+          - 2190
+          - 1080
           holiday: switch.holiday_lights
           outside: light.outside_lights
           car: sensor.car_charging_status

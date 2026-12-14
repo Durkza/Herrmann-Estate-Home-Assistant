@@ -896,14 +896,18 @@ class HouseHeroCard extends HTMLElement {
         .cap { position:absolute; left:18px; bottom:14px; font-size: 13px; font-weight:600; color: rgba(255,255,255,.92);
           text-shadow: 0 1px 8px rgba(0,0,0,.7); }
         .shade { position:absolute; inset:auto 0 0 0; height: 40%; background: linear-gradient(0deg, rgba(0,0,0,.35), transparent); pointer-events:none; }
+        .fade { position:absolute; inset:0; overflow:hidden; border-radius: inherit; }
+        ${c.blend !== false ? ".shade { display:none; }" : ""}
       </style>
       <ha-card>
+        <div class="fade">
         <div class="stage">
           <img src="${c.image}" alt="">
           <div class="tint"></div>
           ${facade}${up}${wins}${lamps}${ev}${garland}${twinkle}
         </div>
         ${precip}
+        </div>
         <div class="shade"></div>
         ${c.caption ? `<div class="cap">${c.caption}</div>` : ""}
       </ha-card>`;
@@ -928,13 +932,31 @@ class HouseHeroCard extends HTMLElement {
     const W = card.clientWidth, H = card.clientHeight;
     if (!W || !H) return;
     const view = this._config.view; // [x1, y1, x2, y2] region to keep in frame
+    const blend = this._config.blend !== false;
     let k = Math.max(W / IW, H / IH);
-    if (view) k = Math.max(k, Math.min(W / (view[2] - view[0]), H / (view[3] - view[1])));
+    if (view) {
+      const fitView = Math.min(W / (view[2] - view[0]), H / (view[3] - view[1]));
+      // blended: fit the house region and let the soft edges do the rest
+      k = blend ? fitView : Math.max(k, fitView);
+    }
     k *= this._config.zoom || 1;
     const sw = IW * k, sh = IH * k;
-    const left = Math.min(0, Math.max(W - sw, W / 2 - fx * sw));
-    const top = Math.min(0, Math.max(H - sh, H / 2 - fy * sh));
+    const clamp = !(blend && view);
+    const left = clamp ? Math.min(0, Math.max(W - sw, W / 2 - fx * sw)) : W / 2 - fx * sw;
+    const top = clamp ? Math.min(0, Math.max(H - sh, H / 2 - fy * sh)) : H / 2 - fy * sh;
     Object.assign(stage.style, { width: `${sw}px`, height: `${sh}px`, left: `${left}px`, top: `${top}px` });
+    if (blend && view) {
+      // the house dissolves into the card's glass: soft fades at the region's edges
+      const x0 = view[0] * k, x1 = view[2] * k, y0 = view[1] * k, y1 = view[3] * k;
+      const vw = x1 - x0, vh = y1 - y0;
+      const px = (v) => `${v.toFixed(0)}px`;
+      const vert = `linear-gradient(to bottom, transparent ${px(y0)}, #000 ${px(y0 + vh * 0.18)}, #000 ${px(y1 - vh * 0.14)}, transparent ${px(y1)})`;
+      const hori = `linear-gradient(to right, transparent ${px(x0)}, #000 ${px(x0 + vw * 0.07)}, #000 ${px(x1 - vw * 0.07)}, transparent ${px(x1)})`;
+      stage.style.webkitMaskImage = `${vert}, ${hori}`;
+      stage.style.webkitMaskComposite = "source-in";
+      stage.style.maskImage = `${vert}, ${hori}`;
+      stage.style.maskComposite = "intersect";
+    }
   }
 
   getGridOptions() {

@@ -303,7 +303,7 @@ HEADER_CARD = {
 # Your house: www/house.jpg (front photo, 2576x1450). Coordinates are photo pixels.
 # Windows glow when their room's lights are on; edit the room for each window here.
 HERO = {"type": "custom:house-hero-card", "caption": "Herrmann Estate", "height": 360,
-        "image": "/local/house.jpg", "image_size": [2576, 1450], "view": [560, 270, 2200, 1000],
+        "image": "/local/house.jpg", "image_size": [2576, 1450], "view": [560, 130, 2190, 1080],
         "holiday": "switch.holiday_lights", "outside": "light.outside_lights",
         "car": "sensor.car_charging_status", "navigate": "#outside",
         "photo_windows": [
