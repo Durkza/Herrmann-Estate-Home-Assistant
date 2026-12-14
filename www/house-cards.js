@@ -13,6 +13,7 @@
  *   custom:house-group-card    a card of device rows (Home Detail, Network, Basement)
  *   custom:house-vacuum-card   robot vacuum: status, clean all / dock, one room
  *   custom:house-media-card    Spotify now playing + TVs and speakers
+ *   custom:house-vacmap-card   the Roborock's live floor-plan map
  */
 
 const HC = {
@@ -2383,7 +2384,67 @@ class HouseMediaCard extends HTMLElement {
   }
 }
 
+/* ------------------------------------------------------------- vacuum floor plan */
+/* custom:house-vacmap-card  entity (vacuum), map (Roborock "Map" image entity), map_select (Roborock "Selected map"),
+   area (cleaning area sensor). The live map from the Roborock integration: where the robot is and what it has
+   cleaned. Pick the layers (vacuum position, cleaned area, path) in the Roborock integration's options. */
+class HouseVacmapCard extends HTMLElement {
+  setConfig(config) {
+    if (!config.map) throw new Error("map is required");
+    this._config = { name: "Floor plan", ...config };
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+  }
+  getCardSize() { return 5; }
+  set hass(hass) {
+    this._hass = hass;
+    const c = this._config;
+    const key = [c.entity, c.map, c.map_select, c.area].map((e) => e && (hass.states[e]?.state + (hass.states[e]?.attributes?.entity_picture || ""))).join("|");
+    if (key !== this._key) { this._key = key; this._render(); }
+  }
+  _render() {
+    const h = this._hass, c = this._config;
+    const img = h.states[c.map];
+    const vac = c.entity && h.states[c.entity];
+    const sel = c.map_select && h.states[c.map_select];
+    const s = vac?.state;
+    const label = { docked: "Docked", cleaning: "Cleaning", returning: "Heading home", paused: "Paused", idle: "Idle", error: "Needs help" }[s] || hgCap(s || "");
+    const col = s === "error" ? HC.alert : s === "cleaning" ? "#38BDF8" : s === "returning" || s === "paused" ? HC.attention : HC.ok;
+    const area = c.area ? hgText(h.states[c.area]) : "";
+    const pic = img?.attributes?.entity_picture;
+    const src = pic ? `${pic}${pic.includes("?") ? "&" : "?"}v=${encodeURIComponent(img.state)}` : "";
+    const opts = sel?.attributes?.options || [];
+    this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}
+      :host { height: 100%; }
+      ha-card { height: 100%; box-sizing: border-box; padding: 14px 16px 12px; display:flex; flex-direction:column; gap: 10px; min-height: 0; }
+      .head { display:flex; align-items:center; gap: 8px; white-space: nowrap; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--secondary-text-color); }
+      .head ha-icon { --mdc-icon-size: 17px; }
+      .st { margin-left: auto; display:flex; align-items:center; gap: 6px; text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 13px; min-width: 0; overflow: hidden; color: var(--primary-text-color); }
+      .st i { width: 8px; height: 8px; border-radius: 50%; background: ${col}; box-shadow: 0 0 8px ${col}; }
+      .map { flex: 1; min-height: 120px; border-radius: 16px; position: relative; overflow: hidden; cursor: pointer;
+        background: color-mix(in srgb, var(--primary-text-color) 5%, transparent); display:grid; place-items:center; }
+      .map img { position:absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); object-fit: contain; }
+      .map .none { font-size: 13px; color: var(--secondary-text-color); text-align:center; padding: 0 16px; }
+      .foot { display:flex; align-items:center; gap: 6px; flex-wrap: wrap; font-size: 12.5px; color: var(--secondary-text-color); }
+      .foot button { padding: 6px 11px; border-radius: 99px; font-size: 12.5px; font-weight: 600; color: var(--primary-text-color);
+        background: color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
+      .foot button.on { background: #f1f5f9; color: #111; }
+      .foot .note { margin-left: auto; white-space: nowrap; }
+      @media (max-height: 900px) { .foot .note { display:none; } }
+    </style><ha-card>
+      <div class="head"><ha-icon icon="mdi:floor-plan"></ha-icon>${c.name}${vac ? `<span class="st"><i></i>${label}${s === "cleaning" && area ? ` · ${area}` : ""}</span>` : ""}</div>
+      <div class="map" data-more="${c.map}">${src ? `<img src="${src}" alt="Vacuum map">` : `<span class="none">The live map shows here once the Roborock integration is added</span>`}</div>
+      <div class="foot">${opts.length > 1 ? opts.map((o) => `<button class="${o === sel.state ? "on" : ""}" data-map="${o}">${o}</button>`).join("") : ""}
+        <span class="note">${s === "cleaning" ? "Live · updates every 30 sec" : "Last clean shown"}</span></div>
+    </ha-card>`;
+    const root = this.shadowRoot;
+    root.querySelector("[data-more]")?.addEventListener("click", () => hcMoreInfo(this, c.map));
+    root.querySelectorAll("[data-map]").forEach((b) => b.addEventListener("click", () =>
+      h.callService("select", "select_option", { entity_id: c.map_select, option: b.dataset.map })));
+  }
+}
+
 customElements.define("house-group-card", HouseGroupCard);
+customElements.define("house-vacmap-card", HouseVacmapCard);
 customElements.define("house-vacuum-card", HouseVacuumCard);
 customElements.define("house-media-card", HouseMediaCard);
 customElements.define("house-panel-card", HousePanelCard);

@@ -20,7 +20,7 @@ views:
   sections:
   - type: grid
     visibility: &id009
-    - &id036
+    - &id037
       condition: screen
       media_query: '(min-width: 1000px)'
     cards:
@@ -221,35 +221,35 @@ views:
           type: custom:calendar-card-pro
           config_version: 6
           entities:
-          - &id020
+          - &id021
             entity: calendar.family
             accent_color: '#14B8A6'
             name: Family
-          - &id021
+          - &id022
             entity: calendar.paul
             accent_color: '#3B82F6'
             name: Paul
-          - &id022
+          - &id023
             entity: calendar.lyss
             accent_color: '#EC4899'
             name: Lyss
-          - &id023
+          - &id024
             entity: calendar.parker
             accent_color: '#22C55E'
             name: Parker
-          - &id024
+          - &id025
             entity: calendar.preston
             accent_color: '#0EA5E9'
             name: Preston
-          - &id025
+          - &id026
             entity: calendar.sophie
             accent_color: '#A855F7'
             name: Sophie
-          - &id026
+          - &id027
             entity: calendar.school
             accent_color: '#EAB308'
             name: School
-          - &id027
+          - &id028
             entity: calendar.events
             accent_color: '#F97316'
             name: Events
@@ -495,7 +495,7 @@ views:
     cards:
     - *id002
     visibility: &id003
-    - &id038
+    - &id039
       condition: screen
       media_query: '(max-width: 999px)'
   - type: grid
@@ -1682,7 +1682,7 @@ views:
           styles: '.bubble-icon { color: #8D7BFF !important; }'
       grid_options:
         columns: 12
-    - &id019
+    - &id020
       type: custom:house-nav-card
       base: /family-home
       items: *id008
@@ -1756,7 +1756,7 @@ views:
             grid_options:
               columns: 12
           fit: auto
-        - card: &id013
+        - card: &id014
             type: custom:house-group-card
             title: Laundry & kitchen
             icon: mdi:washing-machine
@@ -1784,7 +1784,7 @@ views:
           grow: 1
       - area: c2
         stack:
-        - card: &id014
+        - card: &id015
             type: custom:house-group-card
             title: Air & comfort
             icon: mdi:air-filter
@@ -1833,7 +1833,7 @@ views:
             grid_options:
               columns: 12
           fit: auto
-        - card: &id018
+        - card: &id019
             type: custom:house-group-card
             title: Safety
             icon: mdi:shield-home
@@ -1866,7 +1866,7 @@ views:
           grow: 1
       - area: c3
         stack:
-        - card: &id015
+        - card: &id016
             type: custom:house-group-card
             title: Kids' rooms
             icon: mdi:teddy-bear
@@ -1903,7 +1903,7 @@ views:
             grid_options:
               columns: 12
           fit: auto
-        - card: &id017
+        - card: &id018
             type: custom:house-group-card
             title: Outside
             icon: mdi:pine-tree
@@ -1944,19 +1944,31 @@ views:
               columns: 12
           grow: 1
       - area: c4
-        card: &id016
-          type: custom:house-media-card
-          name: Music
-          entity: media_player.spotify_paul
-          players:
-          - entity: media_player.living_room_tv
-            name: Living room TV
-            icon: mdi:television
-          - entity: media_player.pauls_office_display
-            name: Paul's office display
-            icon: mdi:monitor-speaker
-          grid_options:
-            columns: 12
+        stack:
+        - card: &id017
+            type: custom:house-media-card
+            name: Music
+            entity: media_player.spotify_paul
+            players:
+            - entity: media_player.living_room_tv
+              name: Living room TV
+              icon: mdi:television
+            - entity: media_player.pauls_office_display
+              name: Paul's office display
+              icon: mdi:monitor-speaker
+            grid_options:
+              columns: 12
+          fit: auto
+        - card: &id013
+            type: custom:house-vacmap-card
+            name: Floor plan
+            entity: vacuum.robot_vacuum
+            map: image.robot_vacuum_map
+            map_select: select.robot_vacuum_selected_map
+            area: sensor.robot_vacuum_cleaning_area
+            grid_options:
+              columns: 12
+          grow: 1
       grid_options:
         columns: full
     column_span: 4
@@ -1995,6 +2007,10 @@ views:
   - type: grid
     cards:
     - *id019
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id020
 - title: Calendar
   path: calendar
   icon: mdi:calendar-heart
@@ -2024,8 +2040,7 @@ views:
         card:
           type: custom:calendar-card-pro
           config_version: 6
-          entities: &id028
-          - *id020
+          entities: &id029
           - *id021
           - *id022
           - *id023
@@ -2033,6 +2048,7 @@ views:
           - *id025
           - *id026
           - *id027
+          - *id028
           view: column
           days_to_show: 7
           start_date: start_of_week
@@ -2042,9 +2058,9 @@ views:
           show_empty_days: true
           show_past_events: true
           past_event_opacity: 55
-          day_tap_action: &id029
+          day_tap_action: &id030
             action: add-event
-          weather: &id030
+          weather: &id031
             entity: weather.forecast_home
             position: date
             date:
@@ -2053,7 +2069,7 @@ views:
               show_low_temp: true
               icon_size: 18px
               font_size: 13px
-          toolbar: &id031
+          toolbar: &id032
             show: true
             legend: chips
             refresh: false
@@ -2066,7 +2082,7 @@ views:
             - month
             - list
             search: false
-          column: &id032
+          column: &id033
             lanes: false
             event_background_opacity: 26
             weather:
@@ -2076,16 +2092,16 @@ views:
             event_font_size: 15px
             time_font_size: 13px
             today_background_color: 'color-mix(in srgb, #8D7BFF 12%, transparent)'
-          time_grid: &id033
+          time_grid: &id034
             start_time: 07:00
             end_time: '21:00'
             hour_height: 56px
-          month: &id034
+          month: &id035
             weekday_font_size: 14px
           card_height: 100%
         card_css: '.event:has(.empty-day-title) { display: none !important; }'
       - area: dinners
-        card: &id035
+        card: &id036
           type: custom:house-dinners-card
           entity: calendar.meals
           url: https://claude.ai/artifact/GoWUmCecTf1ykWQFtJiaq9
@@ -2104,7 +2120,7 @@ views:
     cards:
     - type: custom:calendar-card-pro
       config_version: 6
-      entities: *id028
+      entities: *id029
       view: list
       days_to_show: 7
       start_date: start_of_week
@@ -2114,23 +2130,23 @@ views:
       show_empty_days: true
       show_past_events: true
       past_event_opacity: 55
-      day_tap_action: *id029
-      weather: *id030
-      toolbar: *id031
-      column: *id032
-      time_grid: *id033
-      month: *id034
+      day_tap_action: *id030
+      weather: *id031
+      toolbar: *id032
+      column: *id033
+      time_grid: *id034
+      month: *id035
       card_height: auto
       grid_options:
         columns: 12
     visibility: *id003
   - type: grid
     cards:
-    - *id035
+    - *id036
     visibility: *id003
   - type: grid
     cards:
-    - *id019
+    - *id020
 - title: Star Jar
   path: star-jar
   icon: mdi:star-face
@@ -2140,7 +2156,7 @@ views:
   sections:
   - type: grid
     visibility:
-    - *id036
+    - *id037
     - condition: state
       entity: input_boolean.star_jar_sophie
       state_not: 'on'
@@ -2185,7 +2201,7 @@ views:
           fullscreen: true
         scroll: true
       - area: grown
-        card: &id037
+        card: &id038
           type: vertical-stack
           cards:
           - type: entities
@@ -2206,8 +2222,8 @@ views:
     column_span: 4
   - type: grid
     visibility:
-    - *id036
-    - &id039
+    - *id037
+    - &id040
       condition: state
       entity: input_boolean.star_jar_sophie
       state: 'on'
@@ -2252,7 +2268,7 @@ views:
           fullscreen: true
         scroll: true
       - area: sophie
-        card: &id040
+        card: &id041
           type: custom:star-jar-card
           child: sophie
           name: Sophie
@@ -2266,7 +2282,7 @@ views:
             columns: 12
         scroll: true
       - area: grown
-        card: *id037
+        card: *id038
         scroll: true
       grid_options:
         columns: full
@@ -2306,21 +2322,21 @@ views:
     visibility: *id003
   - type: grid
     visibility:
-    - *id038
     - *id039
-    cards:
     - *id040
+    cards:
+    - *id041
   - type: grid
     cards:
     - type: heading
       heading: For grown-ups
       heading_style: title
       icon: mdi:account-supervisor
-    - *id037
+    - *id038
     visibility: *id003
   - type: grid
     cards:
-    - *id019
+    - *id020
 - title: Money
   path: money
   icon: mdi:cash
@@ -2350,11 +2366,11 @@ views:
           type: custom:money-card
           mode: full
           privacy: true
-          reveal_users: &id041
+          reveal_users: &id042
           - Paul
           - Lyss
           reveal_default: true
-          categories: &id042
+          categories: &id043
           - key: groceries
             name: Groceries
             icon: mdi:cart-outline
@@ -2367,7 +2383,7 @@ views:
           - key: shopping
             name: Shopping
             icon: mdi:shopping-outline
-          rentals: &id043
+          rentals: &id044
           - key: 234_maple_ridge_income
             name: 234 Maple Ridge
           - key: 236_maple_ridge_income
@@ -2384,10 +2400,10 @@ views:
           type: custom:money-card
           mode: full
           privacy: true
-          reveal_users: *id041
+          reveal_users: *id042
           reveal_default: true
-          categories: *id042
-          rentals: *id043
+          categories: *id043
+          rentals: *id044
           bills: calendar.bills
           parts:
           - flow
@@ -2401,10 +2417,10 @@ views:
           type: custom:money-card
           mode: full
           privacy: true
-          reveal_users: *id041
+          reveal_users: *id042
           reveal_default: true
-          categories: *id042
-          rentals: *id043
+          categories: *id043
+          rentals: *id044
           bills: calendar.bills
           parts:
           - rentals
@@ -2420,10 +2436,10 @@ views:
           type: custom:money-card
           mode: full
           privacy: true
-          reveal_users: *id041
+          reveal_users: *id042
           reveal_default: true
-          categories: *id042
-          rentals: *id043
+          categories: *id043
+          rentals: *id044
           bills: calendar.bills
           parts:
           - flow
@@ -2436,10 +2452,10 @@ views:
           type: custom:money-card
           mode: full
           privacy: true
-          reveal_users: *id041
+          reveal_users: *id042
           reveal_default: true
-          categories: *id042
-          rentals: *id043
+          categories: *id043
+          rentals: *id044
           bills: calendar.bills
           parts:
           - rentals
@@ -2461,10 +2477,10 @@ views:
     - type: custom:money-card
       mode: full
       privacy: true
-      reveal_users: *id041
+      reveal_users: *id042
       reveal_default: true
-      categories: *id042
-      rentals: *id043
+      categories: *id043
+      rentals: *id044
       bills: calendar.bills
       grid_options:
         columns: 12
@@ -2480,7 +2496,7 @@ views:
     visibility: *id003
   - type: grid
     cards:
-    - *id019
+    - *id020
 - title: Hedwig
   path: hedwig
   icon: mdi:car-electric
@@ -2667,7 +2683,7 @@ views:
     visibility: *id003
   - type: grid
     cards:
-    - *id019
+    - *id020
 - title: Network
   path: network
   icon: mdi:lan
@@ -2694,7 +2710,7 @@ views:
         fit: auto
       - area: net
         stack:
-        - card: &id044
+        - card: &id045
             type: custom:house-group-card
             title: Internet
             icon: mdi:web
@@ -2732,7 +2748,7 @@ views:
             grid_options:
               columns: 12
           fit: auto
-        - card: &id045
+        - card: &id046
             type: custom:house-group-card
             title: Wi-Fi
             icon: mdi:wifi
@@ -2763,7 +2779,7 @@ views:
               columns: 12
           grow: 1
       - area: unifi
-        card: &id046
+        card: &id047
           type: custom:house-group-card
           title: UniFi devices
           icon: mdi:access-point-network
@@ -2813,7 +2829,7 @@ views:
           grid_options:
             columns: 12
       - area: server
-        card: &id047
+        card: &id048
           type: custom:house-group-card
           title: Unraid server
           icon: mdi:server
@@ -2874,10 +2890,6 @@ views:
     visibility: *id003
   - type: grid
     cards:
-    - *id044
-    visibility: *id003
-  - type: grid
-    cards:
     - *id045
     visibility: *id003
   - type: grid
@@ -2890,7 +2902,11 @@ views:
     visibility: *id003
   - type: grid
     cards:
-    - *id019
+    - *id048
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id020
 - title: Basement
   path: basement
   icon: mdi:home-floor-b
@@ -2917,7 +2933,7 @@ views:
         fit: auto
       - area: theater
         stack:
-        - card: &id048
+        - card: &id049
             type: custom:house-actions-card
             columns: 3
             tiles: true
@@ -2937,7 +2953,7 @@ views:
             grid_options:
               columns: 12
           fit: auto
-        - card: &id049
+        - card: &id050
             type: custom:house-group-card
             title: Theater
             icon: mdi:theater
@@ -2966,7 +2982,7 @@ views:
           grow: 1
       - area: bar
         stack:
-        - card: &id050
+        - card: &id051
             type: custom:house-group-card
             title: Bar
             icon: mdi:glass-cocktail
@@ -2988,7 +3004,7 @@ views:
             grid_options:
               columns: 12
           fit: auto
-        - card: &id051
+        - card: &id052
             type: custom:house-group-card
             title: Bedroom & bath
             icon: mdi:bed
@@ -3011,7 +3027,7 @@ views:
               columns: 12
           grow: 1
       - area: utility
-        card: &id052
+        card: &id053
           type: custom:house-group-card
           title: Utility & storage
           icon: mdi:water-pump
@@ -3054,10 +3070,6 @@ views:
     visibility: *id003
   - type: grid
     cards:
-    - *id048
-    visibility: *id003
-  - type: grid
-    cards:
     - *id049
     visibility: *id003
   - type: grid
@@ -3074,4 +3086,8 @@ views:
     visibility: *id003
   - type: grid
     cards:
-    - *id019
+    - *id053
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id020

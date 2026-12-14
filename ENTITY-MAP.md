@@ -169,6 +169,7 @@ If a Monarch account or category is renamed, update the keyword lists in `money.
 | Thing | Entity ID | How it's added |
 | --- | --- | --- |
 | Roborock status, battery, last clean, area | `vacuum.robot_vacuum`, `sensor.robot_vacuum_battery`, `sensor.robot_vacuum_last_clean_end`, `sensor.robot_vacuum_cleaning_area` | Roborock. Then open the vacuum > gear > **Map vacuum segments to areas** so "Clean one room" works |
+| Roborock live map | `image.robot_vacuum_map`, `select.robot_vacuum_selected_map` | Roborock "Map" image (one per floor map) and "Selected map". In the integration's options turn on the Vacuum position, Cleaned area and Path layers |
 | Roborock parts | `sensor.robot_vacuum_main_brush_time_left`, `_side_brush_time_left`, `_filter_time_left` | Roborock |
 | Washer / dryer time left | `sensor.washer_remaining_time`, `sensor.dryer_remaining_time` | LG ThinQ |
 | Pura diffusers | `switch.living_room_pura`, `switch.master_bedroom_pura` (one per diffuser) | HACS: Pura |
