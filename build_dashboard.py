@@ -691,42 +691,84 @@ CAL_ENTITIES = [
 # Panel view so the week gets the full width of the 13" iPad
 # Skylight-style week: person-colored events, legend chips to filter by person,
 # tap a day to add an event, to-do lists in a side rail. Panel view = full width.
-calendar_panel = {"type": "vertical-stack", "cards": [
-    {"type": "custom:house-weather-card", "entity": "weather.forecast_home", "layout": "strip", "days": 7},
-    {
-        "type": "custom:calendar-card-pro",
-        "config_version": 6,
-        "entities": CAL_V6,
-        "view": "column",
-        "days_to_show": 7,
-        "start_date": "start_of_week",
-        "first_day_of_week": "sunday",
-        "filter_duplicates": True,
-        "show_progress_bar": True,
-        "show_empty_days": True,
-        "day_tap_action": {"action": "add-event"},
-        "weather_entity": "weather.forecast_home",
-        "toolbar": {"show": True, "legend": "chips", "refresh": False, "navigation": True, "add_event": True,
-                    "view_switcher": True, "view_switcher_layouts": ["column", "grid", "month", "list"],
-                    "search": False},
-        "column": {"lanes": True, "event_background_opacity": 22, "weather": {"position": "date"},
-                   "min_day_width": 96,
-                   "day_font_size": "26px", "event_font_size": "15px", "time_font_size": "13px",
-                   "today_background_color": "color-mix(in srgb, #8D7BFF 12%, transparent)"},
-        "time_grid": {"start_time": "07:00", "end_time": "21:00", "hour_height": "56px", "lanes": True},
-        "month": {"weekday_font_size": "14px"},
-        "todo_lists": ["todo.family_to_do", "todo.groceries"],
-        "todos": {"sidebar": "closed"},
-        "card_height": "calc(100vh - 330px)",
-    },
-    {"type": "grid", "columns": 2, "square": False, "cards": [
-        state("sensor.tonights_dinner", "Tonight's dinner", "mdi:silverware-fork-knife", C["meals"]),
-        bubble("button", button_type="name", name="Herrmann Kitchen", icon="mdi:chef-hat",
-               tap_action={"action": "url", "url_path": "https://claude.ai/artifact/GoWUmCecTf1ykWQFtJiaq9"},
-               styles=tint(C["meals"])),
-    ]},
-    NAV,
-]}
+KITCHEN_URL = "https://claude.ai/artifact/GoWUmCecTf1ykWQFtJiaq9"
+
+# Kids get their own colors: an event whose title names Parker, Preston or Sophie (e.g.
+# "Preston: Holiday concert") on the Family or School calendar shows in that kid's color,
+# with the "Name:" prefix trimmed. Paul's and Lyss's own calendars keep their colors.
+KIDS = [("Parker", C["parker"]), ("Preston", C["preston"]), ("Sophie", C["sophie"])]
+KIDS_RE = r"\b(" + "|".join(k for k, _ in KIDS) + r")\b"
+
+
+def kid_entries(entity):
+    out = []
+    for i, (kid, col) in enumerate(KIDS):
+        out.append({"entity": entity, "accent_color": col, "name": kid, "allowlist": rf"\b{kid}\b",
+                    "replace_pattern": rf"^{kid}\s*:\s*", "replace_with": "",
+                    "show_in_legend": entity == "calendar.family"})
+    return out
+
+
+CAL_WEEK = [
+    {"entity": "calendar.family", "accent_color": C["family"], "name": "Family", "blocklist": KIDS_RE},
+    {"entity": "calendar.paul", "accent_color": C["paul"], "name": "Paul"},
+    {"entity": "calendar.lyss", "accent_color": C["lyss"], "name": "Lyss"},
+    *kid_entries("calendar.family"),
+    {"entity": "calendar.school", "accent_color": C["school"], "name": "School", "blocklist": KIDS_RE},
+    *kid_entries("calendar.school"),
+    # dinners have their own row under the week
+]
+
+WEEK_CAL = {
+    "type": "custom:calendar-card-pro",
+    "config_version": 6,
+    "entities": CAL_WEEK,
+    "view": "column",
+    "days_to_show": 7,
+    "start_date": "start_of_week",
+    "first_day_of_week": "sunday",
+    "filter_duplicates": True,
+    "show_progress_bar": True,
+    "show_empty_days": True,
+    "day_tap_action": {"action": "add-event"},
+    "weather": {"entity": "weather.forecast_home", "position": "date",
+                "date": {"show_conditions": True, "show_high_temp": True, "show_low_temp": True,
+                         "icon_size": "18px", "font_size": "13px"}},
+    "toolbar": {"show": True, "legend": "chips", "refresh": False, "navigation": True, "add_event": True,
+                "view_switcher": True, "view_switcher_layouts": ["column", "grid", "month", "list"],
+                "search": False},
+    # Skylight style: one tall column per day, events stacked by time, colored by person
+    "column": {"lanes": False, "event_background_opacity": 26, "weather": {"position": "date"},
+               "min_day_width": 96,
+               "day_font_size": "26px", "event_font_size": "15px", "time_font_size": "13px",
+               "today_background_color": "color-mix(in srgb, #8D7BFF 12%, transparent)"},
+    "time_grid": {"start_time": "07:00", "end_time": "21:00", "hour_height": "56px"},
+    "month": {"weekday_font_size": "14px"},
+    "card_height": "100%",
+}
+DINNERS = {"type": "custom:house-dinners-card", "entity": "calendar.meals", "url": KITCHEN_URL, "color": C["meals"]}
+HEADER_PLAIN = dict(HEADER_CARD, chips=[])  # same header and tabs as Home, minus the alert chips
+
+# Wall iPads: header and tabs exactly where they sit on Home, the week fills the middle,
+# dinners along the bottom. Same panel offset as Home so nothing shifts between tabs.
+CAL_PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
+             "breakpoints": [{"min_width": 1000, "columns": "1fr", "rows": "auto minmax(0, 1fr) auto",
+                              "areas": ["header", "cal", "dinners"]}],
+             "cards": [
+                 {"area": "header", "card": HEADER_PLAIN, "fit": "auto"},
+                 # hide the "No events" placeholders so empty days are just open space
+                 {"area": "cal", "card": WEEK_CAL, "card_css": ".event:has(.empty-day-title) { display: none !important; }"},
+                 {"area": "dinners", "card": DINNERS, "fit": "auto"},
+             ]}
+
+calendar_sections = [
+    span({"type": "grid", "visibility": WIDE, "cards": [full(CAL_PANEL)]}, 4),
+    # phones: header, the week as a list, dinners, bottom bar
+    narrow({"type": "grid", "cards": [full(HEADER_PLAIN)]}),
+    narrow({"type": "grid", "cards": [full(dict(WEEK_CAL, view="list", card_height="auto"))]}),
+    narrow({"type": "grid", "cards": [full(DINNERS)]}),
+    {"type": "grid", "cards": [full(NAV_HOME)]},
+]
 
 # ---------------------------------------------------------------- star jar view
 def star_card(kid, name, avatar):
@@ -735,18 +777,29 @@ def star_card(kid, name, avatar):
             "fullscreen": True}
 
 
+GROWNUPS = {"type": "vertical-stack", "cards": [
+    {"type": "entities", "title": "Why the star?", "entities": ["input_text.star_jar_reason"]},
+    {"type": "markdown", "title": "Recent stars", "content":
+     "{% set ev = state_attr('sensor.star_jar_history', 'events') or [] %}"
+     "{% for e in ev[:12] %}**{{ e.when }}** · {{ e.what }}\n\n{% else %}No stars yet.{% endfor %}"},
+]}
+STAR_PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
+              "breakpoints": [{"min_width": 1000, "columns": "1fr 1fr 0.8fr", "rows": "auto minmax(0, 1fr)",
+                               "areas": ["header header header", "parker preston grown"]}],
+              "cards": [
+                  {"area": "header", "card": HEADER_PLAIN, "fit": "auto"},
+                  {"area": "parker", "card": star_card("parker", "Parker", "🦖"), "scroll": True},
+                  {"area": "preston", "card": star_card("preston", "Preston", "🚀"), "scroll": True},
+                  {"area": "grown", "card": GROWNUPS, "scroll": True},
+              ]}
+
 star_sections = [
-    {"type": "grid", "cards": [full(star_card("parker", "Parker", "🦖"))]},
-    {"type": "grid", "cards": [full(star_card("preston", "Preston", "🚀"))]},
-    {"type": "grid", "cards": [
-        heading("For grown-ups", "mdi:account-supervisor"),
-        full({"type": "entities", "title": "Why the star?",
-              "entities": ["input_text.star_jar_reason"]}),
-        full({"type": "markdown", "title": "Recent stars", "content":
-              "{% set ev = state_attr('sensor.star_jar_history', 'events') or [] %}"
-              "{% for e in ev[:12] %}**{{ e.when }}** · {{ e.what }}\n\n{% else %}No stars yet.{% endfor %}"}),
-    ]},
-    span({"type": "grid", "cards": [full(NAV)]}, 3),
+    span({"type": "grid", "visibility": WIDE, "cards": [full(STAR_PANEL)]}, 4),
+    narrow({"type": "grid", "cards": [full(HEADER_PLAIN)]}),
+    narrow({"type": "grid", "cards": [full(star_card("parker", "Parker", "🦖"))]}),
+    narrow({"type": "grid", "cards": [full(star_card("preston", "Preston", "🚀"))]}),
+    narrow({"type": "grid", "cards": [heading("For grown-ups", "mdi:account-supervisor"), full(GROWNUPS)]}),
+    {"type": "grid", "cards": [full(NAV_HOME)]},
 ]
 
 dash = {
@@ -758,10 +811,11 @@ dash = {
         {"title": "Home", "path": "home", "icon": "mdi:home", "type": "sections",
          "max_columns": 4, "dense_section_placement": True,
          "sections": home_sections},
-        {"title": "Calendar", "path": "calendar", "icon": "mdi:calendar-heart", "type": "panel",
-         "cards": [calendar_panel]},
+        # every view uses the same layout as Home so the header and tabs never move
+        {"title": "Calendar", "path": "calendar", "icon": "mdi:calendar-heart", "type": "sections",
+         "max_columns": 4, "dense_section_placement": True, "sections": calendar_sections},
         {"title": "Star Jar", "path": "star-jar", "icon": "mdi:star-face", "type": "sections",
-         "max_columns": 3, "sections": star_sections},
+         "max_columns": 4, "dense_section_placement": True, "sections": star_sections},
     ],
 }
 

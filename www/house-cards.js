@@ -949,6 +949,75 @@ class HouseWatchCard extends HTMLElement {
   }
 }
 
+/* ------------------------------------------------------------- week's dinners */
+/* custom:house-dinners-card  entity (meals calendar), url (Herrmann Kitchen), first_day (0 = Sunday)
+   One cell per day of this week with that night's dinner; tap opens the meal planner. */
+class HouseDinnersCard extends HTMLElement {
+  setConfig(config) {
+    this._config = { entity: "calendar.meals", first_day: 0, strip: "^(dinner)\\s*:\\s*", ...config };
+    this._events = [];
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+  }
+  connectedCallback() { this._tick = setInterval(() => this._load(), 15 * 60000); }
+  disconnectedCallback() { clearInterval(this._tick); }
+  set hass(hass) {
+    const first = !this._hass;
+    this._hass = hass;
+    const st = hass.states[this._config.entity]?.last_updated;
+    if (first || st !== this._st) { this._st = st; this._load(); }
+  }
+  getCardSize() { return 2; }
+  _week() {
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - ((d.getDay() - this._config.first_day + 7) % 7));
+    return d;
+  }
+  async _load() {
+    if (!this._hass) return;
+    const start = this._week(), end = new Date(start); end.setDate(end.getDate() + 7);
+    try {
+      this._events = await this._hass.callApi("GET",
+        `calendars/${this._config.entity}?start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`);
+    } catch (e) { this._events = []; }
+    this._render();
+  }
+  _render() {
+    const start = this._week();
+    const today = new Date().toDateString();
+    const re = new RegExp(this._config.strip, "i");
+    const cells = [...Array(7)].map((_, i) => {
+      const d = new Date(start); d.setDate(d.getDate() + i);
+      const ev = this._events.find((e) => {
+        const s = e.start?.dateTime || e.start?.date || e.start;
+        const sd = e.start?.date && !e.start?.dateTime ? new Date(s + "T00:00") : new Date(s);
+        return sd.toDateString() === d.toDateString();
+      });
+      const name = ev ? String(ev.summary || "").replace(re, "") : "";
+      return `<button class="day ${d.toDateString() === today ? "today" : ""} ${name ? "" : "none"}">
+        <i>${d.toLocaleDateString([], { weekday: "short" })}</i><b>${name || "Not planned"}</b></button>`;
+    }).join("");
+    this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}
+      ha-card { padding: 10px 12px; display:flex; align-items:stretch; gap: 10px; }
+      .lead { display:flex; align-items:center; gap: 10px; padding: 0 8px 0 4px; flex:none; cursor:pointer; }
+      .lead .ic { width: 40px; height: 40px; border-radius: 50%; display:grid; place-items:center; background: color-mix(in srgb, ${this._config.color || "#EF4444"} 24%, transparent); }
+      .lead .ic ha-icon { --mdc-icon-size: 22px; color: ${this._config.color || "#EF4444"}; }
+      .lead span { display:flex; flex-direction:column; line-height: 1.2; }
+      .lead b { font-size: 14.5px; } .lead em { font-style: normal; font-size: 12px; color: var(--secondary-text-color); }
+      .days { flex:1; display:grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 6px; }
+      .day { display:flex; flex-direction:column; gap: 2px; padding: 7px 10px; border-radius: 14px; min-width: 0;
+        background: color-mix(in srgb, var(--primary-text-color) 6%, transparent); }
+      .day i { font-style: normal; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--secondary-text-color); }
+      .day b { font-size: 13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .day.none b { font-weight: 500; color: var(--secondary-text-color); }
+      .day.today { background: color-mix(in srgb, ${this._config.color || "#EF4444"} 22%, transparent); }
+      @container (max-width: 700px) { .lead span { display:none; } .days { grid-template-columns: repeat(7, minmax(84px,1fr)); overflow-x:auto; } }
+    </style><ha-card><div class="lead"><span class="ic"><ha-icon icon="mdi:chef-hat"></ha-icon></span><span><b>Dinners</b><em>Herrmann Kitchen</em></span></div>
+      <div class="days">${cells}</div></ha-card>`;
+    const open = () => this._config.url && window.open(this._config.url, "_blank");
+    this.shadowRoot.querySelectorAll(".day, .lead").forEach((b) => b.addEventListener("click", open));
+  }
+}
+
 /* ------------------------------------------------------------- nav bar */
 const NAV_ID = "house-nav-bar";
 class HouseNavCard extends HTMLElement {
@@ -1759,6 +1828,21 @@ class HouseActionsCard extends HTMLElement {
   }
 }
 
+// add a style block to a card's shadow root once it exists (small tweaks without card-mod)
+function hcInjectCss(el, css, tries = 0) {
+  const root = el.shadowRoot;
+  if (root) {
+    if (!root.querySelector("style[data-house]")) {
+      const st = document.createElement("style");
+      st.dataset.house = "1";
+      st.textContent = css;
+      root.appendChild(st);
+    }
+    return;
+  }
+  if (tries < 50) setTimeout(() => hcInjectCss(el, css, tries + 1), 200);
+}
+
 /* Fixed, no-scroll wall layout: CSS grid areas sized to the screen.
    breakpoints: [{ min_width, columns, rows, areas }], widest first. */
 class HousePanelCard extends HTMLElement {
@@ -1794,6 +1878,7 @@ class HousePanelCard extends HTMLElement {
       cell.style.gridArea = x.area;
       const el = helpers.createCardElement(x.card);
       if (this._hass) el.hass = this._hass;
+      if (x.card_css) hcInjectCss(el, x.card_css);
       cell.appendChild(el);
       grid.appendChild(cell);
       return el;
@@ -1819,6 +1904,7 @@ customElements.define("house-nav-card", HouseNavCard);
 customElements.define("house-list-card", HouseListCard);
 customElements.define("house-door-card", HouseDoorCard);
 customElements.define("house-watch-card", HouseWatchCard);
+customElements.define("house-dinners-card", HouseDinnersCard);
 customElements.define("house-climate-card", HouseClimateCard);
 customElements.define("house-actions-card", HouseActionsCard);
 window.customCards = window.customCards || [];
@@ -1828,6 +1914,7 @@ window.customCards.push(
   { type: "house-weather-card", name: "House weather", description: "Now, hourly and daily forecast" },
   { type: "house-rooms-card", name: "House rooms", description: "Rooms with live summaries" },
   { type: "house-nav-card", name: "House nav bar", description: "Floating bottom tab bar" },
+  { type: "house-dinners-card", name: "House dinners", description: "This week's dinners, one per day" },
   { type: "house-watch-card", name: "House cameras", description: "Front door and baby monitor rows with Live buttons" },
   { type: "house-door-card", name: "House doorbell", description: "Doorbell snapshot; rings pop the live camera on wall tablets" },
   { type: "house-list-card", name: "House lists", description: "Groceries and to-do lists with quick add" },

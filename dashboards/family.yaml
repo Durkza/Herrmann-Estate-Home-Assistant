@@ -19,7 +19,7 @@ views:
   dense_section_placement: true
   sections:
   - type: grid
-    visibility:
+    visibility: &id008
     - condition: screen
       media_query: '(min-width: 1000px)'
     cards:
@@ -63,7 +63,7 @@ views:
           - name: Hedwig
             icon: mdi:car-electric
             navigate: /family-home/home#car
-          people:
+          people: &id009
           - entity: person.paul
             name: Paul
             color: '#3B82F6'
@@ -195,7 +195,7 @@ views:
         card:
           type: custom:calendar-card-pro
           config_version: 6
-          entities: &id008
+          entities:
           - entity: calendar.family
             accent_color: '#14B8A6'
             name: Family
@@ -1686,10 +1686,11 @@ views:
         charge_switch: switch.hedwig_charge
       grid_options:
         columns: 12
-    - type: custom:house-nav-card
+    - &id019
+      type: custom:house-nav-card
       base: /family-home
       items: *id007
-      doorbell: &id009
+      doorbell:
         camera: camera.front_doorbell
         ring: event.front_doorbell_chime
         name: Front door
@@ -1699,97 +1700,264 @@ views:
 - title: Calendar
   path: calendar
   icon: mdi:calendar-heart
-  type: panel
-  cards:
-  - type: vertical-stack
+  type: sections
+  max_columns: 4
+  dense_section_placement: true
+  sections:
+  - type: grid
+    visibility: *id008
     cards:
-    - type: custom:house-weather-card
-      entity: weather.forecast_home
-      layout: strip
-      days: 7
+    - type: custom:house-panel-card
+      offset: 28
+      gap: 14
+      breakpoints:
+      - min_width: 1000
+        columns: 1fr
+        rows: auto minmax(0, 1fr) auto
+        areas:
+        - header
+        - cal
+        - dinners
+      cards:
+      - area: header
+        card: &id010
+          type: custom:house-header-card
+          status: sensor.house_status
+          family_name: Herrmann Family
+          weather: weather.forecast_home
+          nav: *id007
+          people: *id009
+          chips: []
+          grid_options:
+            columns: 12
+        fit: auto
+      - area: cal
+        card:
+          type: custom:calendar-card-pro
+          config_version: 6
+          entities: &id011
+          - entity: calendar.family
+            accent_color: '#14B8A6'
+            name: Family
+            blocklist: \b(Parker|Preston|Sophie)\b
+          - entity: calendar.paul
+            accent_color: '#3B82F6'
+            name: Paul
+          - entity: calendar.lyss
+            accent_color: '#EC4899'
+            name: Lyss
+          - entity: calendar.family
+            accent_color: '#22C55E'
+            name: Parker
+            allowlist: \bParker\b
+            replace_pattern: ^Parker\s*:\s*
+            replace_with: ''
+            show_in_legend: true
+          - entity: calendar.family
+            accent_color: '#F97316'
+            name: Preston
+            allowlist: \bPreston\b
+            replace_pattern: ^Preston\s*:\s*
+            replace_with: ''
+            show_in_legend: true
+          - entity: calendar.family
+            accent_color: '#A855F7'
+            name: Sophie
+            allowlist: \bSophie\b
+            replace_pattern: ^Sophie\s*:\s*
+            replace_with: ''
+            show_in_legend: true
+          - entity: calendar.school
+            accent_color: '#EAB308'
+            name: School
+            blocklist: \b(Parker|Preston|Sophie)\b
+          - entity: calendar.school
+            accent_color: '#22C55E'
+            name: Parker
+            allowlist: \bParker\b
+            replace_pattern: ^Parker\s*:\s*
+            replace_with: ''
+            show_in_legend: false
+          - entity: calendar.school
+            accent_color: '#F97316'
+            name: Preston
+            allowlist: \bPreston\b
+            replace_pattern: ^Preston\s*:\s*
+            replace_with: ''
+            show_in_legend: false
+          - entity: calendar.school
+            accent_color: '#A855F7'
+            name: Sophie
+            allowlist: \bSophie\b
+            replace_pattern: ^Sophie\s*:\s*
+            replace_with: ''
+            show_in_legend: false
+          view: column
+          days_to_show: 7
+          start_date: start_of_week
+          first_day_of_week: sunday
+          filter_duplicates: true
+          show_progress_bar: true
+          show_empty_days: true
+          day_tap_action: &id012
+            action: add-event
+          weather: &id013
+            entity: weather.forecast_home
+            position: date
+            date:
+              show_conditions: true
+              show_high_temp: true
+              show_low_temp: true
+              icon_size: 18px
+              font_size: 13px
+          toolbar: &id014
+            show: true
+            legend: chips
+            refresh: false
+            navigation: true
+            add_event: true
+            view_switcher: true
+            view_switcher_layouts:
+            - column
+            - grid
+            - month
+            - list
+            search: false
+          column: &id015
+            lanes: false
+            event_background_opacity: 26
+            weather:
+              position: date
+            min_day_width: 96
+            day_font_size: 26px
+            event_font_size: 15px
+            time_font_size: 13px
+            today_background_color: 'color-mix(in srgb, #8D7BFF 12%, transparent)'
+          time_grid: &id016
+            start_time: 07:00
+            end_time: '21:00'
+            hour_height: 56px
+          month: &id017
+            weekday_font_size: 14px
+          card_height: 100%
+        card_css: '.event:has(.empty-day-title) { display: none !important; }'
+      - area: dinners
+        card: &id018
+          type: custom:house-dinners-card
+          entity: calendar.meals
+          url: https://claude.ai/artifact/GoWUmCecTf1ykWQFtJiaq9
+          color: '#EF4444'
+          grid_options:
+            columns: 12
+        fit: auto
+      grid_options:
+        columns: full
+    column_span: 4
+  - type: grid
+    cards:
+    - *id010
+    visibility: *id003
+  - type: grid
+    cards:
     - type: custom:calendar-card-pro
       config_version: 6
-      entities: *id008
-      view: column
+      entities: *id011
+      view: list
       days_to_show: 7
       start_date: start_of_week
       first_day_of_week: sunday
       filter_duplicates: true
       show_progress_bar: true
       show_empty_days: true
-      day_tap_action:
-        action: add-event
-      weather_entity: weather.forecast_home
-      toolbar:
-        show: true
-        legend: chips
-        refresh: false
-        navigation: true
-        add_event: true
-        view_switcher: true
-        view_switcher_layouts:
-        - column
-        - grid
-        - month
-        - list
-        search: false
-      column:
-        lanes: true
-        event_background_opacity: 22
-        weather:
-          position: date
-        min_day_width: 96
-        day_font_size: 26px
-        event_font_size: 15px
-        time_font_size: 13px
-        today_background_color: 'color-mix(in srgb, #8D7BFF 12%, transparent)'
-      time_grid:
-        start_time: 07:00
-        end_time: '21:00'
-        hour_height: 56px
-        lanes: true
-      month:
-        weekday_font_size: 14px
-      todo_lists:
-      - todo.family_to_do
-      - todo.groceries
-      todos:
-        sidebar: closed
-      card_height: calc(100vh - 330px)
-    - type: grid
-      columns: 2
-      square: false
-      cards:
-      - type: custom:bubble-card
-        card_type: button
-        button_type: state
-        entity: sensor.tonights_dinner
-        name: Tonight's dinner
-        icon: mdi:silverware-fork-knife
-        show_state: true
-        styles: '.bubble-icon { color: #EF4444 !important; }'
-      - type: custom:bubble-card
-        card_type: button
-        button_type: name
-        name: Herrmann Kitchen
-        icon: mdi:chef-hat
-        tap_action:
-          action: url
-          url_path: https://claude.ai/artifact/GoWUmCecTf1ykWQFtJiaq9
-        styles: '.bubble-icon { color: #EF4444 !important; }'
-    - &id010
-      type: custom:house-nav-card
-      base: /family-home
-      items: *id007
-      doorbell: *id009
+      day_tap_action: *id012
+      weather: *id013
+      toolbar: *id014
+      column: *id015
+      time_grid: *id016
+      month: *id017
+      card_height: auto
       grid_options:
-        columns: full
+        columns: 12
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id018
+    visibility: *id003
+  - type: grid
+    cards:
+    - *id019
 - title: Star Jar
   path: star-jar
   icon: mdi:star-face
   type: sections
-  max_columns: 3
+  max_columns: 4
+  dense_section_placement: true
   sections:
+  - type: grid
+    visibility: *id008
+    cards:
+    - type: custom:house-panel-card
+      offset: 28
+      gap: 14
+      breakpoints:
+      - min_width: 1000
+        columns: 1fr 1fr 0.8fr
+        rows: auto minmax(0, 1fr)
+        areas:
+        - header header header
+        - parker preston grown
+      cards:
+      - area: header
+        card: *id010
+        fit: auto
+      - area: parker
+        card:
+          type: custom:star-jar-card
+          child: parker
+          name: Parker
+          avatar: 🦖
+          person: person.parker
+          color: '#22C55E'
+          goal: 10
+          sound: true
+          fullscreen: true
+        scroll: true
+      - area: preston
+        card:
+          type: custom:star-jar-card
+          child: preston
+          name: Preston
+          avatar: 🚀
+          person: person.preston
+          color: '#F97316'
+          goal: 10
+          sound: true
+          fullscreen: true
+        scroll: true
+      - area: grown
+        card: &id020
+          type: vertical-stack
+          cards:
+          - type: entities
+            title: Why the star?
+            entities:
+            - input_text.star_jar_reason
+          - type: markdown
+            title: Recent stars
+            content: |-
+              {% set ev = state_attr('sensor.star_jar_history', 'events') or [] %}{% for e in ev[:12] %}**{{ e.when }}** · {{ e.what }}
+
+              {% else %}No stars yet.{% endfor %}
+          grid_options:
+            columns: 12
+        scroll: true
+      grid_options:
+        columns: full
+    column_span: 4
+  - type: grid
+    cards:
+    - *id010
+    visibility: *id003
   - type: grid
     cards:
     - type: custom:star-jar-card
@@ -1803,6 +1971,7 @@ views:
       fullscreen: true
       grid_options:
         columns: 12
+    visibility: *id003
   - type: grid
     cards:
     - type: custom:star-jar-card
@@ -1816,27 +1985,15 @@ views:
       fullscreen: true
       grid_options:
         columns: 12
+    visibility: *id003
   - type: grid
     cards:
     - type: heading
       heading: For grown-ups
       heading_style: title
       icon: mdi:account-supervisor
-    - type: entities
-      title: Why the star?
-      entities:
-      - input_text.star_jar_reason
-      grid_options:
-        columns: 12
-    - type: markdown
-      title: Recent stars
-      content: |-
-        {% set ev = state_attr('sensor.star_jar_history', 'events') or [] %}{% for e in ev[:12] %}**{{ e.when }}** · {{ e.what }}
-
-        {% else %}No stars yet.{% endfor %}
-      grid_options:
-        columns: 12
+    - *id020
+    visibility: *id003
   - type: grid
     cards:
-    - *id010
-    column_span: 3
+    - *id019
