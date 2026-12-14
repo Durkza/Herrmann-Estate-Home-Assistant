@@ -24,17 +24,10 @@ views:
       media_query: '(min-width: 1000px)'
     cards:
     - type: custom:house-panel-card
-      offset: 112
+      offset: 28
       gap: 14
       breakpoints:
       - min_width: 1000
-        columns: 1.3fr 1fr 0.9fr
-        rows: auto minmax(0, 1fr) auto
-        areas:
-        - header header header
-        - car today rooms
-        - quick comfort rooms
-      - min_width: 1300
         columns: 1.3fr 1fr 0.9fr
         rows: auto minmax(0, 1fr) auto auto
         areas:
@@ -49,6 +42,26 @@ views:
           status: sensor.house_status
           family_name: Herrmann Family
           weather: weather.forecast_home
+          nav: &id013
+          - name: Home
+            icon: mdi:home-variant
+            navigate: /family-home/home
+          - name: Calendar
+            icon: mdi:calendar-heart
+            navigate: /family-home/calendar
+            badge: sensor.events_left_today
+            badge_color: '#14B8A6'
+          - name: Star Jar
+            icon: mdi:star-face
+            navigate: /family-home/star-jar
+            badge: sensor.prizes_waiting
+            badge_color: '#F5A524'
+          - name: Money
+            icon: mdi:cash
+            navigate: /family-home/home#money
+          - name: Model Y
+            icon: mdi:car-electric
+            navigate: /family-home/home#car
           people:
           - entity: person.paul
             name: Paul
@@ -167,12 +180,11 @@ views:
           privacy: true
           mini: true
         fit: auto
-        show_from: 1300
       - area: today
         card:
           type: custom:calendar-card-pro
           config_version: 6
-          entities: &id013
+          entities: &id014
           - entity: calendar.family
             accent_color: '#14B8A6'
             name: Family
@@ -1631,31 +1643,12 @@ views:
         car_color: '#d7263d'
       grid_options:
         columns: 12
-    - &id014
-      type: custom:house-nav-card
+    - type: custom:house-nav-card
       base: /family-home
-      items:
-      - name: Home
-        icon: mdi:home-variant
-        navigate: /family-home/home
-      - name: Calendar
-        icon: mdi:calendar-heart
-        navigate: /family-home/calendar
-        badge: sensor.events_left_today
-        badge_color: '#14B8A6'
-      - name: Star Jar
-        icon: mdi:star-face
-        navigate: /family-home/star-jar
-        badge: sensor.prizes_waiting
-        badge_color: '#F5A524'
-      - name: Money
-        icon: mdi:cash
-        navigate: /family-home/home#money
-      - name: Model Y
-        icon: mdi:car-electric
-        navigate: /family-home/home#car
+      items: *id013
+      hide_min_width: 1000
       grid_options:
-        columns: full
+        columns: 12
 - title: Calendar
   path: calendar
   icon: mdi:calendar-heart
@@ -1669,7 +1662,7 @@ views:
       days: 7
     - type: custom:calendar-card-pro
       config_version: 6
-      entities: *id013
+      entities: *id014
       view: column
       days_to_show: 7
       start_date: start_of_week
@@ -1737,7 +1730,12 @@ views:
           action: url
           url_path: https://claude.ai/artifact/GoWUmCecTf1ykWQFtJiaq9
         styles: '.bubble-icon { color: #EF4444 !important; }'
-    - *id014
+    - &id015
+      type: custom:house-nav-card
+      base: /family-home
+      items: *id013
+      grid_options:
+        columns: full
 - title: Star Jar
   path: star-jar
   icon: mdi:star-face
@@ -1792,5 +1790,5 @@ views:
         columns: 12
   - type: grid
     cards:
-    - *id014
+    - *id015
     column_span: 3

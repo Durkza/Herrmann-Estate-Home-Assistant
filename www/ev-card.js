@@ -196,10 +196,10 @@ class EvCard extends HTMLElement {
     // line 1 under the name
     const battLine = batt !== null
       ? `<span class="bt"><span class="bt-fill" style="width:${Math.min(batt, 100)}%"></span></span>
-         <b style="color:${charging ? green : "inherit"}">${range !== null ? `${Math.round(range)} mi` : `${Math.round(batt)}%`}</b>
-         ${charging ? `<ha-icon icon="mdi:lightning-bolt" style="color:${green}"></ha-icon>` : ""}`
+         <b>${range !== null ? `${Math.round(range)} mi` : `${Math.round(batt)}%`}</b>
+         ${charging ? `<span class="chg"><ha-icon icon="mdi:lightning-bolt"></ha-icon>Charging</span>` : ""}`
       : charging
-      ? `<b style="color:${green}">Charging${kw !== null ? ` · ${kw.toFixed(1)} kW` : ""}</b><ha-icon icon="mdi:lightning-bolt" style="color:${green}"></ha-icon>`
+      ? `<span class="chg"><ha-icon icon="mdi:lightning-bolt"></ha-icon>Charging${kw !== null ? ` · ${kw.toFixed(1)} kW` : ""}</span>`
       : `<b>${plugged ? "Plugged in" : status === "Unknown" ? "Wall Connector offline" : "Not plugged in"}</b>`;
     // line 2
     const sub = charging && mins !== null
@@ -361,7 +361,7 @@ class EvCard extends HTMLElement {
     }
 
     if (c.fill) this.setAttribute("fill", "");
-    this.shadowRoot.innerHTML = `<style>${this._css(col)}</style><ha-card class="${c.mode} ${c.style === "app" ? "appcard" : ""}">${body}</ha-card>`;
+    this.shadowRoot.innerHTML = `<style>${this._css(col)}</style><ha-card class="${c.mode}">${body}</ha-card>`;
     const root = this.shadowRoot;
     root.querySelectorAll("[data-more]").forEach((b) =>
       b.addEventListener("click", (e) => {
@@ -442,11 +442,22 @@ class EvCard extends HTMLElement {
       .car .flow.on { animation: ev-flow .9s linear infinite; }
       @keyframes ev-flow { to { stroke-dashoffset: -11 } }
       .car .ground { stroke: color-mix(in srgb, var(--primary-text-color) 14%, transparent); stroke-width: 1; }
-      ha-card.appcard { background: linear-gradient(180deg, rgba(28,30,35,.92), rgba(16,17,21,.92)) !important; color: #f3f4f6;
-        --primary-text-color: #f3f4f6; --secondary-text-color: #9aa0aa; overflow: hidden; }
+      /* app style keeps the theme's Liquid Glass card; the car sits on a soft light pool */
       .app { display:flex; flex-direction:column; }
       .app.compact { cursor:pointer; height: 100%; min-height: 0; }
       .app.compact .stage { min-height: 80px; margin-bottom: -18px; }
+      :host([fill]) ha-card { container-type: size; }
+      @container (min-aspect-ratio: 19/10) {
+        .app.compact { display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: 1fr; }
+        .app.compact .atop { grid-column: 1; align-self: center; }
+        .app.compact .stage { grid-column: 2; grid-row: 1; margin: -8px -10px -14px 0; min-height: 0; }
+        .app.compact .aspend { position: static; text-align: left; margin-bottom: 8px; order: 3; }
+        .app.compact .atop { display:flex; flex-direction:column; }
+        .app.compact .aname { order: 1; font-size: 26px; } .app.compact .aline { order: 2; } .app.compact .asub { order: 3; font-size: 13.5px; }
+        .app.compact .aspend { order: 4; margin: 10px 0 0; flex-direction: row; align-items: baseline; gap: 8px; }
+        .app.compact .aspend b { font-size: 20px; }
+        .app.compact .chg { font-size: 14px; padding: 4px 12px 4px 9px; }
+      }
       .atop { padding: 2px 4px 0; position: relative; }
       .aspend { position:absolute; top: 4px; right: 4px; text-align: right; display:flex; flex-direction:column; line-height: 1.15; }
       .aspend b { font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
@@ -455,12 +466,14 @@ class EvCard extends HTMLElement {
       .aname ha-icon { --mdc-icon-size: 26px; color: var(--secondary-text-color); }
       .aline { display:flex; align-items:center; gap: 10px; margin-top: 4px; font-size: 19px; }
       .aline ha-icon { --mdc-icon-size: 22px; }
-      .bt { width: 46px; height: 20px; border-radius: 5px; background: rgba(255,255,255,.12); position:relative; overflow:hidden; }
+      .chg { display:inline-flex; align-items:center; white-space: nowrap; gap: 6px; padding: 5px 14px 5px 10px; border-radius: 99px; font-size: 16px; font-weight: 700;
+        color: #052e16; background: #4ADE80; box-shadow: 0 4px 14px rgba(74,222,128,.35); }
+      .chg ha-icon { --mdc-icon-size: 18px; color: #052e16; }
+      .bt { width: 46px; height: 20px; border-radius: 5px; background: color-mix(in srgb, var(--primary-text-color) 14%, transparent); position:relative; overflow:hidden; }
       .bt-fill { position:absolute; inset: 2px auto 2px 2px; border-radius: 3px; background: #4ADE80; }
       .asub { margin-top: 6px; font-size: 15px; color: var(--secondary-text-color); }
       .stage { position:relative; flex: 1; min-height: 150px; margin: 10px -18px 0; border-radius: 0;
-        background: radial-gradient(60% 75% at 50% 55%, rgba(120,125,140,.28), rgba(20,22,28,.0) 70%),
-                    linear-gradient(180deg, rgba(10,12,16,0) 0%, rgba(10,12,16,.35) 100%); }
+        background: radial-gradient(55% 40% at 50% 82%, rgba(0,0,0,.22), transparent 70%); }
       .stage .pic { position:absolute; inset: 4% 6% 8% 6%; display:flex; align-items:center; justify-content:center; }
       .stage .pic img, .stage .pic .car { width: 100% !important; height: 100%; object-fit: contain; max-height: none; }
       .stage .pic img { filter: drop-shadow(0 18px 14px rgba(0,0,0,.55)); }
@@ -473,20 +486,19 @@ class EvCard extends HTMLElement {
       .ic { width: 56px; height: 56px; border-radius: 50%; display:grid; place-items:center; }
       .ic ha-icon { --mdc-icon-size: 30px; color: var(--secondary-text-color); }
       .ic.on ha-icon { color: var(--primary-text-color); }
-      .cpanel { margin-top: 14px; padding: 16px 18px; border-radius: 18px; background: rgba(255,255,255,.05);
-        border: 1px solid rgba(255,255,255,.06); }
+      .cpanel { margin-top: 14px; padding: 16px 18px; border-radius: 18px; background: color-mix(in srgb, var(--primary-text-color) 6%, transparent);
+        border: 1px solid color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
       .ctop { font-size: 18px; } .ctop b { font-weight: 700; } .ctop .muted { font-weight: 500; }
       .cfacts { margin-top: 8px; font-size: 16px; color: var(--secondary-text-color); }
-      .slider { position:relative; height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); margin: 18px 0 14px; }
+      .slider { position:relative; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--primary-text-color) 12%, transparent); margin: 18px 0 14px; }
       .sfill { height:100%; border-radius: 4px; background: #4ADE80; }
       .knob { position:absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background:#f1f5f9;
         box-shadow: 0 2px 6px rgba(0,0,0,.4); }
       .cmonth { display:flex; justify-content:space-between; font-size: 14px; color: var(--secondary-text-color); }
       .cmonth b { color: var(--primary-text-color); font-weight: 600; }
       .cbtns { display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1px; margin: 14px -18px -16px;
-        border-top: 1px solid rgba(255,255,255,.08); }
-      .cbtns button { padding: 16px 10px; text-align:center; font-size: 15px; font-weight: 600; color: var(--secondary-text-color);
-        background: rgba(255,255,255,.02); }
+        border-top: 1px solid color-mix(in srgb, var(--primary-text-color) 10%, transparent); }
+      .cbtns button { padding: 16px 10px; text-align:center; font-size: 15px; font-weight: 600; color: var(--secondary-text-color); }
       .show { cursor:pointer; display:flex; flex-direction:column; gap: 6px; }
       .sh2 { display:flex; align-items:center; gap: 14px; }
       .sh2 .logo { width: 44px; height: 44px; border-radius: 50%; display:grid; place-items:center;

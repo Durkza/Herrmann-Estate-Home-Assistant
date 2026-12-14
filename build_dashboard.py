@@ -266,7 +266,7 @@ money_popup = popup("#money", "Money", "mdi:cash", [
 
 
 # ---------------------------------------------------------------- v1.1 home layout
-NAV = {"type": "custom:house-nav-card", "base": "/family-home", "items": [
+NAV_ITEMS = [
     {"name": "Home", "icon": "mdi:home-variant", "navigate": "/family-home/home"},
     {"name": "Calendar", "icon": "mdi:calendar-heart", "navigate": "/family-home/calendar",
      "badge": "sensor.events_left_today", "badge_color": C["family"]},
@@ -274,13 +274,17 @@ NAV = {"type": "custom:house-nav-card", "base": "/family-home", "items": [
      "badge": "sensor.prizes_waiting", "badge_color": "#F5A524"},
     {"name": "Money", "icon": "mdi:cash", "navigate": "/family-home/home#money"},
     {"name": "Model Y", "icon": "mdi:car-electric", "navigate": "/family-home/home#car"},
-]}
+]
+# wall iPads (1000px+) show these tabs in the header; phones keep the floating bottom bar
+NAV = {"type": "custom:house-nav-card", "base": "/family-home", "items": NAV_ITEMS}
+NAV_HOME = dict(NAV, hide_min_width=1000)
 
 HEADER_CARD = {
     "type": "custom:house-header-card",
     "status": "sensor.house_status",
     "family_name": "Herrmann Family",
     "weather": "weather.forecast_home",
+    "nav": NAV_ITEMS,
     "people": [
         {"entity": "person.paul", "name": "Paul", "color": C["paul"]},
         {"entity": "person.lyss", "name": "Lyss", "color": C["lyss"]},
@@ -590,19 +594,16 @@ DOOR_CAM = {"type": "picture-entity", "entity": "camera.front_doorbell", "name":
 
 # Wall iPads (landscape, 13" and 11"): one screen, no scrolling. Everything the family
 # needs at a glance or with one tap; money and the car live behind the nav bar.
-PANEL = {"type": "custom:house-panel-card", "offset": 112, "gap": 14,
+PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
          "breakpoints": [
-             # 11" (and 13" portrait): the car fills the left slot
-             {"min_width": 1000, "columns": "1.3fr 1fr 0.9fr", "rows": "auto minmax(0, 1fr) auto",
-              "areas": ["header header header", "car today rooms", "quick comfort rooms"]},
-             # 13" landscape: car and money stacked
-             {"min_width": 1300, "columns": "1.3fr 1fr 0.9fr", "rows": "auto minmax(0, 1fr) auto auto",
+             # 13" and 11" landscape: car over a money strip, tabs live in the header
+             {"min_width": 1000, "columns": "1.3fr 1fr 0.9fr", "rows": "auto minmax(0, 1fr) auto auto",
               "areas": ["header header header", "car today rooms", "money today rooms", "quick comfort rooms"]},
          ],
          "cards": [
              {"area": "header", "card": HEADER_CARD, "fit": "auto"},
              {"area": "car", "card": EV_TILE},
-             {"area": "money", "card": MONEY_TILE, "fit": "auto", "show_from": 1300},
+             {"area": "money", "card": MONEY_TILE, "fit": "auto"},
              {"area": "today", "card": TODAY_LIST, "scroll": True},
              {"area": "rooms", "card": ROOMS_COMPACT},
              {"area": "quick", "card": QUICK_GRID, "fit": "auto"},
@@ -630,7 +631,7 @@ home_sections = [
     narrow({"type": "grid", "cards": [full(WEATHER)]}),
     narrow(money),
     # pop-ups + nav (always present)
-    {"type": "grid", "cards": [full(p) for p in popups + [money_popup, car_popup]] + [full(NAV)]},
+    {"type": "grid", "cards": [full(p) for p in popups + [money_popup, car_popup]] + [full(NAV_HOME)]},
 ]
 
 # ---------------------------------------------------------------- calendar view

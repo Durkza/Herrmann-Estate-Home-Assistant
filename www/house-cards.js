@@ -68,9 +68,12 @@ class HouseHeaderCard extends HTMLElement {
 
   connectedCallback() {
     this._tick = setInterval(() => this._renderClock(), 10000);
+    this._onLoc = () => this._render();
+    window.addEventListener("location-changed", this._onLoc);
   }
   disconnectedCallback() {
     clearInterval(this._tick);
+    window.removeEventListener("location-changed", this._onLoc);
   }
 
   set hass(hass) {
@@ -92,7 +95,7 @@ class HouseHeaderCard extends HTMLElement {
 
   _ids() {
     const c = this._config;
-    const ids = [c.status, ...c.people.map((p) => p.entity)];
+    const ids = [c.status, ...c.people.map((p) => p.entity), ...(c.nav || []).map((n) => n.badge).filter(Boolean)];
     for (const ch of c.chips) {
       ids.push(ch.entity);
       for (const m of (ch.name + " " + (ch.sub || "")).matchAll(/\{s:([a-z_]+\.[a-z0-9_]+)(?::([a-z_]+))?\}/g)) ids.push(m[1]);
@@ -187,6 +190,7 @@ class HouseHeaderCard extends HTMLElement {
             <div class="date"></div>
             <h1>${this._greeting()}</h1>
             <div class="msg"><span class="dot" style="background:${lvlCol}"></span>${level === "ok" ? msg : level === "alert" ? "Something needs you now" : "A few things need a look"}</div>
+            ${this._tabs()}
           </div>
           <div class="right">
             <div class="timewx">${this._wx()}<div class="clock"></div></div>
@@ -201,6 +205,9 @@ class HouseHeaderCard extends HTMLElement {
     this._renderClock();
 
     this.shadowRoot.querySelectorAll("[data-more]").forEach((b) => b.addEventListener("click", () => hcMoreInfo(this, b.dataset.more)));
+    this.shadowRoot.querySelectorAll("[data-tab]").forEach((b) =>
+      b.addEventListener("click", () => hcNavigate(this._navItems[+b.dataset.tab].navigate))
+    );
     this.shadowRoot.querySelectorAll(".chip").forEach((b) =>
       b.addEventListener("click", () => {
         const t = this._chipTaps[+b.dataset.i];
@@ -213,6 +220,24 @@ class HouseHeaderCard extends HTMLElement {
         else hcNavigate(tap);
       })
     );
+  }
+
+  // tabs in the header on wide screens (wall iPads); phones keep the bottom bar
+  _tabs() {
+    const items = this._config.nav || [];
+    if (!items.length) return "";
+    const h = this._hass;
+    const path = location.pathname;
+    const all = [...items];
+    if (h?.user?.is_admin) all.push({ name: "Settings", icon: "mdi:cog-outline", navigate: "/config/dashboard" });
+    this._navItems = all;
+    return `<nav class="tabs">${all
+      .map((it, i) => {
+        const active = it.navigate && !it.navigate.includes("#") && path === it.navigate;
+        const b = it.badge ? hcNum(h?.states[it.badge]?.state) : null;
+        return `<button class="tab ${active ? "on" : ""}" data-tab="${i}"><ha-icon icon="${it.icon}"></ha-icon><span>${it.name}</span>${b ? `<i style="background:${it.badge_color || HC.light}">${b}</i>` : ""}</button>`;
+      })
+      .join("")}</nav>`;
   }
 
   _wx() {
@@ -241,6 +266,16 @@ class HouseHeaderCard extends HTMLElement {
       .msg { display:flex; align-items:center; gap:8px; font-size: 14px; color: var(--secondary-text-color); }
       .dot { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 10px currentColor; }
       .right { display:flex; flex-direction:column; align-items:flex-end; gap: 10px; }
+      .tabs { display:none; gap: 4px; margin-top: 12px; padding: 5px; border-radius: 99px; width: max-content;
+        background: var(--ha-card-background, rgba(40,40,40,.5)); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+        border: 1px solid color-mix(in srgb, var(--primary-text-color) 10%, transparent); }
+      .tab { position:relative; display:flex; align-items:center; gap: 7px; padding: 8px 14px; border-radius: 99px; font-size: 14px; font-weight: 600;
+        color: var(--secondary-text-color); white-space: nowrap; }
+      .tab ha-icon { --mdc-icon-size: 19px; }
+      .tab.on { background: color-mix(in srgb, var(--primary-text-color) 90%, transparent); color: #111; }
+      .tab i { font-style:normal; font-size: 11px; font-weight: 700; color:#1f1300; min-width: 18px; height: 18px; border-radius: 99px;
+        display:grid; place-items:center; padding: 0 5px; }
+      @container (min-width: 900px) { .tabs { display:flex; } .msg { display:none; } }
       .timewx { display:flex; align-items:center; gap: 22px; }
       .wx { display:flex; align-items:center; gap: 8px; }
       .wx ha-icon { --mdc-icon-size: 40px; }
@@ -639,7 +674,7 @@ class HouseNavCard extends HTMLElement {
   }
   connectedCallback() {
     this.style.display = "block";
-    this.style.height = "84px";
+    this.style.height = this._config?.hide_min_width && window.innerWidth >= this._config.hide_min_width ? "0" : "84px";
     this._onLoc = () => this._render();
     window.addEventListener("location-changed", this._onLoc);
     window.addEventListener("popstate", this._onLoc);
@@ -721,6 +756,7 @@ class HouseNavCard extends HTMLElement {
         i { font-style:normal; font-size: 11px; font-weight: 700; color:#1f1300; min-width: 18px; height: 18px; border-radius: 99px;
           display:grid; place-items:center; padding: 0 5px; }
         @media (max-width: 560px) { button span { display:none; } button { padding: 12px 14px; } }
+        ${c.hide_min_width ? `@media (min-width: ${c.hide_min_width}px) { :host { display:none !important; } }` : ""}
       </style><nav>${html}</nav>`;
     bar.shadowRoot.querySelectorAll("button").forEach((b) =>
       b.addEventListener("click", () => {
