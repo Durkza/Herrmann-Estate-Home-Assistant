@@ -270,6 +270,7 @@ HEADER_CARD = {
     "type": "custom:house-header-card",
     "status": "sensor.house_status",
     "family_name": "Herrmann Family",
+    "weather": "weather.forecast_home",
     "people": [
         {"entity": "person.paul", "name": "Paul", "color": C["paul"]},
         {"entity": "person.lyss", "name": "Lyss", "color": C["lyss"]},
@@ -537,17 +538,75 @@ popups = [
     ]),
 ]
 
+CAL_V6 = [
+    {"entity": "calendar.family", "accent_color": C["family"], "name": "Family"},
+    {"entity": "calendar.paul", "accent_color": C["paul"], "name": "Paul"},
+    {"entity": "calendar.lyss", "accent_color": C["lyss"], "name": "Lyss"},
+    {"entity": "calendar.school", "accent_color": C["school"], "name": "School"},
+    {"entity": "calendar.meals", "accent_color": C["meals"], "name": "Meals"},
+]
+
+WIDE = [{"condition": "screen", "media_query": "(min-width: 1000px)"}]
+NARROW = [{"condition": "screen", "media_query": "(max-width: 999px)"}]
+
+TODAY_LIST = {
+    "type": "custom:calendar-card-pro", "config_version": 6, "entities": CAL_V6,
+    "view": "list", "days_to_show": 2, "show_empty_today": True, "filter_duplicates": True,
+    "show_progress_bar": True, "card_height": "100%",
+    "tap_action": {"action": "navigate", "navigation_path": "/family-home/calendar"},
+}
+
+QUICK_GRID = {"type": "grid", "columns": 2, "square": False, "cards": [c for c in quick["cards"] if c.get("type") != "heading"]}
+
+COMFORT = {"type": "vertical-stack", "cards": [
+    bubble("select", entity="input_select.house_mode", name="House mode", icon="mdi:home-switch", styles=tint(C["accent"])),
+    {"type": "grid", "columns": 2, "square": False, "cards": [
+        state("sensor.snoo_state", "SNOO", "mdi:cradle", C["baby"]),
+        state("switch.sophie_sound_machine", "White noise", "mdi:music-note", C["baby"], tap={"action": "toggle"}),
+    ]},
+    bubble("climate", entity="climate.downstairs", name="Downstairs", show_state=True, styles=tint(C["climate"])),
+    bubble("climate", entity="climate.upstairs", name="Upstairs", show_state=True, styles=tint(C["climate"])),
+]}
+
+ROOMS_COMPACT = dict(ROOMS_CARD, compact=True)
+HERO_FILL = dict(HERO, height="fill")
+
+# Wall iPads (landscape, 13" and 11"): one screen, no scrolling. Everything the family
+# needs at a glance or with one tap; money and the car live behind the nav bar.
+PANEL = {"type": "custom:house-panel-card", "offset": 112, "gap": 14,
+         "breakpoints": [
+             {"min_width": 1000, "columns": "1.3fr 1fr 0.9fr", "rows": "auto minmax(0, 1fr) auto",
+              "areas": ["header header header", "hero today rooms", "quick comfort rooms"]},
+         ],
+         "cards": [
+             {"area": "header", "card": HEADER_CARD, "fit": "auto"},
+             {"area": "hero", "card": HERO_FILL},
+             {"area": "today", "card": TODAY_LIST, "scroll": True},
+             {"area": "rooms", "card": ROOMS_COMPACT},
+             {"area": "quick", "card": QUICK_GRID, "fit": "auto"},
+             {"area": "comfort", "card": COMFORT, "fit": "auto"},
+         ]}
+
+
+def narrow(section):
+    section["visibility"] = NARROW
+    return section
+
+
 home_sections = [
-    span({"type": "grid", "cards": [full(HEADER_CARD)]}, 4),
-    span({"type": "grid", "cards": [full(HERO)]}, 2),
-    span({"type": "grid", "cards": [full(WEATHER)]}, 2),
-    span({"type": "grid", "cards": [full(ROOMS_CARD)]}, 2),
-    today,
-    money,
-    quick,
-    household,
-    climate,
-    car,
+    # wall iPads
+    span({"type": "grid", "visibility": WIDE, "cards": [full(PANEL)]}, 4),
+    # phones: one scrolling column, most-used first
+    narrow({"type": "grid", "cards": [full(HEADER_CARD), full(dict(HERO, height=240))]}),
+    narrow(today),
+    narrow(quick),
+    narrow({"type": "grid", "cards": [full(ROOMS_CARD)]}),
+    narrow(household),
+    narrow(climate),
+    narrow({"type": "grid", "cards": [full(WEATHER)]}),
+    narrow(money),
+    narrow(car),
+    # pop-ups + nav (always present)
     {"type": "grid", "cards": [full(p) for p in popups + [money_popup, car_popup]] + [full(NAV)]},
 ]
 
@@ -560,13 +619,6 @@ CAL_ENTITIES = [
     {"entity": "calendar.meals", "color": C["meals"], "label": "🍽️"},
 ]
 # Panel view so the week gets the full width of the 13" iPad
-CAL_V6 = [
-    {"entity": "calendar.family", "accent_color": C["family"], "name": "Family"},
-    {"entity": "calendar.paul", "accent_color": C["paul"], "name": "Paul"},
-    {"entity": "calendar.lyss", "accent_color": C["lyss"], "name": "Lyss"},
-    {"entity": "calendar.school", "accent_color": C["school"], "name": "School"},
-    {"entity": "calendar.meals", "accent_color": C["meals"], "name": "Meals"},
-]
 # Skylight-style week: person-colored events, legend chips to filter by person,
 # tap a day to add an event, to-do lists in a side rail. Panel view = full width.
 calendar_panel = {"type": "vertical-stack", "cards": [

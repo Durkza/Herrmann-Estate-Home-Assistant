@@ -19,401 +19,622 @@ views:
   dense_section_placement: true
   sections:
   - type: grid
+    visibility:
+    - condition: screen
+      media_query: '(min-width: 1000px)'
     cards:
-    - type: custom:house-header-card
-      status: sensor.house_status
-      family_name: Herrmann Family
-      people:
-      - entity: person.paul
-        name: Paul
-        color: '#3B82F6'
-      - entity: person.lyss
-        name: Lyss
-        color: '#EC4899'
-      chips:
-      - entity: light.all_inside_lights
-        name: '{count_on} lights on'
-        sub: '{names_on}'
-        icon: mdi:lightbulb-group
-        color: '#FBBF24'
-      - entity: lock.man_door
-        active:
-        - unlocked
-        - open
-        name: Man door unlocked
-        sub: Tap to see
-        icon: mdi:lock-open-variant
-        color: '#FF5D7A'
-      - entity: sensor.car_charging_status
-        active:
-        - Charging
-        name: Charging
-        sub: Model Y · {s:sensor.car_charging_power} kW
-        icon: mdi:ev-station
-        color: '#2DD4BF'
-        tap: '#car'
-      - entity: sensor.washer_status
-        inactive:
-        - 'off'
-        - power_off
-        - Power off
-        - idle
-        - 'Off'
-        name: Washer
-        sub: '{state}'
-        icon: mdi:washing-machine
-        color: '#38BDF8'
-        tap: '#laundry'
-      - entity: sensor.dryer_status
-        inactive:
-        - 'off'
-        - power_off
-        - Power off
-        - idle
-        - 'Off'
-        name: Dryer
-        sub: '{state}'
-        icon: mdi:tumble-dryer
-        color: '#FF8C1A'
-        tap: '#laundry'
-      - entity: sensor.snoo_state
-        inactive:
-        - 'off'
-        - stop
-        - 'Off'
-        - Stopped
-        - none
-        name: SNOO
-        sub: '{state}'
-        icon: mdi:cradle
-        color: '#A855F7'
-        tap: '#sophie'
-      - entity: sensor.prizes_waiting
-        above: 0
-        name: '{state} prize waiting'
-        sub: Star Jar
-        icon: mdi:gift
-        color: '#F5A524'
-        tap: /family-home/star-jar
-      - entity: sensor.tonights_dinner
-        inactive:
-        - none
-        - None
-        - ''
-        name: Dinner
-        sub: '{state}'
-        icon: mdi:silverware-fork-knife
-        color: '#EF4444'
-        tap: /family-home/calendar
-      - entity: switch.holiday_lights
-        name: Holiday lights
-        sub: 'On'
-        icon: mdi:pine-tree
-        color: '#EF4444'
-        tap: '#outside'
-      - entity: vacuum.robot_vacuum
-        active:
-        - cleaning
-        - returning
-        name: Vacuum
-        sub: '{state}'
-        icon: mdi:robot-vacuum
-        color: '#8D7BFF'
+    - type: custom:house-panel-card
+      offset: 112
+      gap: 14
+      breakpoints:
+      - min_width: 1000
+        columns: 1.3fr 1fr 0.9fr
+        rows: auto minmax(0, 1fr) auto
+        areas:
+        - header header header
+        - hero today rooms
+        - quick comfort rooms
+      cards:
+      - area: header
+        card: &id002
+          type: custom:house-header-card
+          status: sensor.house_status
+          family_name: Herrmann Family
+          weather: weather.forecast_home
+          people:
+          - entity: person.paul
+            name: Paul
+            color: '#3B82F6'
+          - entity: person.lyss
+            name: Lyss
+            color: '#EC4899'
+          chips:
+          - entity: light.all_inside_lights
+            name: '{count_on} lights on'
+            sub: '{names_on}'
+            icon: mdi:lightbulb-group
+            color: '#FBBF24'
+          - entity: lock.man_door
+            active:
+            - unlocked
+            - open
+            name: Man door unlocked
+            sub: Tap to see
+            icon: mdi:lock-open-variant
+            color: '#FF5D7A'
+          - entity: sensor.car_charging_status
+            active:
+            - Charging
+            name: Charging
+            sub: Model Y · {s:sensor.car_charging_power} kW
+            icon: mdi:ev-station
+            color: '#2DD4BF'
+            tap: '#car'
+          - entity: sensor.washer_status
+            inactive:
+            - 'off'
+            - power_off
+            - Power off
+            - idle
+            - 'Off'
+            name: Washer
+            sub: '{state}'
+            icon: mdi:washing-machine
+            color: '#38BDF8'
+            tap: '#laundry'
+          - entity: sensor.dryer_status
+            inactive:
+            - 'off'
+            - power_off
+            - Power off
+            - idle
+            - 'Off'
+            name: Dryer
+            sub: '{state}'
+            icon: mdi:tumble-dryer
+            color: '#FF8C1A'
+            tap: '#laundry'
+          - entity: sensor.snoo_state
+            inactive:
+            - 'off'
+            - stop
+            - 'Off'
+            - Stopped
+            - none
+            name: SNOO
+            sub: '{state}'
+            icon: mdi:cradle
+            color: '#A855F7'
+            tap: '#sophie'
+          - entity: sensor.prizes_waiting
+            above: 0
+            name: '{state} prize waiting'
+            sub: Star Jar
+            icon: mdi:gift
+            color: '#F5A524'
+            tap: /family-home/star-jar
+          - entity: sensor.tonights_dinner
+            inactive:
+            - none
+            - None
+            - ''
+            name: Dinner
+            sub: '{state}'
+            icon: mdi:silverware-fork-knife
+            color: '#EF4444'
+            tap: /family-home/calendar
+          - entity: switch.holiday_lights
+            name: Holiday lights
+            sub: 'On'
+            icon: mdi:pine-tree
+            color: '#EF4444'
+            tap: '#outside'
+          - entity: vacuum.robot_vacuum
+            active:
+            - cleaning
+            - returning
+            name: Vacuum
+            sub: '{state}'
+            icon: mdi:robot-vacuum
+            color: '#8D7BFF'
+          grid_options:
+            columns: 12
+        fit: auto
+      - area: hero
+        card:
+          type: custom:house-hero-card
+          caption: Herrmann Estate
+          height: fill
+          image: /local/house.jpg
+          image_size: &id003
+          - 2576
+          - 1450
+          view: &id004
+          - 560
+          - 270
+          - 2200
+          - 1000
+          holiday: switch.holiday_lights
+          outside: light.outside_lights
+          car: sensor.car_charging_status
+          navigate: '#outside'
+          photo_windows: &id005
+          - name: Sophie (left)
+            entity: light.sophie_room_lights
+            x: 1274
+            y: 521
+            w: 60
+            h: 108
+          - name: Sophie (right)
+            entity: light.sophie_room_lights
+            x: 1421
+            y: 521
+            w: 60
+            h: 108
+          - name: Foyer
+            entity: null
+            x: 1604
+            y: 521
+            w: 60
+            h: 108
+          - name: Preston (left)
+            entity: light.preston_room_lights
+            x: 1787
+            y: 521
+            w: 61
+            h: 108
+          - name: Preston (right)
+            entity: light.preston_room_lights
+            x: 1935
+            y: 521
+            w: 62
+            h: 108
+          - name: Over garage
+            entity: light.game_room_light
+            x: 944
+            y: 549
+            w: 44
+            h: 72
+          - name: Lyss's office
+            entity: light.lyss_office_lights
+            x: 1822
+            y: 745
+            w: 174
+            h: 140
+          photo_facade: &id006
+          - - 676
+            - 990
+          - - 668
+            - 688
+          - - 968
+            - 402
+          - - 1205
+            - 640
+          - - 1198
+            - 488
+          - - 1384
+            - 306
+          - - 1563
+            - 482
+          - - 1712
+            - 482
+          - - 1886
+            - 300
+          - - 2088
+            - 490
+          - - 2072
+            - 500
+          - - 2072
+            - 990
+          lamps_entity: light.front_lights
+          photo_lamps: &id007
+          - - 705
+            - 790
+          - - 1205
+            - 795
+          - - 1523
+            - 800
+          photo_dusk_lamps: &id008
+          - - 1695
+            - 768
+          photo_twinkle: &id009
+          - - 1790
+            - 900
+            - 2110
+            - 1000
+            - 26
+          - - 560
+            - 930
+            - 700
+            - 990
+            - 8
+          - - 1560
+            - 930
+            - 1640
+            - 990
+            - 6
+          photo_wreath: &id010
+          - 1640
+          - 822
+          - 34
+          photo_ev: &id011
+          - 1240
+          - 950
+          - 280
+          - 70
+          windows: &id012
+            up1: light.parker_room_lights
+            up2: light.preston_room_lights
+            up3: light.game_room_light
+            up4: light.master_bedroom_lights
+            down1: light.living_room_lights
+            down2: light.dining_room_lights
+            down3: light.kitchen_lights
+      - area: today
+        card:
+          type: custom:calendar-card-pro
+          config_version: 6
+          entities: &id023
+          - entity: calendar.family
+            accent_color: '#14B8A6'
+            name: Family
+          - entity: calendar.paul
+            accent_color: '#3B82F6'
+            name: Paul
+          - entity: calendar.lyss
+            accent_color: '#EC4899'
+            name: Lyss
+          - entity: calendar.school
+            accent_color: '#EAB308'
+            name: School
+          - entity: calendar.meals
+            accent_color: '#EF4444'
+            name: Meals
+          view: list
+          days_to_show: 2
+          show_empty_today: true
+          filter_duplicates: true
+          show_progress_bar: true
+          card_height: 100%
+          tap_action:
+            action: navigate
+            navigation_path: /family-home/calendar
+        scroll: true
+      - area: rooms
+        card:
+          type: custom:house-rooms-card
+          title: Rooms
+          floors: &id022
+          - name: First floor
+            rooms:
+            - name: Kitchen
+              icon: mdi:countertop
+              navigate: '#kitchen'
+              light: light.kitchen_lights
+              extras:
+              - entity: sensor.upper_oven_status
+                inactive: &id001
+                - 'off'
+                - 'Off'
+                - power_off
+                - Power off
+                - idle
+                - unknown
+                label: Oven on
+              - entity: sensor.lower_oven_status
+                inactive: *id001
+                label: Lower oven on
+            - name: Dining
+              icon: mdi:table-chair
+              navigate: '#dining'
+              light: light.dining_room_lights
+            - name: Living Room
+              icon: mdi:sofa
+              navigate: '#living-room'
+              light: light.living_room_lights
+              extras:
+              - entity: media_player.living_room_tv
+                active:
+                - 'on'
+                - playing
+                - paused
+                label: TV on
+              - entity: switch.downstairs_tree
+                label: Tree lit
+              - entity: fan.living_room_purifier
+                label: Purifier
+            - name: Entryway
+              icon: mdi:door
+              navigate: '#entryway'
+              color: '#34D399'
+              extras:
+              - entity: lock.man_door
+                active:
+                - locked
+                label: Man door locked
+                alert: Man door unlocked
+              - entity: binary_sensor.entryway_co_detector
+                active:
+                - 'off'
+                label: CO clear
+                alert: CO detected
+            - name: Paul's Office
+              icon: mdi:desk
+              navigate: '#paul-office'
+              color: '#3B82F6'
+              extras:
+              - entity: media_player.pauls_office_display
+                active:
+                - 'on'
+                - playing
+                label: Display on
+            - name: Lyss's Office
+              icon: mdi:desk
+              navigate: '#lyss-office'
+              color: '#EC4899'
+              light: light.lyss_office_lights
+          - name: Second floor
+            rooms:
+            - name: Master
+              icon: mdi:bed-king
+              navigate: '#master'
+              light: light.master_bedroom_lights
+              extras:
+              - entity: fan.master_bedroom_fan
+                label: Fan
+              - entity: fan.master_purifier
+                label: Purifier
+              - entity: humidifier.master_humidifier
+                label: Humidifier
+            - name: Sophie
+              icon: mdi:baby-face-outline
+              navigate: '#sophie'
+              color: '#A855F7'
+              extras:
+              - entity: switch.sophie_sound_machine
+                label: White noise
+              - entity: sensor.snoo_state
+                show: state
+                label: SNOO
+            - name: Parker
+              icon: mdi:teddy-bear
+              navigate: '#parker'
+              color: '#22C55E'
+              light: light.parker_room_lights
+              extras:
+              - entity: switch.parker_sound_machine
+                label: Sound machine
+            - name: Preston
+              icon: mdi:rocket-launch
+              navigate: '#preston'
+              color: '#F97316'
+              light: light.preston_room_lights
+              extras:
+              - entity: switch.preston_sound_machine
+                label: Sound machine
+            - name: Game Room
+              icon: mdi:controller
+              navigate: '#game-room'
+              light: light.game_room_light
+            - name: Laundry
+              icon: mdi:washing-machine
+              navigate: '#laundry'
+              color: '#38BDF8'
+              extras:
+              - entity: sensor.washer_status
+                inactive: *id001
+                label: Washer running
+              - entity: sensor.dryer_status
+                inactive: *id001
+                label: Dryer running
+          - name: Outside & basement
+            rooms:
+            - name: Outside
+              icon: mdi:home-outline
+              navigate: '#outside'
+              light: light.outside_lights
+              extras:
+              - entity: switch.holiday_lights
+                label: Holiday lights
+              - entity: switch.left_drip_zone
+                label: Left drip
+              - entity: switch.right_drip_zone
+                label: Right drip
+            - name: Basement
+              icon: mdi:paw
+              navigate: '#basement'
+              color: '#8D7BFF'
+              extras:
+              - entity: sensor.pet_feeder_status
+                show: state
+                label: Feeder
+          compact: true
+      - area: quick
+        card:
+          type: grid
+          columns: 2
+          square: false
+          cards:
+          - &id014
+            type: custom:bubble-card
+            card_type: button
+            button_type: switch
+            entity: light.all_inside_lights
+            name: All lights
+            icon: mdi:home-lightbulb
+            show_state: true
+            styles: |-
+              .bubble-icon { color: ${(state === 'on') ? '#FBBF24' : ''} !important; }
+              .bubble-button-card-container { background: ${(state === 'on') ? 'color-mix(in srgb, #FBBF24 22%, var(--bubble-main-background-color))' : ''} !important; }
+              .bubble-button-background { background-color: ${(state === 'on') ? '#FBBF24' : ''} !important; opacity: .45 !important; }
+            grid_options:
+              columns: 6
+          - &id015
+            type: custom:bubble-card
+            card_type: button
+            button_type: switch
+            entity: light.outside_lights
+            name: Outside
+            icon: mdi:outdoor-lamp
+            show_state: true
+            styles: |-
+              .bubble-icon { color: ${(state === 'on') ? '#FBBF24' : ''} !important; }
+              .bubble-button-card-container { background: ${(state === 'on') ? 'color-mix(in srgb, #FBBF24 22%, var(--bubble-main-background-color))' : ''} !important; }
+              .bubble-button-background { background-color: ${(state === 'on') ? '#FBBF24' : ''} !important; opacity: .45 !important; }
+            grid_options:
+              columns: 6
+          - &id016
+            type: custom:bubble-card
+            card_type: button
+            button_type: name
+            name: Goodnight
+            icon: mdi:weather-night
+            tap_action:
+              action: perform-action
+              perform_action: script.goodnight
+            styles: '.bubble-icon { color: #8D7BFF !important; }'
+            grid_options:
+              columns: 6
+          - &id017
+            type: custom:bubble-card
+            card_type: button
+            button_type: name
+            name: Good morning
+            icon: mdi:weather-sunny
+            tap_action:
+              action: perform-action
+              perform_action: script.good_morning
+            styles: '.bubble-icon { color: #FBBF24 !important; }'
+            grid_options:
+              columns: 6
+          - &id018
+            type: custom:bubble-card
+            card_type: button
+            button_type: switch
+            entity: switch.holiday_lights
+            name: Holiday
+            icon: mdi:pine-tree
+            show_state: true
+            styles: |-
+              .bubble-icon { color: ${(state === 'on') ? '#EF4444' : ''} !important; }
+              .bubble-button-card-container { background: ${(state === 'on') ? 'color-mix(in srgb, #EF4444 22%, var(--bubble-main-background-color))' : ''} !important; }
+              .bubble-button-background { background-color: ${(state === 'on') ? '#EF4444' : ''} !important; opacity: .45 !important; }
+            grid_options:
+              columns: 6
+          - &id019
+            type: custom:bubble-card
+            card_type: button
+            button_type: state
+            entity: lock.man_door
+            name: Man door
+            icon: mdi:lock
+            show_state: true
+            styles: '.bubble-icon { color: ${state === ''locked'' ? ''#34D399'' : ''#FF5D7A''} !important; }'
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
+          - &id020
+            type: custom:bubble-card
+            card_type: button
+            button_type: state
+            entity: vacuum.robot_vacuum
+            name: Vacuum
+            icon: mdi:robot-vacuum
+            show_state: true
+            styles: '.bubble-icon { color: #8D7BFF !important; }'
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
+          - &id021
+            type: custom:bubble-card
+            card_type: button
+            button_type: name
+            name: Star Jar
+            icon: mdi:star-face
+            tap_action:
+              action: navigate
+              navigation_path: /family-home/star-jar
+            styles: '.bubble-icon { color: #F5A524 !important; }'
+            grid_options:
+              columns: 6
+        fit: auto
+      - area: comfort
+        card:
+          type: vertical-stack
+          cards:
+          - type: custom:bubble-card
+            card_type: select
+            entity: input_select.house_mode
+            name: House mode
+            icon: mdi:home-switch
+            styles: '.bubble-icon { color: #8D7BFF !important; }'
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+            - type: custom:bubble-card
+              card_type: button
+              button_type: state
+              entity: sensor.snoo_state
+              name: SNOO
+              icon: mdi:cradle
+              show_state: true
+              styles: '.bubble-icon { color: #A855F7 !important; }'
+            - type: custom:bubble-card
+              card_type: button
+              button_type: state
+              entity: switch.sophie_sound_machine
+              name: White noise
+              icon: mdi:music-note
+              show_state: true
+              styles: '.bubble-icon { color: #A855F7 !important; }'
+              tap_action:
+                action: toggle
+          - type: custom:bubble-card
+            card_type: climate
+            entity: climate.downstairs
+            name: Downstairs
+            show_state: true
+            styles: '.bubble-icon { color: #38BDF8 !important; }'
+          - type: custom:bubble-card
+            card_type: climate
+            entity: climate.upstairs
+            name: Upstairs
+            show_state: true
+            styles: '.bubble-icon { color: #38BDF8 !important; }'
+        fit: auto
       grid_options:
         columns: full
     column_span: 4
   - type: grid
     cards:
+    - *id002
     - type: custom:house-hero-card
       caption: Herrmann Estate
-      height: 360
+      height: 240
       image: /local/house.jpg
-      image_size:
-      - 2576
-      - 1450
-      view:
-      - 560
-      - 270
-      - 2200
-      - 1000
+      image_size: *id003
+      view: *id004
       holiday: switch.holiday_lights
       outside: light.outside_lights
       car: sensor.car_charging_status
       navigate: '#outside'
-      photo_windows:
-      - name: Sophie (left)
-        entity: light.sophie_room_lights
-        x: 1274
-        y: 521
-        w: 60
-        h: 108
-      - name: Sophie (right)
-        entity: light.sophie_room_lights
-        x: 1421
-        y: 521
-        w: 60
-        h: 108
-      - name: Foyer
-        entity: null
-        x: 1604
-        y: 521
-        w: 60
-        h: 108
-      - name: Preston (left)
-        entity: light.preston_room_lights
-        x: 1787
-        y: 521
-        w: 61
-        h: 108
-      - name: Preston (right)
-        entity: light.preston_room_lights
-        x: 1935
-        y: 521
-        w: 62
-        h: 108
-      - name: Over garage
-        entity: light.game_room_light
-        x: 944
-        y: 549
-        w: 44
-        h: 72
-      - name: Lyss's office
-        entity: light.lyss_office_lights
-        x: 1822
-        y: 745
-        w: 174
-        h: 140
-      photo_facade:
-      - - 676
-        - 990
-      - - 668
-        - 688
-      - - 968
-        - 402
-      - - 1205
-        - 640
-      - - 1198
-        - 488
-      - - 1384
-        - 306
-      - - 1563
-        - 482
-      - - 1712
-        - 482
-      - - 1886
-        - 300
-      - - 2088
-        - 490
-      - - 2072
-        - 500
-      - - 2072
-        - 990
+      photo_windows: *id005
+      photo_facade: *id006
       lamps_entity: light.front_lights
-      photo_lamps:
-      - - 705
-        - 790
-      - - 1205
-        - 795
-      - - 1523
-        - 800
-      photo_dusk_lamps:
-      - - 1695
-        - 768
-      photo_twinkle:
-      - - 1790
-        - 900
-        - 2110
-        - 1000
-        - 26
-      - - 560
-        - 930
-        - 700
-        - 990
-        - 8
-      - - 1560
-        - 930
-        - 1640
-        - 990
-        - 6
-      photo_wreath:
-      - 1640
-      - 822
-      - 34
-      photo_ev:
-      - 1240
-      - 950
-      - 280
-      - 70
-      windows:
-        up1: light.parker_room_lights
-        up2: light.preston_room_lights
-        up3: light.game_room_light
-        up4: light.master_bedroom_lights
-        down1: light.living_room_lights
-        down2: light.dining_room_lights
-        down3: light.kitchen_lights
+      photo_lamps: *id007
+      photo_dusk_lamps: *id008
+      photo_twinkle: *id009
+      photo_wreath: *id010
+      photo_ev: *id011
+      windows: *id012
       grid_options:
-        columns: full
-    column_span: 2
-  - type: grid
-    cards:
-    - type: custom:house-weather-card
-      entity: weather.forecast_home
-      name: Mars, PA
-      grid_options:
-        columns: full
-    column_span: 2
-  - type: grid
-    cards:
-    - type: custom:house-rooms-card
-      title: Rooms
-      floors:
-      - name: First floor
-        rooms:
-        - name: Kitchen
-          icon: mdi:countertop
-          navigate: '#kitchen'
-          light: light.kitchen_lights
-          extras:
-          - entity: sensor.upper_oven_status
-            inactive: &id001
-            - 'off'
-            - 'Off'
-            - power_off
-            - Power off
-            - idle
-            - unknown
-            label: Oven on
-          - entity: sensor.lower_oven_status
-            inactive: *id001
-            label: Lower oven on
-        - name: Dining
-          icon: mdi:table-chair
-          navigate: '#dining'
-          light: light.dining_room_lights
-        - name: Living Room
-          icon: mdi:sofa
-          navigate: '#living-room'
-          light: light.living_room_lights
-          extras:
-          - entity: media_player.living_room_tv
-            active:
-            - 'on'
-            - playing
-            - paused
-            label: TV on
-          - entity: switch.downstairs_tree
-            label: Tree lit
-          - entity: fan.living_room_purifier
-            label: Purifier
-        - name: Entryway
-          icon: mdi:door
-          navigate: '#entryway'
-          color: '#34D399'
-          extras:
-          - entity: lock.man_door
-            active:
-            - locked
-            label: Man door locked
-            alert: Man door unlocked
-          - entity: binary_sensor.entryway_co_detector
-            active:
-            - 'off'
-            label: CO clear
-            alert: CO detected
-        - name: Paul's Office
-          icon: mdi:desk
-          navigate: '#paul-office'
-          color: '#3B82F6'
-          extras:
-          - entity: media_player.pauls_office_display
-            active:
-            - 'on'
-            - playing
-            label: Display on
-        - name: Lyss's Office
-          icon: mdi:desk
-          navigate: '#lyss-office'
-          color: '#EC4899'
-          light: light.lyss_office_lights
-      - name: Second floor
-        rooms:
-        - name: Master
-          icon: mdi:bed-king
-          navigate: '#master'
-          light: light.master_bedroom_lights
-          extras:
-          - entity: fan.master_bedroom_fan
-            label: Fan
-          - entity: fan.master_purifier
-            label: Purifier
-          - entity: humidifier.master_humidifier
-            label: Humidifier
-        - name: Sophie
-          icon: mdi:baby-face-outline
-          navigate: '#sophie'
-          color: '#A855F7'
-          extras:
-          - entity: switch.sophie_sound_machine
-            label: White noise
-          - entity: sensor.snoo_state
-            show: state
-            label: SNOO
-        - name: Parker
-          icon: mdi:teddy-bear
-          navigate: '#parker'
-          color: '#22C55E'
-          light: light.parker_room_lights
-          extras:
-          - entity: switch.parker_sound_machine
-            label: Sound machine
-        - name: Preston
-          icon: mdi:rocket-launch
-          navigate: '#preston'
-          color: '#F97316'
-          light: light.preston_room_lights
-          extras:
-          - entity: switch.preston_sound_machine
-            label: Sound machine
-        - name: Game Room
-          icon: mdi:controller
-          navigate: '#game-room'
-          light: light.game_room_light
-        - name: Laundry
-          icon: mdi:washing-machine
-          navigate: '#laundry'
-          color: '#38BDF8'
-          extras:
-          - entity: sensor.washer_status
-            inactive: *id001
-            label: Washer running
-          - entity: sensor.dryer_status
-            inactive: *id001
-            label: Dryer running
-      - name: Outside & basement
-        rooms:
-        - name: Outside
-          icon: mdi:home-outline
-          navigate: '#outside'
-          light: light.outside_lights
-          extras:
-          - entity: switch.holiday_lights
-            label: Holiday lights
-          - entity: switch.left_drip_zone
-            label: Left drip
-          - entity: switch.right_drip_zone
-            label: Right drip
-        - name: Basement
-          icon: mdi:paw
-          navigate: '#basement'
-          color: '#8D7BFF'
-          extras:
-          - entity: sensor.pet_feeder_status
-            show: state
-            label: Feeder
-      grid_options:
-        columns: full
-    column_span: 2
+        columns: 12
+    visibility: &id013
+    - condition: screen
+      media_query: '(max-width: 999px)'
   - type: grid
     cards:
     - type: heading
@@ -446,120 +667,30 @@ views:
         navigation_path: /family-home/calendar
       grid_options:
         columns: 12
-  - type: grid
-    cards:
-    - type: heading
-      heading: Money
-      heading_style: title
-      icon: mdi:cash
-    - type: custom:money-card
-      mode: compact
-      navigate: '#money'
-      privacy: true
-      grid_options:
-        columns: 12
+    visibility: *id013
   - type: grid
     cards:
     - type: heading
       heading: Quick actions
       heading_style: title
       icon: mdi:flash
-    - type: custom:bubble-card
-      card_type: button
-      button_type: switch
-      entity: light.all_inside_lights
-      name: All lights
-      icon: mdi:home-lightbulb
-      show_state: true
-      styles: |-
-        .bubble-icon { color: ${(state === 'on') ? '#FBBF24' : ''} !important; }
-        .bubble-button-card-container { background: ${(state === 'on') ? 'color-mix(in srgb, #FBBF24 22%, var(--bubble-main-background-color))' : ''} !important; }
-        .bubble-button-background { background-color: ${(state === 'on') ? '#FBBF24' : ''} !important; opacity: .45 !important; }
+    - *id014
+    - *id015
+    - *id016
+    - *id017
+    - *id018
+    - *id019
+    - *id020
+    - *id021
+    visibility: *id013
+  - type: grid
+    cards:
+    - type: custom:house-rooms-card
+      title: Rooms
+      floors: *id022
       grid_options:
-        columns: 6
-    - type: custom:bubble-card
-      card_type: button
-      button_type: switch
-      entity: light.outside_lights
-      name: Outside
-      icon: mdi:outdoor-lamp
-      show_state: true
-      styles: |-
-        .bubble-icon { color: ${(state === 'on') ? '#FBBF24' : ''} !important; }
-        .bubble-button-card-container { background: ${(state === 'on') ? 'color-mix(in srgb, #FBBF24 22%, var(--bubble-main-background-color))' : ''} !important; }
-        .bubble-button-background { background-color: ${(state === 'on') ? '#FBBF24' : ''} !important; opacity: .45 !important; }
-      grid_options:
-        columns: 6
-    - type: custom:bubble-card
-      card_type: button
-      button_type: name
-      name: Goodnight
-      icon: mdi:weather-night
-      tap_action:
-        action: perform-action
-        perform_action: script.goodnight
-      styles: '.bubble-icon { color: #8D7BFF !important; }'
-      grid_options:
-        columns: 6
-    - type: custom:bubble-card
-      card_type: button
-      button_type: name
-      name: Good morning
-      icon: mdi:weather-sunny
-      tap_action:
-        action: perform-action
-        perform_action: script.good_morning
-      styles: '.bubble-icon { color: #FBBF24 !important; }'
-      grid_options:
-        columns: 6
-    - type: custom:bubble-card
-      card_type: button
-      button_type: switch
-      entity: switch.holiday_lights
-      name: Holiday
-      icon: mdi:pine-tree
-      show_state: true
-      styles: |-
-        .bubble-icon { color: ${(state === 'on') ? '#EF4444' : ''} !important; }
-        .bubble-button-card-container { background: ${(state === 'on') ? 'color-mix(in srgb, #EF4444 22%, var(--bubble-main-background-color))' : ''} !important; }
-        .bubble-button-background { background-color: ${(state === 'on') ? '#EF4444' : ''} !important; opacity: .45 !important; }
-      grid_options:
-        columns: 6
-    - type: custom:bubble-card
-      card_type: button
-      button_type: state
-      entity: lock.man_door
-      name: Man door
-      icon: mdi:lock
-      show_state: true
-      styles: '.bubble-icon { color: ${state === ''locked'' ? ''#34D399'' : ''#FF5D7A''} !important; }'
-      tap_action:
-        action: more-info
-      grid_options:
-        columns: 6
-    - type: custom:bubble-card
-      card_type: button
-      button_type: state
-      entity: vacuum.robot_vacuum
-      name: Vacuum
-      icon: mdi:robot-vacuum
-      show_state: true
-      styles: '.bubble-icon { color: #8D7BFF !important; }'
-      tap_action:
-        action: more-info
-      grid_options:
-        columns: 6
-    - type: custom:bubble-card
-      card_type: button
-      button_type: name
-      name: Star Jar
-      icon: mdi:star-face
-      tap_action:
-        action: navigate
-        navigation_path: /family-home/star-jar
-      styles: '.bubble-icon { color: #F5A524 !important; }'
-      grid_options:
-        columns: 6
+        columns: 12
+    visibility: *id013
   - type: grid
     cards:
     - type: heading
@@ -622,6 +753,7 @@ views:
         navigation_path: /family-home/calendar
       grid_options:
         columns: 6
+    visibility: *id013
   - type: grid
     cards:
     - type: heading
@@ -644,6 +776,28 @@ views:
       styles: '.bubble-icon { color: #38BDF8 !important; }'
       grid_options:
         columns: 12
+    visibility: *id013
+  - type: grid
+    cards:
+    - type: custom:house-weather-card
+      entity: weather.forecast_home
+      name: Mars, PA
+      grid_options:
+        columns: 12
+    visibility: *id013
+  - type: grid
+    cards:
+    - type: heading
+      heading: Money
+      heading_style: title
+      icon: mdi:cash
+    - type: custom:money-card
+      mode: compact
+      navigate: '#money'
+      privacy: true
+      grid_options:
+        columns: 12
+    visibility: *id013
   - type: grid
     cards:
     - type: heading
@@ -656,6 +810,7 @@ views:
       navigate: '#car'
       grid_options:
         columns: 12
+    visibility: *id013
   - type: grid
     cards:
     - type: custom:bubble-card
@@ -1447,7 +1602,7 @@ views:
         name: Model Y
       grid_options:
         columns: 12
-    - &id002
+    - &id024
       type: custom:house-nav-card
       base: /family-home
       items:
@@ -1485,22 +1640,7 @@ views:
       days: 7
     - type: custom:calendar-card-pro
       config_version: 6
-      entities:
-      - entity: calendar.family
-        accent_color: '#14B8A6'
-        name: Family
-      - entity: calendar.paul
-        accent_color: '#3B82F6'
-        name: Paul
-      - entity: calendar.lyss
-        accent_color: '#EC4899'
-        name: Lyss
-      - entity: calendar.school
-        accent_color: '#EAB308'
-        name: School
-      - entity: calendar.meals
-        accent_color: '#EF4444'
-        name: Meals
+      entities: *id023
       view: column
       days_to_show: 7
       start_date: start_of_week
@@ -1568,7 +1708,7 @@ views:
           action: url
           url_path: https://claude.ai/artifact/GoWUmCecTf1ykWQFtJiaq9
         styles: '.bubble-icon { color: #EF4444 !important; }'
-    - *id002
+    - *id024
 - title: Star Jar
   path: star-jar
   icon: mdi:star-face
@@ -1623,5 +1763,5 @@ views:
         columns: 12
   - type: grid
     cards:
-    - *id002
+    - *id024
     column_span: 3

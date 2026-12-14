@@ -189,7 +189,7 @@ class HouseHeaderCard extends HTMLElement {
             <div class="msg"><span class="dot" style="background:${lvlCol}"></span>${level === "ok" ? msg : level === "alert" ? "Something needs you now" : "A few things need a look"}</div>
           </div>
           <div class="right">
-            <div class="clock"></div>
+            <div class="timewx">${this._wx()}<div class="clock"></div></div>
             <div class="people">${people}</div>
           </div>
         </div>
@@ -215,6 +215,16 @@ class HouseHeaderCard extends HTMLElement {
     );
   }
 
+  _wx() {
+    const e = this._config.weather;
+    const st = e && this._hass.states[e];
+    if (!st) return "";
+    const [ic, col] = wxIcon(st.state);
+    const t = hcNum(st.attributes.temperature);
+    return `<button class="wx" data-more="${e}"><ha-icon icon="${ic}" style="color:${col}"></ha-icon>
+      <span><b>${t === null ? "—" : Math.round(t) + "°"}</b><em>${wxLabel(st.state)}</em></span></button>`;
+  }
+
   _chip(ch, name, sub) {
     const col = ch.color || HC.light;
     return `<span class="cicon" style="background:${col}"><ha-icon icon="${ch.icon || "mdi:circle"}"></ha-icon></span>
@@ -231,6 +241,11 @@ class HouseHeaderCard extends HTMLElement {
       .msg { display:flex; align-items:center; gap:8px; font-size: 14px; color: var(--secondary-text-color); }
       .dot { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 10px currentColor; }
       .right { display:flex; flex-direction:column; align-items:flex-end; gap: 10px; }
+      .timewx { display:flex; align-items:center; gap: 22px; }
+      .wx { display:flex; align-items:center; gap: 8px; }
+      .wx ha-icon { --mdc-icon-size: 40px; }
+      .wx span { display:flex; flex-direction:column; line-height:1.1; }
+      .wx b { font-size: 26px; font-weight: 600; } .wx em { font-style:normal; font-size: 12.5px; color: var(--secondary-text-color); }
       .clock { font-size: 64px; font-weight: 300; letter-spacing: -.03em; line-height: .9; }
       .people { display:flex; gap: 12px; }
       .person { display:flex; align-items:center; gap: 8px; }
@@ -255,6 +270,7 @@ class HouseHeaderCard extends HTMLElement {
       @container (max-width: 560px) {
         h1 { font-size: 26px; } .clock { font-size: 40px; } .pname { display:none; } .people { gap: 8px; }
         .ring { width: 28px; height: 28px; } .msg { font-size: 13px; }
+        .wx em { display:none; } .wx ha-icon { --mdc-icon-size: 28px; } .wx b { font-size: 20px; } .timewx { gap: 12px; }
       }
     `;
   }
@@ -547,8 +563,8 @@ class HouseRoomsCard extends HTMLElement {
         return `<div class="floor"><div class="fname">${f.name}</div><div class="rows">${rows}</div></div>`;
       })
       .join("");
-    this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}${this._css()}</style>
-      <ha-card><div class="head"><span>${c.title}</span><em>${total} active</em></div>${floors}</ha-card>`;
+    this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}${this._css()}${c.compact ? this._compactCss() : ""}</style>
+      <ha-card class="${c.compact ? "compact" : ""}"><div class="head"><span>${c.title}</span><em>${total} active</em></div><div class="body">${floors}</div></ha-card>`;
     this.shadowRoot.querySelectorAll("[data-light]").forEach((b) =>
       b.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -556,6 +572,22 @@ class HouseRoomsCard extends HTMLElement {
       })
     );
     this.shadowRoot.querySelectorAll(".room[data-nav]").forEach((r) => r.addEventListener("click", () => hcNavigate(r.dataset.nav)));
+  }
+
+  _compactCss() {
+    return `
+      :host { height: 100%; }
+      ha-card.compact { height: 100%; display:flex; flex-direction:column; padding: 14px 12px 8px; }
+      .compact .body { flex:1; overflow-y:auto; scrollbar-width: none; }
+      .compact .body::-webkit-scrollbar { display:none; }
+      .compact .rows { grid-template-columns: 1fr !important; gap: 0; }
+      .compact .room { padding: 5px 4px; gap: 10px; }
+      .compact .ricon { width: 32px; height: 32px; border-radius: 10px; }
+      .compact .ricon ha-icon { --mdc-icon-size: 18px; }
+      .compact .rtext b { font-size: 13.5px; } .compact .rtext em { font-size: 11.5px; }
+      .compact .lt { width: 30px; height: 30px; } .compact .badge { min-width: 20px; height: 20px; font-size: 11px; }
+      .compact .fname { margin: 4px 4px 2px; }
+    `;
   }
 
   _css() {
@@ -641,8 +673,22 @@ class HouseNavCard extends HTMLElement {
     return bar;
   }
 
+  // kiosk-mode hides the sidebar but some HA versions keep its width reserved; reclaim it
+  _fixDrawer() {
+    try {
+      const main = document.querySelector("home-assistant")?.shadowRoot?.querySelector("home-assistant-main");
+      const drawer = main?.shadowRoot?.querySelector("ha-drawer");
+      const sb = main?.shadowRoot?.querySelector("ha-sidebar");
+      if (!drawer || !sb) return;
+      const hidden = getComputedStyle(sb).display === "none";
+      if (hidden) drawer.style.setProperty("--mdc-drawer-width", "0px");
+      else drawer.style.removeProperty("--mdc-drawer-width");
+    } catch (e) {}
+  }
+
   _render() {
     if (!this._config || !this.isConnected) return;
+    this._fixDrawer();
     const c = this._config;
     const h = this._hass;
     const path = location.pathname;
@@ -805,7 +851,8 @@ class HouseHeroCard extends HTMLElement {
       : "";
 
     this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}
-        ha-card { padding:0; position:relative; height:${c.height}px; }
+        :host { height: ${c.height === "fill" ? "100%" : "auto"}; }
+        ha-card { padding:0; position:relative; height:${c.height === "fill" ? "100%" : c.height + "px"}; min-height: 200px; }
         .stage { position:absolute; }
         .stage img { position:absolute; inset:0; width:100%; height:100%; filter:${base}; transition: filter 1s; }
         .tint { position:absolute; inset:0; background:${tint}; pointer-events:none; }
@@ -1030,6 +1077,56 @@ class HouseHeroCard extends HTMLElement {
   }
 }
 
+
+/* ----------------------------------------------------------------- panel */
+/* Fixed, no-scroll wall layout: CSS grid areas sized to the screen.
+   breakpoints: [{ min_width, columns, rows, areas }], widest first. */
+class HousePanelCard extends HTMLElement {
+  setConfig(config) {
+    this._config = { offset: 110, gap: 14, cards: [], breakpoints: [], ...config };
+    this._cards = null;
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    this._build();
+  }
+  async _build() {
+    const helpers = await window.loadCardHelpers();
+    const root = this.shadowRoot;
+    root.innerHTML = `<style>
+        :host { display:block; }
+        .grid { display:grid; gap: ${this._config.gap}px; height: calc(100dvh - ${this._config.offset}px); min-height: 560px; }
+        .cell { min-width:0; min-height:0; display:flex; flex-direction:column; }
+        .cell > * { flex: 1; min-height: 0; }
+        .cell.scroll { overflow-y:auto; scrollbar-width:none; } .cell.scroll::-webkit-scrollbar { display:none; }
+        .cell.auto > * { flex: none; }
+        ${this._config.breakpoints
+          .map((b) => `@media (min-width: ${b.min_width}px) { .grid { grid-template-columns: ${b.columns}; grid-template-rows: ${b.rows};
+            grid-template-areas: ${b.areas.map((r) => `"${r}"`).join(" ")}; } }`)
+          .join("\n")}
+      </style><div class="grid"></div>`;
+    const grid = root.querySelector(".grid");
+    this._cards = this._config.cards.map((x) => {
+      const cell = document.createElement("div");
+      cell.className = `cell ${x.scroll ? "scroll" : ""} ${x.fit === "auto" ? "auto" : ""}`;
+      cell.style.gridArea = x.area;
+      const el = helpers.createCardElement(x.card);
+      if (this._hass) el.hass = this._hass;
+      cell.appendChild(el);
+      grid.appendChild(cell);
+      return el;
+    });
+  }
+  set hass(hass) {
+    this._hass = hass;
+    (this._cards || []).forEach((c) => (c.hass = hass));
+  }
+  getCardSize() {
+    return 12;
+  }
+  getGridOptions() {
+    return { columns: "full", rows: "auto" };
+  }
+}
+customElements.define("house-panel-card", HousePanelCard);
 customElements.define("house-hero-card", HouseHeroCard);
 customElements.define("house-header-card", HouseHeaderCard);
 customElements.define("house-weather-card", HouseWeatherCard);
