@@ -16,7 +16,7 @@ C = {
     # people
     "paul": "#3B82F6", "lyss": "#EC4899", "parker": "#22C55E",
     "preston": "#0EA5E9", "sophie": "#A855F7", "family": "#14B8A6",
-    "school": "#EAB308", "meals": "#EF4444",
+    "school": "#EAB308", "meals": "#EF4444", "events": "#F97316",
     # roles
     "light": "#FBBF24", "climate": "#38BDF8", "ok": "#34D399", "attention": "#FBBF24",
     "alert": "#FF5D7A", "ev": "#2DD4BF", "accent": "#8D7BFF", "holiday": "#EF4444",
@@ -574,7 +574,11 @@ CAL_V6 = [
     {"entity": "calendar.family", "accent_color": C["family"], "name": "Family"},
     {"entity": "calendar.paul", "accent_color": C["paul"], "name": "Paul"},
     {"entity": "calendar.lyss", "accent_color": C["lyss"], "name": "Lyss"},
+    {"entity": "calendar.parker", "accent_color": C["parker"], "name": "Parker"},
+    {"entity": "calendar.preston", "accent_color": C["preston"], "name": "Preston"},
+    {"entity": "calendar.sophie", "accent_color": C["sophie"], "name": "Sophie"},
     {"entity": "calendar.school", "accent_color": C["school"], "name": "School"},
+    {"entity": "calendar.events", "accent_color": C["events"], "name": "Events"},
     {"entity": "calendar.meals", "accent_color": C["meals"], "name": "Meals"},
 ]
 
@@ -693,30 +697,18 @@ CAL_ENTITIES = [
 # tap a day to add an event, to-do lists in a side rail. Panel view = full width.
 KITCHEN_URL = "https://claude.ai/artifact/GoWUmCecTf1ykWQFtJiaq9"
 
-# Kids get their own colors: an event whose title names Parker, Preston or Sophie (e.g.
-# "Preston: Holiday concert") on the Family or School calendar shows in that kid's color,
-# with the "Name:" prefix trimmed. Paul's and Lyss's own calendars keep their colors.
-KIDS = [("Parker", C["parker"]), ("Preston", C["preston"]), ("Sophie", C["sophie"])]
-KIDS_RE = r"\b(" + "|".join(k for k, _ in KIDS) + r")\b"
-
-
-def kid_entries(entity):
-    out = []
-    for i, (kid, col) in enumerate(KIDS):
-        out.append({"entity": entity, "accent_color": col, "name": kid, "allowlist": rf"\b{kid}\b",
-                    "replace_pattern": rf"^{kid}\s*:\s*", "replace_with": "",
-                    "show_in_legend": entity == "calendar.family"})
-    return out
-
-
+# One calendar per category so each gets its own color and key chip (tap a chip to show
+# or hide it). Parker, Preston, Sophie and Events are Google calendars shared with Lyss;
+# School is the school's iCal feed. Dinners have their own row under the week.
 CAL_WEEK = [
-    {"entity": "calendar.family", "accent_color": C["family"], "name": "Family", "blocklist": KIDS_RE},
+    {"entity": "calendar.family", "accent_color": C["family"], "name": "Family"},
     {"entity": "calendar.paul", "accent_color": C["paul"], "name": "Paul"},
     {"entity": "calendar.lyss", "accent_color": C["lyss"], "name": "Lyss"},
-    *kid_entries("calendar.family"),
-    {"entity": "calendar.school", "accent_color": C["school"], "name": "School", "blocklist": KIDS_RE},
-    *kid_entries("calendar.school"),
-    # dinners have their own row under the week
+    {"entity": "calendar.parker", "accent_color": C["parker"], "name": "Parker"},
+    {"entity": "calendar.preston", "accent_color": C["preston"], "name": "Preston"},
+    {"entity": "calendar.sophie", "accent_color": C["sophie"], "name": "Sophie"},
+    {"entity": "calendar.school", "accent_color": C["school"], "name": "School"},
+    {"entity": "calendar.events", "accent_color": C["events"], "name": "Events"},
 ]
 
 WEEK_CAL = {
@@ -730,6 +722,8 @@ WEEK_CAL = {
     "filter_duplicates": True,
     "show_progress_bar": True,
     "show_empty_days": True,
+    "show_past_events": True,
+    "past_event_opacity": 55,
     "day_tap_action": {"action": "add-event"},
     "weather": {"entity": "weather.forecast_home", "position": "date",
                 "date": {"show_conditions": True, "show_high_temp": True, "show_low_temp": True,

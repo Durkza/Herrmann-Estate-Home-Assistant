@@ -205,9 +205,21 @@ views:
           - entity: calendar.lyss
             accent_color: '#EC4899'
             name: Lyss
+          - entity: calendar.parker
+            accent_color: '#22C55E'
+            name: Parker
+          - entity: calendar.preston
+            accent_color: '#0EA5E9'
+            name: Preston
+          - entity: calendar.sophie
+            accent_color: '#A855F7'
+            name: Sophie
           - entity: calendar.school
             accent_color: '#EAB308'
             name: School
+          - entity: calendar.events
+            accent_color: '#F97316'
+            name: Events
           - entity: calendar.meals
             accent_color: '#EF4444'
             name: Meals
@@ -1739,59 +1751,27 @@ views:
           - entity: calendar.family
             accent_color: '#14B8A6'
             name: Family
-            blocklist: \b(Parker|Preston|Sophie)\b
           - entity: calendar.paul
             accent_color: '#3B82F6'
             name: Paul
           - entity: calendar.lyss
             accent_color: '#EC4899'
             name: Lyss
-          - entity: calendar.family
+          - entity: calendar.parker
             accent_color: '#22C55E'
             name: Parker
-            allowlist: \bParker\b
-            replace_pattern: ^Parker\s*:\s*
-            replace_with: ''
-            show_in_legend: true
-          - entity: calendar.family
+          - entity: calendar.preston
             accent_color: '#0EA5E9'
             name: Preston
-            allowlist: \bPreston\b
-            replace_pattern: ^Preston\s*:\s*
-            replace_with: ''
-            show_in_legend: true
-          - entity: calendar.family
+          - entity: calendar.sophie
             accent_color: '#A855F7'
             name: Sophie
-            allowlist: \bSophie\b
-            replace_pattern: ^Sophie\s*:\s*
-            replace_with: ''
-            show_in_legend: true
           - entity: calendar.school
             accent_color: '#EAB308'
             name: School
-            blocklist: \b(Parker|Preston|Sophie)\b
-          - entity: calendar.school
-            accent_color: '#22C55E'
-            name: Parker
-            allowlist: \bParker\b
-            replace_pattern: ^Parker\s*:\s*
-            replace_with: ''
-            show_in_legend: false
-          - entity: calendar.school
-            accent_color: '#0EA5E9'
-            name: Preston
-            allowlist: \bPreston\b
-            replace_pattern: ^Preston\s*:\s*
-            replace_with: ''
-            show_in_legend: false
-          - entity: calendar.school
-            accent_color: '#A855F7'
-            name: Sophie
-            allowlist: \bSophie\b
-            replace_pattern: ^Sophie\s*:\s*
-            replace_with: ''
-            show_in_legend: false
+          - entity: calendar.events
+            accent_color: '#F97316'
+            name: Events
           view: column
           days_to_show: 7
           start_date: start_of_week
@@ -1799,6 +1779,8 @@ views:
           filter_duplicates: true
           show_progress_bar: true
           show_empty_days: true
+          show_past_events: true
+          past_event_opacity: 55
           day_tap_action: &id012
             action: add-event
           weather: &id013
@@ -1869,6 +1851,8 @@ views:
       filter_duplicates: true
       show_progress_bar: true
       show_empty_days: true
+      show_past_events: true
+      past_event_opacity: 55
       day_tap_action: *id012
       weather: *id013
       toolbar: *id014
