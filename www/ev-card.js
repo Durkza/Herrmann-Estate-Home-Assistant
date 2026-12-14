@@ -42,7 +42,8 @@ const EV_DEFAULTS = {
   max_current: 48,
   charge_limit: null, time_to_full: null, lock: null, frunk: null, trunk: null, charge_port: null, charge_switch: null,      // later, with Tesla Fleet: climate.model_y_climate
   car_color: "#eef1f4",   // body color for the drawn car (white Model Y)
-  image: null,        // optional photo of your car (transparent PNG/WebP), e.g. /local/model-y.webp
+  image: null,
+  image_unplugged: null, // optional second picture for when the car isn't plugged in        // optional photo of your car (transparent PNG/WebP), e.g. /local/model-y.webp
   controls: [],       // later, with Tesla Fleet: [{ entity: lock.model_y_lock, name: Lock, icon: mdi:lock }]
   gas_mpg: 28,        // for the "vs. gas" tile
   gas_price: 3.1,
@@ -134,10 +135,11 @@ class EvCard extends HTMLElement {
   }
 
   // the car picture: your image if it loads, otherwise the drawn car
-  _carPic(carSvg) {
+  _carPic(carSvg, plugged = true) {
     const c = this._config;
-    if (!c.image || this._imgFailed) return carSvg("100%");
-    return `<img src="${c.image}" alt="" data-carimg="1">`;
+    const src = !plugged && c.image_unplugged && !this._unplugFailed ? c.image_unplugged : c.image;
+    if (!src || (src === c.image && this._imgFailed)) return carSvg("100%");
+    return `<img src="${src}" alt="" data-carimg="${src === c.image ? "main" : "unplugged"}">`;
   }
 
   _gauge(kw, max, col, active, label, unit) {
@@ -204,7 +206,7 @@ class EvCard extends HTMLElement {
       ? `${fmtDur(mins / 60)} remaining to charge limit`
       : charging
       ? `${added !== null ? `+${added} mi added` : ""}${mph !== null ? ` · ${mph} mi/hr` : ""}`
-      : plugged ? "Ready to charge" : "Home";
+      : plugged ? "Ready to charge" : added !== null ? `Last charge +${added} mi` : "";
 
     // control row: only what's connected
     const ctl = [];
@@ -222,7 +224,7 @@ class EvCard extends HTMLElement {
 
     const stage = `
       <div class="stage">
-        <div class="pic">${this._carPic(carSvg)}</div>
+        <div class="pic">${this._carPic(carSvg, plugged)}</div>
       </div>`;
 
     // charging panel (full view)
@@ -252,6 +254,7 @@ class EvCard extends HTMLElement {
     return `
       <div class="app ${c.mode}" ${c.mode === "compact" ? 'data-nav="1"' : ""}>
         <div class="atop">
+          <div class="aspend"><b>${mCost === null ? "—" : "$" + mCost.toFixed(2)}</b><span>${new Date().toLocaleDateString("en-US", { month: "long" })} charging</span></div>
           <div class="aname">${c.name}${c.mode === "compact" ? `<ha-icon icon="mdi:chevron-down"></ha-icon>` : ""}</div>
           <div class="aline">${battLine}</div>
           <div class="asub">${sub}</div>
@@ -376,7 +379,8 @@ class EvCard extends HTMLElement {
     );
     root.querySelectorAll("img[data-carimg]").forEach((img) =>
       img.addEventListener("error", () => {
-        this._imgFailed = true;
+        if (img.dataset.carimg === "unplugged") this._unplugFailed = true;
+        else this._imgFailed = true;
         this._render();
       })
     );
@@ -443,7 +447,10 @@ class EvCard extends HTMLElement {
       .app { display:flex; flex-direction:column; }
       .app.compact { cursor:pointer; height: 100%; min-height: 0; }
       .app.compact .stage { min-height: 80px; margin-bottom: -18px; }
-      .atop { padding: 2px 4px 0; }
+      .atop { padding: 2px 4px 0; position: relative; }
+      .aspend { position:absolute; top: 4px; right: 4px; text-align: right; display:flex; flex-direction:column; line-height: 1.15; }
+      .aspend b { font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
+      .aspend span { font-size: 12.5px; color: var(--secondary-text-color); }
       .aname { display:flex; align-items:center; gap: 6px; font-size: 30px; font-weight: 700; letter-spacing: -.01em; }
       .aname ha-icon { --mdc-icon-size: 26px; color: var(--secondary-text-color); }
       .aline { display:flex; align-items:center; gap: 10px; margin-top: 4px; font-size: 19px; }

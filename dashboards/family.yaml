@@ -157,6 +157,7 @@ views:
           navigate: '#car'
           fill: true
           image: /local/model-y.png
+          image_unplugged: /local/model-y-unplugged.png
           car_color: '#d7263d'
       - area: money
         card:
@@ -571,6 +572,7 @@ views:
       name: Hedwig
       navigate: '#car'
       image: /local/model-y.png
+      image_unplugged: /local/model-y-unplugged.png
       car_color: '#d7263d'
       grid_options:
         columns: 12
@@ -1625,6 +1627,7 @@ views:
         style: app
         name: Hedwig
         image: /local/model-y.png
+        image_unplugged: /local/model-y-unplugged.png
         car_color: '#d7263d'
       grid_options:
         columns: 12
