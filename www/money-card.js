@@ -226,46 +226,29 @@ class MoneyCard extends HTMLElement {
     this._fetched[r.id] = Date.now();
     const start = new Date(Date.now() - r.days * 864e5).toISOString();
     const id = this._config.net_worth;
+    const inv = this._config.invested;
+    const pts = (rows) => (rows || [])
+      .map((p) => ({ t: typeof p.start === "number" ? p.start : new Date(p.start).getTime(), v: num(p.mean ?? p.state) }))
+      .filter((p) => p.v !== null);
+    this._invSeries = this._invSeries || {};
     this._hass
       .callWS({
         type: "recorder/statistics_during_period",
         start_time: start,
-        statistic_ids: [id],
+        statistic_ids: [id, inv],
         period: r.period,
         types: ["mean", "state"],
       })
       .then((res) => {
-        const rows = res?.[id] || [];
-        this._series[r.id] = rows
-          .map((p) => ({
-            t: typeof p.start === "number" ? p.start : new Date(p.start).getTime(),
-            v: num(p.mean ?? p.state),
-          }))
-          .filter((p) => p.v !== null);
+        this._series[r.id] = pts(res?.[id]);
+        this._invSeries[r.id] = pts(res?.[inv]);
         this._render();
       })
       .catch(() => {
         this._series[r.id] = [];
+        this._invSeries[r.id] = [];
         this._render();
       });
-  }
-
-  // 30-day change in total invested, from long-term statistics of the invested sensor
-  _loadInvChange() {
-    if (this._invAt && Date.now() - this._invAt < 30 * 60000) return;
-    this._invAt = Date.now();
-    const id = this._config.invested;
-    this._hass.callWS({ type: "recorder/statistics_during_period", start_time: new Date(Date.now() - 31 * 864e5).toISOString(),
-      statistic_ids: [id], period: "day", types: ["mean", "state"] })
-      .then((res) => {
-        const rows = res?.[id] || [];
-        const first = num(rows[0]?.mean ?? rows[0]?.state);
-        const now = this._v(id);
-        const prev = this._invChange;
-        this._invChange = first !== null && now !== null ? now - first : null;
-        if (prev !== this._invChange) this._render();
-      })
-      .catch(() => {});
   }
 
   _loadBills() {
@@ -547,21 +530,23 @@ class MoneyCard extends HTMLElement {
             <span>${this._revealed ? `${this._money(toGo, { compact: true })} to go` : ""}</span></div>
         </div>`;
 
-      // investments: each invested account with its share, plus the month's change in total invested
+      // investments: total, trend chart for the same range as net worth, and each account's share
       {
         const g = this._accounts().invested;
         if (g.length) {
           const tot = g.reduce((n, a) => n + a.v, 0) || 1;
-          const ic = this._invChange;
-          const chipTxt = ic && this._revealed
-            ? `<span class="chip" style="color:color-mix(in srgb, ${ic >= 0 ? MC.pos : MC.neg} 70%, white);background:color-mix(in srgb, ${ic >= 0 ? MC.pos : MC.neg} 24%, rgba(0,0,0,.25))">${ic >= 0 ? "▲" : "▼"} ${this._money(ic, { sign: true, compact: true })}<em>30 days</em></span>`
-            : "";
+          const iser = (this._invSeries || {})[this._range];
+          const ichg = this._change(iser);
+          const rlabel = this._range === "All" ? "all time" : this._range.replace("M", " mo").replace("1Y", "1 yr");
           const rows = g.map((a) => `<div class="inv"><span class="iname">${a.name}</span>
               <div class="bar" style="height:6px"><div class="fill" style="width:${((a.v / tot) * 100).toFixed(1)}%;background:${MC.invested}"></div></div>
               <b>${this._amt(a.v, tot, { compact: true, both: true })}</b></div>`).join("");
-          P.investments = `<div class="section"><div class="shead"><span>Investments</span><b>${this._revealed ? this._money(tot, { compact: true }) : ""}</b></div>
-            ${chipTxt ? `<div class="invchg">${chipTxt}</div>` : ""}<div class="invs">${rows}</div></div>`;
-          this._loadInvChange();
+          P.investments = `<div class="section investsec">
+            <div class="row top"><div class="label">Investments</div></div>
+            <div class="big">${this._revealed ? this._money(tot) : ichg ? `${ichg.abs >= 0 ? "+" : "−"}${Math.abs(ichg.pct).toFixed(1)}%` : ""}</div>
+            <div class="sub">${this._chip(ichg, rlabel)}</div>
+            ${c.invest_chart === false ? "" : `<div class="sparkwrap">${this._spark(iser, 600, c.invest_chart_height || 80, MC.invested, { axis: false })}</div>`}
+            <div class="invs">${rows}</div></div>`;
         }
       }
 
@@ -672,6 +657,13 @@ class MoneyCard extends HTMLElement {
       ha-card.fill > .hero { flex: 1; display:flex; flex-direction:column; min-height: 0; }
       ha-card.fill > .hero .sparkwrap { flex: 1; display:flex; flex-direction:column; }
       ha-card.fill > .hero .plot { flex: 1; }
+      ha-card.fill > .investsec { flex: 1.15; display:flex; flex-direction:column; min-height: 0; }
+      ha-card.fill > .investsec .sparkwrap { flex: 1; display:flex; flex-direction:column; margin-bottom: 12px; }
+      ha-card.fill > .investsec .plot { flex: 1; min-height: 50px !important; }
+      ha-card.fill > .hero .plot { min-height: 60px !important; }
+      .investsec .sub { margin-top: 4px; }
+      .investsec .invs { gap: 7px; }
+      .investsec .big { font-size: 26px; }
       .enddot { position:absolute; width:9px; height:9px; border-radius:50%; transform: translate(-50%,-50%);
         box-shadow: 0 0 0 4px color-mix(in srgb, ${MC.pos} 25%, transparent); }
       .axis { display:flex; justify-content:space-between; font-size:11px; color: var(--secondary-text-color); margin-top:6px; }
@@ -758,7 +750,6 @@ class MoneyCard extends HTMLElement {
       .bill.soon .bdate { color: ${MC.warn}; }
       .bname { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight: 600; }
       .small { font-size: 12.5px; }
-      .invchg { margin: -2px 0 8px; }
       .invs { display:grid; gap: 9px; }
       .inv { display:grid; grid-template-columns: minmax(0, 1.2fr) minmax(40px, 1fr) auto; align-items:center; gap: 10px; font-size: 13.5px; }
       .iname { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight: 600; }

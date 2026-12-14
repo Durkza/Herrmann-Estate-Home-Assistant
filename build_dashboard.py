@@ -811,10 +811,9 @@ MONEY_PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
                                 "areas": ["header header header", "worth month side"]}],
                "cards": [
                    {"area": "header", "card": HEADER_PLAIN, "fit": "auto"},
-                   {"area": "worth", "card": dict(MONEY_BASE, parts=["hero", "assets"], fill=True, chart_height=150)},
-                   {"area": "month", "card": dict(MONEY_BASE, parts=["flow", "budget", "fire", "investments"], fill=True)},
-                   {"area": "side", "card": dict(MONEY_BASE, parts=["rentals", "bills", "accounts", "foot"], fill=True,
-                                                     accounts_open=True)},
+                   {"area": "worth", "card": dict(MONEY_BASE, parts=["hero", "investments"], fill=True, chart_height=90)},
+                   {"area": "month", "card": dict(MONEY_BASE, parts=["flow", "budget", "fire"], fill=True)},
+                   {"area": "side", "card": dict(MONEY_BASE, parts=["rentals", "bills", "assets", "accounts", "foot"], fill=True)},
                ]}
 
 money_sections = [

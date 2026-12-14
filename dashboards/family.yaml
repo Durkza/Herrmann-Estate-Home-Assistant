@@ -2083,9 +2083,9 @@ views:
           bills: calendar.bills
           parts:
           - hero
-          - assets
+          - investments
           fill: true
-          chart_height: 150
+          chart_height: 90
       - area: month
         card:
           type: custom:money-card
@@ -2100,7 +2100,6 @@ views:
           - flow
           - budget
           - fire
-          - investments
           fill: true
       - area: side
         card:
@@ -2115,10 +2114,10 @@ views:
           parts:
           - rentals
           - bills
+          - assets
           - accounts
           - foot
           fill: true
-          accounts_open: true
       grid_options:
         columns: full
     column_span: 4
