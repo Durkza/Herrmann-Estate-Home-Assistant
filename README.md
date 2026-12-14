@@ -14,6 +14,9 @@ Star Jar card) before handoff.
 | Look and feel | visionOS / Liquid Glass theme, automatic light/dark, Bubble Card throughout, one color per kind of thing, things glow only while on | `packages/theme.yaml`, `build_dashboard.py` |
 | Home screen | Greeting, calm status pill (green / amber / red), who's home, weather, household (house mode, SNOO, white noise, dinner, to-do), quick actions, climate, today's calendar, money, car, rooms by floor with pop-ups | `dashboards/family.yaml` |
 | Calendar | Skylight-style week across the full iPad width, color per person, add events from the tablet, Family To-Do and Groceries lists, tonight's dinner, link to Herrmann Kitchen | `dashboards/family.yaml`, `packages/family_calendar.yaml` |
+| Home screen | Greeting and big clock, who's home, a row of live chips (lights on, charging, washer, SNOO, prizes waiting, door unlocked, dinner), a living illustration of the house (sky follows the sun and weather, windows glow when that room's lights are on, roofline twinkles with the holiday lights, the car glows while charging), weather with daily ranges, and a Rooms list with one-line summaries and a light toggle per room | `www/house-cards.js` |
+| Navigation | Floating bottom tab bar (Home, Calendar, Star Jar with prize badge, Money, Model Y, Settings for admins). HA's top bar is hidden with kiosk-mode; wall iPads should sign in as non-admin users so the sidebar hides too | `www/house-cards.js`, kiosk-mode (HACS) |
+| Calendar | Skylight-style week: a lane per person, color by person, legend chips to filter, tap a day to add an event, family to-do and groceries in a side rail | Calendar Card Pro (HACS) |
 | Money | Net worth with a 1M/3M/1Y/All trend, assets vs debts bars, FIRE progress, this month's budget with a pace marker per category, an accounts list with sync dots, and rent status. Amounts start hidden (percentages only) and hide again 2 minutes after you tap the eye | `www/money-card.js`, `packages/money.yaml` |
 | Model Y | Charging status, a power gauge, energy and miles added, monthly cost, savings vs gas, a 14-day charging chart, the plug-in reminder and your electricity rate. Battery, range and car controls (lock, climate) appear once Tesla Fleet is added and its entities are set on the card (`battery`, `range`, `controls`). Optional: put a cut-out photo of your car at `www/model-y.webp` and set `image:` on the card | `www/ev-card.js`, `packages/car.yaml` |
 | Star Jar | Kid sticker chart: 10 spots per boy, every star stamps a spot with a full-screen celebration (confetti, big star, "Great job, Parker!", chime) on every screen. 10 stars fills the jar, then it empties into a prize with a bigger party. Tap the gift when the prize is handed over | `www/star-jar-card.js`, `packages/star_jar.yaml` |
@@ -36,11 +39,12 @@ Star Jar card) before handoff.
 3. **HACS**, then from HACS install:
    - Bubble Card (Dashboard)
    - Calendar Card Pro (Dashboard)
+   - kiosk-mode (Dashboard), which hides HA's top bar so the floating nav bar takes over
    - visionOS theme (Theme) and the `uix` integration it uses
 4. **Copy this repo into `/config`** over the Samba share: `packages/`, `dashboards/`, `www/`.
    Merge `configuration.yaml` into the existing one (keep `default_config:`).
-5. **Add the Star Jar card resource**: Settings → Dashboards → ⋮ → Resources → Add
-   `/local/star-jar-card.js`, `/local/money-card.js` and `/local/ev-card.js` as JavaScript modules.
+5. **Add the custom card resources**: Settings → Dashboards → ⋮ → Resources → Add
+   `/local/star-jar-card.js`, `/local/money-card.js`, `/local/ev-card.js` and `/local/house-cards.js` as JavaScript modules.
 6. **Check and restart**: Developer tools → YAML → Check configuration → Restart.
    The Star Jar works now, with no devices needed.
 7. **Integrations** (one at a time): TP-Link Kasa, Google Nest, Google Calendar, Remote Calendar

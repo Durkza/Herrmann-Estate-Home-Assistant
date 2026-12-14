@@ -1,0 +1,822 @@
+/*
+ * House cards for the Herrmann dashboard. No dependencies; dark-glass styling
+ * that follows the visionOS theme's card background.
+ *
+ *   custom:house-header-card   greeting, date, big clock, who's home, live chips
+ *   custom:house-weather-card  now + hourly strip + daily range bars
+ *   custom:house-rooms-card    every room with a one-line summary and a light toggle
+ *   custom:house-nav-card      floating bottom tab bar (hides while a pop-up is open)
+ */
+
+const HC = {
+  ok: "#34D399",
+  attention: "#FBBF24",
+  alert: "#FF5D7A",
+  light: "#FBBF24",
+};
+
+// expand nested groups to their leaf entities
+function hcLeaves(hass, id, seen = new Set()) {
+  if (seen.has(id)) return [];
+  seen.add(id);
+  const kids = hass.states[id]?.attributes?.entity_id;
+  if (!Array.isArray(kids) || !kids.length) return [id];
+  return kids.flatMap((k) => hcLeaves(hass, k, seen));
+}
+
+const hcNum = (v) => {
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+function hcNavigate(path) {
+  if (!path) return;
+  if (/^https?:\/\//.test(path)) {
+    window.open(path, "_blank");
+    return;
+  }
+  history.pushState(null, "", path);
+  window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+}
+
+function hcMoreInfo(el, entityId) {
+  const ev = new Event("hass-more-info", { bubbles: true, composed: true });
+  ev.detail = { entityId };
+  el.dispatchEvent(ev);
+}
+
+const HC_BASE_CSS = `
+  :host { display:block; }
+  ha-card { border-radius: var(--ha-card-border-radius, 24px); color: var(--primary-text-color);
+    font-variant-numeric: tabular-nums; overflow:hidden; container-type: inline-size; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; text-align:left; padding:0; }
+  .muted { color: var(--secondary-text-color); }
+  .soft { background: color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
+`;
+
+/* ------------------------------------------------------------------ header */
+class HouseHeaderCard extends HTMLElement {
+  setConfig(config) {
+    this._config = {
+      status: "sensor.house_status",
+      people: [],
+      chips: [],
+      ...config,
+    };
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+  }
+
+  connectedCallback() {
+    this._tick = setInterval(() => this._renderClock(), 10000);
+  }
+  disconnectedCallback() {
+    clearInterval(this._tick);
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    const ids = this._ids();
+    const key = ids.map((e) => hass.states[e]?.last_updated).join("|");
+    if (key !== this._key) {
+      this._key = key;
+      this._render();
+    }
+  }
+
+  getCardSize() {
+    return 3;
+  }
+  getGridOptions() {
+    return { columns: 12, min_columns: 12 };
+  }
+
+  _ids() {
+    const c = this._config;
+    const ids = [c.status, ...c.people.map((p) => p.entity)];
+    for (const ch of c.chips) {
+      ids.push(ch.entity);
+      for (const m of (ch.name + " " + (ch.sub || "")).matchAll(/\{s:([a-z_]+\.[a-z0-9_]+)(?::([a-z_]+))?\}/g)) ids.push(m[1]);
+      const st = this._hass?.states[ch.entity];
+      if (st?.attributes?.entity_id) ids.push(...hcLeaves(this._hass, ch.entity));
+    }
+    return ids;
+  }
+
+  _fill(tpl, ch) {
+    const h = this._hass;
+    const st = h.states[ch.entity];
+    const members = st?.attributes?.entity_id ? hcLeaves(h, ch.entity) : [];
+    const on = members.filter((e) => h.states[e]?.state === "on");
+    const names = on.map((e) => h.states[e]?.attributes?.friendly_name || e);
+    return String(tpl || "")
+      .replace(/\{state\}/g, st?.state ?? "")
+      .replace(/\{count_on\}/g, String(on.length))
+      .replace(/\{names_on\}/g, names.length > 2 ? `${names.slice(0, 2).join(", ")} +${names.length - 2}` : names.join(", "))
+      .replace(/\{attr:([a-z_]+)\}/g, (_, a) => st?.attributes?.[a] ?? "")
+      .replace(/\{s:([a-z_]+\.[a-z0-9_]+)(?::([a-z_]+))?\}/g, (_, e, a) => {
+        const s = h.states[e];
+        if (!s) return "";
+        const v = a ? s.attributes?.[a] : s.state;
+        const n = hcNum(v);
+        return n !== null && String(v).includes(".") ? n.toFixed(1) : v ?? "";
+      });
+  }
+
+  _active(ch) {
+    const st = this._hass.states[ch.entity];
+    if (!st) return false;
+    const s = st.state;
+    if (["unknown", "unavailable"].includes(s)) return false;
+    if (ch.active) return ch.active.includes(s);
+    if (ch.inactive) return !ch.inactive.includes(s);
+    if (ch.above !== undefined) return (hcNum(s) ?? 0) > ch.above;
+    return s === "on";
+  }
+
+  _greeting() {
+    const h = new Date().getHours();
+    const g = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+    const user = this._hass?.user?.name?.split(" ")[0];
+    const known = this._config.people.some((p) => p.name === user);
+    return known ? `${g}, ${user}.` : `${g}.`;
+  }
+
+  _renderClock() {
+    const el = this.shadowRoot?.querySelector(".clock");
+    if (!el) return;
+    el.textContent = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(/\s?[AP]M/, "");
+    const d = this.shadowRoot.querySelector(".date");
+    if (d) d.textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  }
+
+  _render() {
+    if (!this._hass) return;
+    const c = this._config;
+    const h = this._hass;
+    const status = h.states[c.status];
+    const level = status?.state || "ok";
+    const msg = status?.attributes?.message || "All good at home";
+    const lvlCol = level === "alert" ? HC.alert : level === "attention" ? HC.attention : HC.ok;
+
+    const people = c.people
+      .map((p) => {
+        const st = h.states[p.entity];
+        const home = st?.state === "home";
+        const pic = st?.attributes?.entity_picture;
+        return `<button class="person ${home ? "" : "away"}" data-more="${p.entity}" title="${p.name}">
+          <span class="ring" style="--c:${p.color}">${pic ? `<img src="${pic}">` : `<b>${p.name[0]}</b>`}</span>
+          <span class="pname">${p.name}<em>${home ? "Home" : st ? (st.state === "not_home" ? "Away" : st.state) : "—"}</em></span></button>`;
+      })
+      .join("");
+
+    const chips = [];
+    if (level !== "ok") {
+      chips.push({ html: this._chip({ icon: level === "alert" ? "mdi:alert" : "mdi:alert-circle-outline", color: lvlCol }, level === "alert" ? "Needs attention" : "Heads up", msg), tap: `more:${c.status}`, strong: lvlCol });
+    }
+    c.chips.forEach((ch, i) => {
+      if (!this._active(ch)) return;
+      chips.push({ html: this._chip(ch, this._fill(ch.name, ch), this._fill(ch.sub, ch)), tap: `chip:${i}` });
+    });
+    if (!chips.length) chips.push({ html: this._chip({ icon: "mdi:check-circle-outline", color: HC.ok }, "All good", "Nothing needs you"), tap: "" });
+
+    this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}${this._css()}</style>
+      <div class="wrap">
+        <div class="top">
+          <div class="hello">
+            <div class="date"></div>
+            <h1>${this._greeting()}</h1>
+            <div class="msg"><span class="dot" style="background:${lvlCol}"></span>${level === "ok" ? msg : level === "alert" ? "Something needs you now" : "A few things need a look"}</div>
+          </div>
+          <div class="right">
+            <div class="clock"></div>
+            <div class="people">${people}</div>
+          </div>
+        </div>
+        <div class="chips">${chips
+          .map((x, i) => `<button class="chip" data-i="${i}" ${x.strong ? `style="--strong:${x.strong}"` : ""}>${x.html}</button>`)
+          .join("")}</div>
+      </div>`;
+    this._chipTaps = chips.map((x) => x.tap);
+    this._renderClock();
+
+    this.shadowRoot.querySelectorAll("[data-more]").forEach((b) => b.addEventListener("click", () => hcMoreInfo(this, b.dataset.more)));
+    this.shadowRoot.querySelectorAll(".chip").forEach((b) =>
+      b.addEventListener("click", () => {
+        const t = this._chipTaps[+b.dataset.i];
+        if (!t) return;
+        if (t.startsWith("more:")) return hcMoreInfo(this, t.slice(5));
+        const ch = c.chips[+t.slice(5)];
+        const tap = ch.tap || "more-info";
+        if (tap === "more-info") hcMoreInfo(this, ch.entity);
+        else if (tap === "toggle") h.callService("homeassistant", "toggle", { entity_id: ch.entity });
+        else hcNavigate(tap);
+      })
+    );
+  }
+
+  _chip(ch, name, sub) {
+    const col = ch.color || HC.light;
+    return `<span class="cicon" style="background:${col}"><ha-icon icon="${ch.icon || "mdi:circle"}"></ha-icon></span>
+      <span class="ctext"><b>${name}</b>${sub ? `<em>${sub}</em>` : ""}</span>`;
+  }
+
+  _css() {
+    return `
+      :host { container-type: inline-size; }
+      .wrap { padding: 6px 4px 2px; }
+      .top { display:flex; justify-content:space-between; align-items:flex-end; gap: 16px; }
+      .date { font-size: 14px; color: var(--secondary-text-color); font-weight: 500; }
+      h1 { margin: 2px 0 6px; font-size: 34px; line-height:1.1; font-weight: 700; letter-spacing: -.02em; }
+      .msg { display:flex; align-items:center; gap:8px; font-size: 14px; color: var(--secondary-text-color); }
+      .dot { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 10px currentColor; }
+      .right { display:flex; flex-direction:column; align-items:flex-end; gap: 10px; }
+      .clock { font-size: 64px; font-weight: 300; letter-spacing: -.03em; line-height: .9; }
+      .people { display:flex; gap: 12px; }
+      .person { display:flex; align-items:center; gap: 8px; }
+      .person.away { opacity: .45; }
+      .ring { width: 34px; height: 34px; border-radius: 50%; display:grid; place-items:center; overflow:hidden;
+        box-shadow: 0 0 0 2.5px var(--c); background: color-mix(in srgb, var(--c) 25%, transparent); }
+      .ring img { width:100%; height:100%; object-fit:cover; }
+      .ring b { font-size: 14px; }
+      .pname { display:flex; flex-direction:column; font-size: 13px; font-weight:600; line-height:1.15; }
+      .pname em { font-style:normal; font-weight:500; font-size: 11.5px; color: var(--secondary-text-color); }
+      .chips { display:flex; gap: 10px; margin-top: 16px; overflow-x:auto; padding: 2px 2px 6px; scrollbar-width: none; }
+      .chips::-webkit-scrollbar { display:none; }
+      .chip { flex: none; display:flex; align-items:center; gap: 10px; padding: 7px 16px 7px 7px; border-radius: 99px;
+        background: var(--ha-card-background, rgba(40,40,40,.5)); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+        border: 1px solid color-mix(in srgb, var(--primary-text-color) 10%, transparent); }
+      .chip[style*="--strong"] { background: color-mix(in srgb, var(--strong) 24%, var(--ha-card-background, rgba(40,40,40,.5))); }
+      .cicon { width: 34px; height: 34px; border-radius: 50%; display:grid; place-items:center; flex:none; }
+      .cicon ha-icon { --mdc-icon-size: 19px; color: #111; }
+      .ctext { display:flex; flex-direction:column; line-height:1.2; white-space:nowrap; }
+      .ctext b { font-size: 13.5px; }
+      .ctext em { font-style:normal; font-size: 12px; color: var(--secondary-text-color); max-width: 220px; overflow:hidden; text-overflow:ellipsis; }
+      @container (max-width: 560px) {
+        h1 { font-size: 26px; } .clock { font-size: 40px; } .pname { display:none; } .people { gap: 8px; }
+        .ring { width: 28px; height: 28px; } .msg { font-size: 13px; }
+      }
+    `;
+  }
+}
+
+/* --------------------------------------------------------------- weather */
+const WX_ICON = {
+  "clear-night": ["mdi:weather-night", "#C4B5FD"],
+  cloudy: ["mdi:weather-cloudy", "#94A3B8"],
+  exceptional: ["mdi:alert-circle-outline", "#FBBF24"],
+  fog: ["mdi:weather-fog", "#94A3B8"],
+  hail: ["mdi:weather-hail", "#7DD3FC"],
+  lightning: ["mdi:weather-lightning", "#FBBF24"],
+  "lightning-rainy": ["mdi:weather-lightning-rainy", "#FBBF24"],
+  partlycloudy: ["mdi:weather-partly-cloudy", "#FCD34D"],
+  pouring: ["mdi:weather-pouring", "#60A5FA"],
+  rainy: ["mdi:weather-rainy", "#60A5FA"],
+  snowy: ["mdi:weather-snowy", "#E0F2FE"],
+  "snowy-rainy": ["mdi:weather-snowy-rainy", "#BAE6FD"],
+  sunny: ["mdi:weather-sunny", "#FBBF24"],
+  windy: ["mdi:weather-windy", "#94A3B8"],
+  "windy-variant": ["mdi:weather-windy-variant", "#94A3B8"],
+};
+const wxIcon = (c) => WX_ICON[c] || ["mdi:weather-cloudy", "#94A3B8"];
+const wxLabel = (c) =>
+  ({ partlycloudy: "Partly cloudy", "clear-night": "Clear", "lightning-rainy": "Storms", "snowy-rainy": "Wintry mix", "windy-variant": "Windy" }[c] ||
+  (c ? c[0].toUpperCase() + c.slice(1) : "—"));
+
+class HouseWeatherCard extends HTMLElement {
+  setConfig(config) {
+    this._config = { entity: "weather.forecast_home", name: "", hours: 8, days: 6, ...config };
+    this._fc = { hourly: null, daily: null };
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+  }
+  set hass(hass) {
+    const first = !this._hass;
+    this._hass = hass;
+    if (first || !this._subs) this._subscribe();
+    const st = hass.states[this._config.entity];
+    if (st?.last_updated !== this._key) {
+      this._key = st?.last_updated;
+      this._render();
+    }
+  }
+  disconnectedCallback() {
+    (this._subs || []).forEach((p) => p.then((u) => u && u()).catch(() => {}));
+    this._subs = null;
+  }
+  connectedCallback() {
+    if (this._hass && !this._subs) this._subscribe();
+  }
+  getCardSize() {
+    return 4;
+  }
+  getGridOptions() {
+    return { columns: 12, min_columns: 6 };
+  }
+
+  _subscribe() {
+    if (!this._hass?.connection) return;
+    this._subs = ["hourly", "daily"].map((type) =>
+      this._hass.connection
+        .subscribeMessage(
+          (msg) => {
+            this._fc[type] = msg.forecast || [];
+            this._render();
+          },
+          { type: "weather/subscribe_forecast", forecast_type: type, entity_id: this._config.entity }
+        )
+        .catch(() => null)
+    );
+  }
+
+  _render() {
+    if (!this._hass) return;
+    const c = this._config;
+    const st = this._hass.states[c.entity];
+    if (!st) {
+      this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}</style><ha-card style="padding:18px">Weather unavailable</ha-card>`;
+      return;
+    }
+    const a = st.attributes;
+    const u = a.temperature_unit || "°";
+    const [ic, icc] = wxIcon(st.state);
+    const daily = (this._fc.daily || []).slice(0, c.days);
+    const hourly = (this._fc.hourly || []).slice(0, c.hours);
+    const today = daily[0];
+    const lo = Math.min(...daily.map((d) => d.templow ?? d.temperature));
+    const hi = Math.max(...daily.map((d) => d.temperature));
+    const span = hi - lo || 1;
+    const t = (v) => (v === undefined || v === null ? "—" : `${Math.round(v)}°`);
+
+    const hours = hourly
+      .map((x, i) => {
+        const [hi2, hc2] = wxIcon(x.condition);
+        const lbl = i === 0 ? "Now" : new Date(x.datetime).toLocaleTimeString("en-US", { hour: "numeric" }).replace(" ", "").toLowerCase();
+        const p = x.precipitation_probability;
+        return `<div class="hr"><span class="muted">${lbl}</span><ha-icon icon="${hi2}" style="color:${hc2}"></ha-icon>
+          <span class="pp">${p >= 20 ? `${p}%` : ""}</span><b>${t(x.temperature)}</b></div>`;
+      })
+      .join("");
+
+    const days = daily
+      .map((d, i) => {
+        const [di, dc] = wxIcon(d.condition);
+        const l = d.templow ?? d.temperature;
+        const left = ((l - lo) / span) * 100;
+        const w = Math.max(((d.temperature - l) / span) * 100, 4);
+        const name = i === 0 ? "Today" : new Date(d.datetime).toLocaleDateString("en-US", { weekday: "short" });
+        const p = d.precipitation_probability;
+        return `<div class="day"><span class="dn">${name}</span><ha-icon icon="${di}" style="color:${dc}"></ha-icon>
+          <span class="pp">${p >= 20 ? `${p}%` : ""}</span><span class="lo">${t(l)}</span>
+          <span class="rng"><span style="left:${left}%;width:${w}%"></span></span><span class="hi">${t(d.temperature)}</span></div>`;
+      })
+      .join("");
+
+    this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}${this._css()}</style>
+      <ha-card>
+        <div class="grid">
+          <div class="now">
+            <div class="cur">
+              <ha-icon class="big" icon="${ic}" style="color:${icc}"></ha-icon>
+              <div><div class="temp">${t(a.temperature)}</div>
+                <div class="cond">${wxLabel(st.state)}</div>
+                <div class="muted hl">${today ? `H ${t(today.temperature)} · L ${t(today.templow)}` : ""}${c.name ? ` · ${c.name}` : ""}</div></div>
+            </div>
+            <div class="facts">
+              ${a.wind_speed !== undefined ? `<span><ha-icon icon="mdi:weather-windy"></ha-icon>${Math.round(a.wind_speed)} ${a.wind_speed_unit || ""}</span>` : ""}
+              ${a.humidity !== undefined ? `<span><ha-icon icon="mdi:water-percent"></ha-icon>${Math.round(a.humidity)}%</span>` : ""}
+              ${a.uv_index !== undefined ? `<span><ha-icon icon="mdi:sun-wireless-outline"></ha-icon>UV ${Math.round(a.uv_index)}</span>` : ""}
+            </div>
+            ${hours ? `<div class="hours">${hours}</div>` : ""}
+          </div>
+          <div class="days">${days || `<div class="muted">Loading forecast…</div>`}</div>
+        </div>
+      </ha-card>`;
+    this.shadowRoot.querySelector("ha-card").addEventListener("click", () => hcMoreInfo(this, c.entity));
+    void u;
+  }
+
+  _css() {
+    return `
+      ha-card { padding: 18px 20px; cursor:pointer; }
+      .grid { display:grid; grid-template-columns: 1fr; gap: 16px; }
+      @container (min-width: 620px) { .grid { grid-template-columns: 1.05fr 1fr; gap: 26px; } }
+      .cur { display:flex; align-items:center; gap: 14px; }
+      .big { --mdc-icon-size: 64px; filter: drop-shadow(0 6px 14px rgba(0,0,0,.25)); }
+      .temp { font-size: 46px; font-weight: 300; line-height: 1; letter-spacing:-.03em; }
+      .cond { font-size: 16px; font-weight: 600; margin-top: 2px; }
+      .hl { font-size: 13px; }
+      .facts { display:flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+      .facts span { display:flex; align-items:center; gap:5px; font-size: 12.5px; padding: 4px 10px; border-radius: 99px;
+        background: color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
+      .facts ha-icon { --mdc-icon-size: 15px; color: var(--secondary-text-color); }
+      .hours { display:grid; grid-template-columns: repeat(8, 1fr); gap: 2px; margin-top: 14px; text-align:center; }
+      .hr { display:flex; flex-direction:column; align-items:center; gap: 3px; font-size: 12px; }
+      .hr ha-icon { --mdc-icon-size: 20px; }
+      .hr b { font-size: 14px; font-weight:600; }
+      .pp { font-size: 10.5px; color: #60A5FA; min-height: 12px; font-weight:600; }
+      .days { display:flex; flex-direction:column; justify-content:center; gap: 7px; }
+      .day { display:grid; grid-template-columns: 52px 24px 34px 34px 1fr 34px; align-items:center; gap: 6px; font-size: 14px; }
+      .dn { font-weight: 600; }
+      .day ha-icon { --mdc-icon-size: 20px; }
+      .lo { color: var(--secondary-text-color); text-align:right; }
+      .hi { font-weight: 600; }
+      .rng { position:relative; height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--primary-text-color) 9%, transparent); }
+      .rng span { position:absolute; top:0; bottom:0; border-radius: 99px; background: linear-gradient(90deg, #38BDF8, #FBBF24); }
+    `;
+  }
+}
+
+/* ----------------------------------------------------------------- rooms */
+class HouseRoomsCard extends HTMLElement {
+  setConfig(config) {
+    this._config = { title: "Rooms", floors: [], ...config };
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+  }
+  set hass(hass) {
+    this._hass = hass;
+    const ids = [];
+    for (const f of this._config.floors)
+      for (const r of f.rooms) {
+        if (r.light) ids.push(r.light, ...hcLeaves(hass, r.light));
+        for (const x of r.extras || []) ids.push(x.entity);
+      }
+    const key = ids.map((e) => hass.states[e]?.last_updated).join("|");
+    if (key !== this._key) {
+      this._key = key;
+      this._render();
+    }
+  }
+  getCardSize() {
+    return 6;
+  }
+  getGridOptions() {
+    return { columns: 12, min_columns: 6 };
+  }
+
+  _summary(r) {
+    const h = this._hass;
+    const bits = [];
+    let lit = 0;
+    if (r.light) {
+      const g = h.states[r.light];
+      const members = g?.attributes?.entity_id ? hcLeaves(h, r.light) : null;
+      if (members?.length) lit = members.filter((e) => h.states[e]?.state === "on").length;
+      else lit = g?.state === "on" ? 1 : 0;
+      if (lit) bits.push(`${lit} light${lit > 1 ? "s" : ""} on`);
+    }
+    let active = 0;
+    for (const x of r.extras || []) {
+      const st = h.states[x.entity];
+      if (!st || ["unknown", "unavailable"].includes(st.state)) continue;
+      if (x.show === "state") {
+        bits.push(`${x.label ? x.label + " " : ""}${st.state}${st.attributes.unit_of_measurement || ""}`);
+        continue;
+      }
+      const on = x.active ? x.active.includes(st.state) : x.inactive ? !x.inactive.includes(st.state) : st.state === "on";
+      if (on) {
+        active++;
+        bits.push(x.label || st.attributes.friendly_name);
+      } else if (x.alert) {
+        bits.push(`<span style="color:${HC.alert}">${x.alert}</span>`);
+      }
+    }
+    return { lit, active, text: bits.length ? bits.join(" · ") : "All off" };
+  }
+
+  _render() {
+    if (!this._hass) return;
+    const c = this._config;
+    let total = 0;
+    const floors = c.floors
+      .map((f) => {
+        const rows = f.rooms
+          .map((r, i) => {
+            const s = this._summary(r);
+            if (s.lit || s.active) total++;
+            const col = r.color || HC.light;
+            const lightOn = s.lit > 0;
+            return `<div class="room ${s.lit || s.active ? "on" : ""}" data-nav="${r.navigate || ""}">
+              <span class="ricon" style="--c:${col}"><ha-icon icon="${r.icon}"></ha-icon></span>
+              <span class="rtext"><b>${r.name}</b><em>${s.text}</em></span>
+              ${s.lit ? `<span class="badge">${s.lit}</span>` : ""}
+              ${r.light ? `<button class="lt ${lightOn ? "lit" : ""}" data-light="${r.light}" title="Lights"><ha-icon icon="${lightOn ? "mdi:lightbulb-on" : "mdi:lightbulb-outline"}"></ha-icon></button>` : ""}
+            </div>`;
+          })
+          .join("");
+        return `<div class="floor"><div class="fname">${f.name}</div><div class="rows">${rows}</div></div>`;
+      })
+      .join("");
+    this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}${this._css()}</style>
+      <ha-card><div class="head"><span>${c.title}</span><em>${total} active</em></div>${floors}</ha-card>`;
+    this.shadowRoot.querySelectorAll("[data-light]").forEach((b) =>
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this._hass.callService("light", "toggle", { entity_id: b.dataset.light });
+      })
+    );
+    this.shadowRoot.querySelectorAll(".room[data-nav]").forEach((r) => r.addEventListener("click", () => hcNavigate(r.dataset.nav)));
+  }
+
+  _css() {
+    return `
+      ha-card { padding: 16px 16px 10px; }
+      .head { display:flex; justify-content:space-between; align-items:baseline; margin: 0 4px 6px; }
+      .head span { font-size: 19px; font-weight: 700; }
+      .head em { font-style:normal; font-size: 12.5px; color: var(--secondary-text-color); }
+      .floor { margin-top: 8px; }
+      .fname { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--secondary-text-color); margin: 6px 4px 4px; }
+      .rows { display:grid; grid-template-columns: 1fr; gap: 2px 18px; }
+      @container (min-width: 620px) { .rows { grid-template-columns: 1fr 1fr; } }
+      .room { display:flex; align-items:center; gap: 12px; padding: 8px 6px; border-radius: 16px; cursor:pointer; }
+      .room:hover { background: color-mix(in srgb, var(--primary-text-color) 5%, transparent); }
+      .ricon { width: 38px; height: 38px; border-radius: 12px; display:grid; place-items:center; flex:none;
+        background: color-mix(in srgb, var(--c) 18%, transparent); }
+      .ricon ha-icon { --mdc-icon-size: 21px; color: var(--c); }
+      .room:not(.on) .ricon { background: color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
+      .room:not(.on) .ricon ha-icon { color: var(--secondary-text-color); }
+      .rtext { flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.25; }
+      .rtext b { font-size: 14.5px; }
+      .rtext em { font-style:normal; font-size: 12.5px; color: var(--secondary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .badge { min-width: 22px; height: 22px; border-radius: 99px; display:grid; place-items:center; font-size: 12px; font-weight:700;
+        background: ${HC.light}; color: #1f1300; padding: 0 6px; }
+      .lt { width: 34px; height: 34px; border-radius: 50%; display:grid; place-items:center; flex:none;
+        background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
+      .lt ha-icon { --mdc-icon-size: 18px; color: var(--secondary-text-color); }
+      .lt.lit { background: ${HC.light}; box-shadow: 0 4px 14px rgba(251,191,36,.35); }
+      .lt.lit ha-icon { color: #1f1300; }
+    `;
+  }
+}
+
+/* ------------------------------------------------------------- nav bar */
+const NAV_ID = "house-nav-bar";
+class HouseNavCard extends HTMLElement {
+  setConfig(config) {
+    this._config = { items: [], settings: true, ...config };
+  }
+  set hass(hass) {
+    this._hass = hass;
+    this._render();
+  }
+  getCardSize() {
+    return 0;
+  }
+  getGridOptions() {
+    return { columns: 12, rows: "auto" };
+  }
+  connectedCallback() {
+    this.style.display = "block";
+    this.style.height = "84px";
+    this._onLoc = () => this._render();
+    window.addEventListener("location-changed", this._onLoc);
+    window.addEventListener("popstate", this._onLoc);
+    window.addEventListener("hashchange", this._onLoc);
+    this._poll = setInterval(this._onLoc, 700);
+    this._render();
+  }
+  disconnectedCallback() {
+    window.removeEventListener("location-changed", this._onLoc);
+    window.removeEventListener("popstate", this._onLoc);
+    window.removeEventListener("hashchange", this._onLoc);
+    clearInterval(this._poll);
+    // another view's nav card takes over; remove only if nobody re-attached
+    setTimeout(() => {
+      if (!document.querySelector("home-assistant") || !this.isConnected) {
+        const bar = document.getElementById(NAV_ID);
+        if (bar && bar._owner === this) bar.remove();
+      }
+    }, 300);
+  }
+
+  _bar() {
+    let bar = document.getElementById(NAV_ID);
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = NAV_ID;
+      bar.attachShadow({ mode: "open" });
+      document.body.appendChild(bar);
+    }
+    bar._owner = this;
+    return bar;
+  }
+
+  _render() {
+    if (!this._config || !this.isConnected) return;
+    const c = this._config;
+    const h = this._hass;
+    const path = location.pathname;
+    const popupOpen = !!location.hash && location.hash.length > 1;
+    const onDash = path.startsWith(c.base || "/");
+    const items = [...c.items];
+    if (c.settings && h?.user?.is_admin) items.push({ name: "Settings", icon: "mdi:cog-outline", navigate: "/config/dashboard" });
+    const html = items
+      .map((it, i) => {
+        const active = it.navigate && !it.navigate.startsWith("#") && path === it.navigate;
+        const badgeVal = it.badge ? hcNum(h?.states[it.badge]?.state) : null;
+        return `<button class="it ${active ? "on" : ""}" data-i="${i}"><ha-icon icon="${it.icon}"></ha-icon>
+          <span>${it.name}</span>${badgeVal ? `<i style="background:${it.badge_color || HC.light}">${badgeVal}</i>` : ""}</button>`;
+      })
+      .join("");
+    const key = html + popupOpen + onDash;
+    const bar = this._bar();
+    if (bar._key === key) return;
+    bar._key = key;
+    bar.shadowRoot.innerHTML = `<style>
+        :host { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+          z-index: 6; transition: opacity .2s, transform .2s; ${popupOpen || !onDash ? "opacity:0; pointer-events:none; transform: translate(-50%, 20px);" : ""} }
+        nav { display:flex; gap: 4px; padding: 6px; border-radius: 99px; font-family: var(--paper-font-body1_-_font-family, Roboto, system-ui, sans-serif);
+          background: rgba(30,30,34,.62); backdrop-filter: blur(24px) saturate(1.4); -webkit-backdrop-filter: blur(24px) saturate(1.4);
+          border: 1px solid rgba(255,255,255,.12); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+        button { position:relative; display:flex; align-items:center; gap: 8px; border:0; cursor:pointer; color: rgba(255,255,255,.78);
+          background: none; font: 600 14px/1 inherit; padding: 11px 16px; border-radius: 99px; white-space:nowrap; }
+        button ha-icon { --mdc-icon-size: 20px; }
+        button.on { background: rgba(255,255,255,.92); color: #111; }
+        i { font-style:normal; font-size: 11px; font-weight: 700; color:#1f1300; min-width: 18px; height: 18px; border-radius: 99px;
+          display:grid; place-items:center; padding: 0 5px; }
+        @media (max-width: 560px) { button span { display:none; } button { padding: 12px 14px; } }
+      </style><nav>${html}</nav>`;
+    bar.shadowRoot.querySelectorAll("button").forEach((b) =>
+      b.addEventListener("click", () => {
+        const it = items[+b.dataset.i];
+        hcNavigate(it.navigate);
+      })
+    );
+  }
+}
+
+
+/* ------------------------------------------------------------------ hero */
+/* A living illustration of the house: sky follows the sun and weather,
+   windows glow when that room's lights are on, the roofline twinkles when
+   the holiday lights are on, and the car glows while it charges. */
+class HouseHeroCard extends HTMLElement {
+  setConfig(config) {
+    this._config = {
+      sun: "sun.sun",
+      weather: "weather.forecast_home",
+      windows: {},      // slot -> entity  (up1..up4, down1..down3, porch)
+      holiday: null,
+      car: null,        // charging status sensor
+      car_charging: ["Charging"],
+      outside: null,
+      height: 260,
+      ...config,
+    };
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+  }
+  set hass(hass) {
+    this._hass = hass;
+    const c = this._config;
+    const ids = [c.sun, c.weather, c.holiday, c.car, c.outside, ...Object.values(c.windows)].filter(Boolean);
+    const key = ids.map((e) => hass.states[e]?.state).join("|");
+    if (key !== this._key) {
+      this._key = key;
+      this._render();
+    }
+  }
+  getCardSize() {
+    return 5;
+  }
+  getGridOptions() {
+    return { columns: 12, min_columns: 6 };
+  }
+  _on(e) {
+    const s = e && this._hass.states[e]?.state;
+    return s === "on" || s === "playing" || s === "home";
+  }
+  _render() {
+    if (!this._hass) return;
+    const c = this._config;
+    const h = this._hass;
+    const elev = hcNum(h.states[c.sun]?.attributes?.elevation);
+    const sunUp = h.states[c.sun]?.state === "above_horizon";
+    const phase = c.phase || (elev === null ? (sunUp ? "day" : "night") : elev > 8 ? "day" : elev > -6 ? "dusk" : "night");
+    const wx = h.states[c.weather]?.state || "";
+    const snowy = /snow|hail/.test(wx);
+    const rainy = /rain|pour|lightning/.test(wx);
+    const cloudy = /cloud|fog|rain|snow|pour/.test(wx);
+    const sky = {
+      day: ["#5aa3e8", "#a9d4f5"],
+      dusk: ["#3b2a5e", "#f08a5d"],
+      night: ["#070b1d", "#1b2447"],
+    }[phase];
+    if (cloudy && phase === "day") { sky[0] = "#7d93ab"; sky[1] = "#c3cfdb"; }
+    const win = (slot) => this._on(c.windows[slot]);
+    const glow = "#FFC861";
+    const winFill = (slot) => (win(slot) ? "url(#lit)" : phase === "day" ? "#5b7187" : "#1d2436");
+    const holiday = this._on(c.holiday);
+    const charging = c.car && (c.car_charging || []).includes(h.states[c.car]?.state);
+    const porch = this._on(c.outside) || win("porch");
+
+    const stars = phase === "night" && !cloudy
+      ? Array.from({ length: 40 }, (_, i) => `<circle cx="${(i * 197) % 800}" cy="${(i * 71) % 150}" r="${i % 3 ? 0.9 : 1.5}" fill="#fff" opacity="${0.3 + (i % 5) / 8}"/>`).join("")
+      : "";
+    const orb = phase === "night"
+      ? `<circle cx="660" cy="60" r="18" fill="#f4f1de"/><circle cx="668" cy="54" r="16" fill="${sky[0]}"/>`
+      : phase === "dusk"
+      ? `<circle cx="120" cy="190" r="34" fill="#ffb26b" opacity=".9"/>`
+      : cloudy ? "" : `<circle cx="660" cy="62" r="26" fill="#fff4c2"/><circle cx="660" cy="62" r="40" fill="#fff4c2" opacity=".25"/>`;
+    const clouds = cloudy
+      ? [[120, 60, 1], [430, 40, 1.3], [640, 80, 0.9]].map(([x, y, k]) =>
+          `<g transform="translate(${x} ${y}) scale(${k})" fill="${phase === "night" ? "#2b3352" : "#e8eef4"}" opacity=".9">
+            <ellipse cx="0" cy="0" rx="46" ry="18"/><ellipse cx="30" cy="-10" rx="30" ry="18"/><ellipse cx="-28" cy="-6" rx="24" ry="14"/></g>`).join("")
+      : "";
+    const precip = rainy || snowy
+      ? Array.from({ length: 60 }, (_, i) => {
+          const x = (i * 137) % 800, y = (i * 53) % 300;
+          return snowy
+            ? `<circle class="flake" style="animation-delay:-${(i % 10) * 0.6}s" cx="${x}" cy="${y}" r="1.8" fill="#fff" opacity=".85"/>`
+            : `<line class="drop" style="animation-delay:-${(i % 10) * 0.12}s" x1="${x}" y1="${y}" x2="${x - 4}" y2="${y + 12}" stroke="#bcd6f2" stroke-width="1.2" opacity=".6"/>`;
+        }).join("")
+      : "";
+    const bulbs = (pts) => holiday
+      ? pts.map(([x, y], i) => `<circle class="bulb" style="animation-delay:-${(i % 6) * 0.35}s" cx="${x}" cy="${y}" r="3.2" fill="${["#ff5d5d", "#ffd84d", "#4ade80", "#60a5fa", "#f472b6"][i % 5]}"/>`).join("")
+      : "";
+    const line = (x1, y1, x2, y2, n) => Array.from({ length: n + 1 }, (_, i) => [x1 + ((x2 - x1) * i) / n, y1 + ((y2 - y1) * i) / n]);
+    const wall = phase === "day" ? "#e9e2d6" : phase === "dusk" ? "#b9a99a" : "#4a4f63";
+    const wall2 = phase === "day" ? "#d9d0c2" : phase === "dusk" ? "#a39383" : "#3d4255";
+    const roof = phase === "night" ? "#232838" : "#4a4f5c";
+    const trees = Array.from({ length: 16 }, (_, i) => {
+      const x = i * 52 - 10, hgt = 70 + ((i * 37) % 50);
+      return `<path d="M${x},300 L${x + 26},${300 - hgt} L${x + 52},300 Z" fill="${phase === "night" ? "#0d1a1c" : phase === "dusk" ? "#2c3b33" : "#3f6b4e"}" opacity=".95"/>`;
+    }).join("");
+
+    const W = (slot, x, y, w, hh) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="3" fill="${winFill(slot)}" stroke="${wall2}" stroke-width="3"/>
+      <line x1="${x + w / 2}" y1="${y}" x2="${x + w / 2}" y2="${y + hh}" stroke="${wall2}" stroke-width="2"/>
+      ${win(slot) ? `<rect x="${x - 10}" y="${y - 10}" width="${w + 20}" height="${hh + 20}" rx="12" fill="${glow}" opacity=".18" filter="url(#blur)"/>` : ""}`;
+
+    this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}
+        ha-card { padding:0; }
+        svg { display:block; width:100%; height:${c.height}px; }
+        .bulb { animation: tw 2.1s ease-in-out infinite; }
+        @keyframes tw { 50% { opacity:.25 } }
+        .flake { animation: fall 6s linear infinite; }
+        @keyframes fall { to { transform: translate(-20px, 300px) } }
+        .drop { animation: rain .9s linear infinite; }
+        @keyframes rain { to { transform: translate(-20px, 300px) } }
+        .chg { animation: pulse 1.6s ease-in-out infinite; }
+        @keyframes pulse { 50% { opacity:.35 } }
+        .cap { position:absolute; left:18px; bottom:14px; font-size: 13px; font-weight:600; color: rgba(255,255,255,.9);
+          text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+        .box { position:relative; }
+      </style>
+      <ha-card><div class="box">
+      <svg viewBox="0 0 800 340" preserveAspectRatio="xMidYMax slice">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>
+          <linearGradient id="lit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3a3"/><stop offset="1" stop-color="#ffb347"/></linearGradient>
+          <filter id="blur"><feGaussianBlur stdDeviation="8"/></filter>
+        </defs>
+        <rect width="800" height="340" fill="url(#sky)"/>
+        ${stars}${orb}${clouds}
+        ${trees}
+        <rect y="296" width="800" height="44" fill="${snowy ? "#e6edf3" : phase === "night" ? "#1a2a22" : "#5d8a4f"}"/>
+        <!-- driveway -->
+        <path d="M560,300 L700,300 L760,340 L520,340 Z" fill="${phase === "night" ? "#2a2d36" : "#8e8f93"}"/>
+        <!-- garage -->
+        <rect x="560" y="200" width="150" height="100" fill="${wall2}"/>
+        <path d="M548,204 L635,150 L722,204 Z" fill="${roof}"/>
+        ${snowy ? `<path d="M548,204 L635,150 L722,204 L712,204 L635,158 L558,204 Z" fill="#fff" opacity=".9"/>` : ""}
+        <rect x="578" y="224" width="114" height="76" rx="4" fill="${phase === "night" ? "#2e3346" : "#c8c0b3"}"/>
+        ${[0, 1, 2, 3].map((i) => `<line x1="578" y1="${240 + i * 16}" x2="692" y2="${240 + i * 16}" stroke="${wall2}" stroke-width="1.5"/>`).join("")}
+        <!-- main house -->
+        <rect x="230" y="120" width="330" height="180" fill="${wall}"/>
+        <path d="M214,126 L395,46 L576,126 Z" fill="${roof}"/>
+        ${snowy ? `<path d="M214,126 L395,46 L576,126 L562,126 L395,56 L228,126 Z" fill="#fff" opacity=".9"/>` : ""}
+        <rect x="236" y="196" width="318" height="6" fill="${wall2}"/>
+        ${W("up1", 252, 140, 54, 44)}${W("up2", 326, 140, 54, 44)}${W("up3", 410, 140, 54, 44)}${W("up4", 484, 140, 54, 44)}
+        ${W("down1", 252, 222, 64, 52)}${W("down2", 334, 222, 50, 52)}${W("down3", 474, 222, 64, 52)}
+        <!-- door + porch -->
+        <rect x="402" y="226" width="50" height="74" rx="4" fill="${phase === "night" ? "#3a2a22" : "#6b4a36"}"/>
+        <circle cx="444" cy="264" r="2.5" fill="#e6c27a"/>
+        <path d="M388,222 L427,204 L466,222 Z" fill="${roof}"/>
+        ${porch ? `<circle cx="394" cy="238" r="5" fill="${glow}"/><circle cx="394" cy="238" r="26" fill="${glow}" opacity=".22" filter="url(#blur)"/>
+          <circle cx="460" cy="238" r="5" fill="${glow}"/><circle cx="460" cy="238" r="26" fill="${glow}" opacity=".22" filter="url(#blur)"/>` : ""}
+        ${bulbs([...line(214, 126, 395, 46, 14), ...line(395, 46, 576, 126, 14), ...line(548, 204, 635, 150, 7), ...line(635, 150, 722, 204, 7)])}
+        <!-- car -->
+        <g transform="translate(610 268) scale(.42)">
+          <path d="M0,58 C0,46 4,38 12,34 L26,28 C48,12 80,4 120,4 C154,4 182,14 206,28 L234,34 C246,37 250,44 250,52 L250,62 L0,62 Z" fill="${phase === "night" ? "#9aa3b5" : "#e8ebef"}"/>
+          <path d="M40,28 C60,16 86,10 118,10 L124,10 L124,28 Z M130,10 C156,11 178,18 196,28 L130,28 Z" fill="#1f2937"/>
+          <circle cx="56" cy="62" r="17" fill="#111"/><circle cx="196" cy="62" r="17" fill="#111"/>
+        </g>
+        ${charging ? `<circle class="chg" cx="612" cy="286" r="10" fill="#2DD4BF" opacity=".8" filter="url(#blur)"/><circle cx="612" cy="286" r="3" fill="#2DD4BF"/>` : ""}
+        ${precip}
+      </svg>
+      ${c.caption ? `<div class="cap">${c.caption}</div>` : ""}
+      </div></ha-card>`;
+    this.shadowRoot.querySelector("ha-card").addEventListener("click", () => c.navigate && hcNavigate(c.navigate));
+  }
+}
+
+customElements.define("house-hero-card", HouseHeroCard);
+customElements.define("house-header-card", HouseHeaderCard);
+customElements.define("house-weather-card", HouseWeatherCard);
+customElements.define("house-rooms-card", HouseRoomsCard);
+customElements.define("house-nav-card", HouseNavCard);
+window.customCards = window.customCards || [];
+window.customCards.push(
+  { type: "house-hero-card", name: "House hero", description: "Living illustration of the house" },
+  { type: "house-header-card", name: "House header", description: "Greeting, clock, who's home and live chips" },
+  { type: "house-weather-card", name: "House weather", description: "Now, hourly and daily forecast" },
+  { type: "house-rooms-card", name: "House rooms", description: "Rooms with live summaries" },
+  { type: "house-nav-card", name: "House nav bar", description: "Floating bottom tab bar" }
+);

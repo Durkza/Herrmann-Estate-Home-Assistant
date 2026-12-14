@@ -243,7 +243,8 @@ class MoneyCard extends HTMLElement {
   _change(points) {
     if (!points || points.length < 2) return null;
     const a = points[0].v;
-    const b = this._v(this._config.net_worth) ?? points[points.length - 1].v;
+    const live = this._a(this._config.net_worth, "assets") ? this._v(this._config.net_worth) : null;
+    const b = live ?? points[points.length - 1].v;
     return { abs: b - a, pct: a ? ((b - a) / Math.abs(a)) * 100 : 0 };
   }
 
@@ -258,7 +259,7 @@ class MoneyCard extends HTMLElement {
   }
 
   _bigNum(nw, chg) {
-    if (this._revealed) return this._money(nw);
+    if (this._revealed) return this._money(nw ?? null);
     if (!chg) return "$•••••";
     const up = chg.pct >= 0;
     return `<span style="color:${up ? MC.pos : MC.neg}">${up ? "+" : "−"}${Math.abs(chg.pct).toFixed(1)}%</span>`;

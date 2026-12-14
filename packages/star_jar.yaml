@@ -236,3 +236,12 @@ template:
             {% endif %}
             {% set old = (this.attributes.events if this is defined and this.attributes is defined and this.attributes.events is defined else []) %}
             {{ ([{'when': now().strftime('%a %-I:%M %p'), 'what': msg}] + old)[:25] }}
+
+  # Total prizes waiting (badge on the nav bar)
+  - sensor:
+      - name: Prizes waiting
+        unique_id: star_jar_prizes_waiting_total
+        default_entity_id: sensor.prizes_waiting
+        icon: mdi:gift-outline
+        state: >
+          {{ (states('counter.parker_prizes_waiting') | int(0)) + (states('counter.preston_prizes_waiting') | int(0)) }}
