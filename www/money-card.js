@@ -13,7 +13,7 @@
  *     - { key: 234_maple_ridge_income, name: 234 Maple Ridge }
  *
  *   parts: [hero, assets]  # full mode: which sections to draw (default: all, in order)
- *                          # hero, assets, flow, budget, rentals, bills, fire, accounts, foot
+ *                          # hero, assets, flow, budget, rentals, bills, fire, investments, accounts, foot
  *   bills: calendar.bills  # upcoming bills (amount in the event description, e.g. "$2,450")
  *   reveal_users: [Paul, Lyss]  # only these logins get the eye button; everyone else
  *                          # (the wall-tablet login) always sees percentages
@@ -41,7 +41,7 @@ const MC_DEFAULTS = {
   flow: "sensor.month_cash_flow",
   bills: null,
   reveal_users: null,
-  parts: ["hero", "assets", "flow", "budget", "rentals", "bills", "fire", "accounts", "foot"],
+  parts: ["hero", "assets", "flow", "budget", "rentals", "bills", "fire", "investments", "accounts", "foot"],
   categories: [],
   rentals: [],
 };
@@ -248,6 +248,24 @@ class MoneyCard extends HTMLElement {
         this._series[r.id] = [];
         this._render();
       });
+  }
+
+  // 30-day change in total invested, from long-term statistics of the invested sensor
+  _loadInvChange() {
+    if (this._invAt && Date.now() - this._invAt < 30 * 60000) return;
+    this._invAt = Date.now();
+    const id = this._config.invested;
+    this._hass.callWS({ type: "recorder/statistics_during_period", start_time: new Date(Date.now() - 31 * 864e5).toISOString(),
+      statistic_ids: [id], period: "day", types: ["mean", "state"] })
+      .then((res) => {
+        const rows = res?.[id] || [];
+        const first = num(rows[0]?.mean ?? rows[0]?.state);
+        const now = this._v(id);
+        const prev = this._invChange;
+        this._invChange = first !== null && now !== null ? now - first : null;
+        if (prev !== this._invChange) this._render();
+      })
+      .catch(() => {});
   }
 
   _loadBills() {
@@ -529,6 +547,24 @@ class MoneyCard extends HTMLElement {
             <span>${this._revealed ? `${this._money(toGo, { compact: true })} to go` : ""}</span></div>
         </div>`;
 
+      // investments: each invested account with its share, plus the month's change in total invested
+      {
+        const g = this._accounts().invested;
+        if (g.length) {
+          const tot = g.reduce((n, a) => n + a.v, 0) || 1;
+          const ic = this._invChange;
+          const chipTxt = ic && this._revealed
+            ? `<span class="chip" style="color:color-mix(in srgb, ${ic >= 0 ? MC.pos : MC.neg} 70%, white);background:color-mix(in srgb, ${ic >= 0 ? MC.pos : MC.neg} 24%, rgba(0,0,0,.25))">${ic >= 0 ? "▲" : "▼"} ${this._money(ic, { sign: true, compact: true })}<em>30 days</em></span>`
+            : "";
+          const rows = g.map((a) => `<div class="inv"><span class="iname">${a.name}</span>
+              <div class="bar" style="height:6px"><div class="fill" style="width:${((a.v / tot) * 100).toFixed(1)}%;background:${MC.invested}"></div></div>
+              <b>${this._amt(a.v, tot, { compact: true, both: true })}</b></div>`).join("");
+          P.investments = `<div class="section"><div class="shead"><span>Investments</span><b>${this._revealed ? this._money(tot, { compact: true }) : ""}</b></div>
+            ${chipTxt ? `<div class="invchg">${chipTxt}</div>` : ""}<div class="invs">${rows}</div></div>`;
+          this._loadInvChange();
+        }
+      }
+
       P.accounts = this._accountsHtml(assets, liab);
       P.foot = `<div class="foot"><ha-icon icon="mdi:cloud-sync-outline"></ha-icon><span>Monarch · ${synced}</span>
         ${this._canReveal || !c.privacy ? "" : `<span class="lock"><ha-icon icon="mdi:lock-outline"></ha-icon>Amounts hidden on this screen</span>`}</div>`;
@@ -722,6 +758,11 @@ class MoneyCard extends HTMLElement {
       .bill.soon .bdate { color: ${MC.warn}; }
       .bname { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight: 600; }
       .small { font-size: 12.5px; }
+      .invchg { margin: -2px 0 8px; }
+      .invs { display:grid; gap: 9px; }
+      .inv { display:grid; grid-template-columns: minmax(0, 1.2fr) minmax(40px, 1fr) auto; align-items:center; gap: 10px; font-size: 13.5px; }
+      .iname { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight: 600; }
+      .inv b { text-align: right; white-space: nowrap; }
       .foot .lock { margin-left: auto; display:flex; align-items:center; gap: 4px; }
     `;
   }

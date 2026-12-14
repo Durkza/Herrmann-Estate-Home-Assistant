@@ -2100,6 +2100,7 @@ views:
           - flow
           - budget
           - fire
+          - investments
           fill: true
       - area: side
         card:
