@@ -586,16 +586,24 @@ TODAY_LIST = {
     "tap_action": {"action": "navigate", "navigation_path": "/family-home/calendar"},
 }
 
-QUICK_GRID = {"type": "grid", "columns": 2, "square": False, "cards": [c for c in quick["cards"] if c.get("type") != "heading"]}
+# Groceries first: it's the list the family adds to most, right from the kitchen iPad.
+LISTS = {"type": "custom:house-list-card", "lists": [
+    {"entity": "todo.groceries", "name": "Groceries", "icon": "mdi:cart-outline", "color": "#34D399"},
+    {"entity": "todo.family_to_do", "name": "To-do", "icon": "mdi:format-list-checks", "color": "#60A5FA"},
+]}
 
-COMFORT = {"type": "vertical-stack", "cards": [
-    bubble("select", entity="input_select.house_mode", name="House mode", icon="mdi:home-switch", styles=tint(C["accent"])),
-    {"type": "grid", "columns": 2, "square": False, "cards": [
-        state("sensor.snoo_state", "SNOO", "mdi:cradle", C["baby"]),
-        state("switch.sophie_sound_machine", "White noise", "mdi:music-note", C["baby"], tap={"action": "toggle"}),
-    ]},
-    bubble("climate", entity="climate.downstairs", name="Downstairs", show_state=True, styles=tint(C["climate"])),
-    bubble("climate", entity="climate.upstairs", name="Upstairs", show_state=True, styles=tint(C["climate"])),
+# Thermostats get their own card: big current temp, big - / + and the mode, nothing else mixed in.
+THERMOSTATS = {"type": "custom:house-climate-card", "zones": [
+    {"entity": "climate.downstairs", "name": "Downstairs"},
+    {"entity": "climate.upstairs", "name": "Upstairs"},
+]}
+
+# The four everyday buttons; the rest stay in the room pop-ups and on phones.
+WALL_ACTIONS = {"type": "custom:house-actions-card", "actions": [
+    {"name": "All lights", "icon": "mdi:home-lightbulb", "entity": "light.all_inside_lights", "color": C["light"]},
+    {"name": "Outside", "icon": "mdi:outdoor-lamp", "entity": "light.outside_lights", "color": C["light"]},
+    {"name": "Goodnight", "icon": "mdi:weather-night", "service": "script.goodnight", "color": C["accent"]},
+    {"name": "Good morning", "icon": "mdi:weather-sunny", "service": "script.good_morning", "color": C["light"]},
 ]}
 
 ROOMS_COMPACT = dict(ROOMS_CARD, compact=True)
@@ -610,18 +618,21 @@ DOOR_CAM = {"type": "picture-entity", "entity": "camera.front_doorbell", "name":
 # needs at a glance or with one tap; money and the car live behind the nav bar.
 PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
          "breakpoints": [
-             # 13" and 11" landscape: car over a money strip, tabs live in the header
-             {"min_width": 1000, "columns": "1.3fr 1fr 0.9fr", "rows": "auto minmax(0, 1fr) auto auto",
-              "areas": ["header header header", "car today rooms", "money today rooms", "quick comfort rooms"]},
+             # 13" and 11" landscape: car + lists | today + money | rooms, thermostats across the bottom
+             {"min_width": 1000, "columns": "1.25fr 1fr 0.9fr",
+              "rows": "auto minmax(0, 0.85fr) minmax(0, 1fr) auto auto",
+              "areas": ["header header header", "car today rooms", "lists today rooms", "lists money rooms",
+                        "climate climate quick"]},
          ],
          "cards": [
              {"area": "header", "card": HEADER_CARD, "fit": "auto"},
              {"area": "car", "card": EV_TILE},
              {"area": "money", "card": MONEY_TILE, "fit": "auto"},
              {"area": "today", "card": TODAY_LIST, "scroll": True},
+             {"area": "lists", "card": LISTS},
              {"area": "rooms", "card": ROOMS_COMPACT},
-             {"area": "quick", "card": QUICK_GRID, "fit": "auto"},
-             {"area": "comfort", "card": COMFORT, "fit": "auto"},
+             {"area": "climate", "card": THERMOSTATS, "fit": "auto"},
+             {"area": "quick", "card": WALL_ACTIONS},
          ]}
 
 
@@ -636,12 +647,13 @@ home_sections = [
     # phones: one scrolling column, most-used first
     narrow({"type": "grid", "cards": [full(HEADER_CARD)]}),
     narrow(today),
+    narrow({"type": "grid", "cards": [heading("Climate", "mdi:thermostat"), full(THERMOSTATS)]}),
+    narrow({"type": "grid", "cards": [heading("Lists", "mdi:cart-outline"), full(LISTS)]}),
     narrow(quick),
     narrow(car),
     narrow({"type": "grid", "cards": [heading("Front door", "mdi:doorbell-video"), full(DOOR_CAM)]}),
     narrow({"type": "grid", "cards": [full(ROOMS_CARD)]}),
     narrow(household),
-    narrow(climate),
     narrow({"type": "grid", "cards": [full(WEATHER)]}),
     narrow(money),
     # pop-ups + nav (always present)

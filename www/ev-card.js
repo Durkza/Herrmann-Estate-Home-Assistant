@@ -460,7 +460,7 @@ class EvCard extends HTMLElement {
       @container (min-aspect-ratio: 19/10) {
         .app.compact { display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: 1fr; }
         .app.compact .atop { grid-column: 1; align-self: center; }
-        .app.compact .stage { grid-column: 2; grid-row: 1; margin: -8px -10px -14px 0; min-height: 0; }
+        .app.compact .stage { grid-column: 2; grid-row: 1; margin: -6px -10px 0 0; min-height: 0; }
         .app.compact .aspend { position: static; text-align: left; margin-bottom: 8px; order: 3; }
         .app.compact .atop { display:flex; flex-direction:column; }
         .app.compact .aname { order: 1; font-size: 26px; } .app.compact .aline { order: 2; } .app.compact .asub { order: 3; font-size: 13.5px; }

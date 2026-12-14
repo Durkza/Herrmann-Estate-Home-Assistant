@@ -6,6 +6,9 @@
  *   custom:house-weather-card  now + hourly strip + daily range bars
  *   custom:house-rooms-card    every room with a one-line summary and a light toggle
  *   custom:house-nav-card      floating bottom tab bar (hides while a pop-up is open)
+ *   custom:house-list-card     groceries / to-do tabs, check off, quick add
+ *   custom:house-climate-card  thermostats with big - / + setpoints and mode chips
+ *   custom:house-actions-card  compact scene and toggle pills
  */
 
 const HC = {
@@ -1137,6 +1140,312 @@ class HouseHeroCard extends HTMLElement {
 
 
 /* ----------------------------------------------------------------- panel */
+
+/* ------------------------------------------------------------ lists (to-do) */
+/* custom:house-list-card  lists: [{ entity, name, icon }]  — tabs, tap to check off, add at the bottom */
+class HouseListCard extends HTMLElement {
+  setConfig(config) {
+    if (!config.lists?.length) throw new Error("lists is required");
+    this._config = { title: "Lists", ...config };
+    this._tab = this._tab ?? 0;
+    this._items = {};
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    this._built = false;
+  }
+  set hass(hass) {
+    const first = !this._hass;
+    this._hass = hass;
+    if (!this._built) this._build();
+    if (first || !this._subs) this._subscribe();
+    this._renderTabs();
+  }
+  disconnectedCallback() {
+    (this._subs || []).forEach((p) => p.then((u) => u && u()).catch(() => {}));
+    this._subs = null;
+  }
+  connectedCallback() {
+    if (this._hass && !this._subs) this._subscribe();
+  }
+  getCardSize() { return 5; }
+  getGridOptions() { return { columns: 12, min_columns: 6 }; }
+
+  _subscribe() {
+    if (!this._hass?.connection) return;
+    this._subs = this._config.lists.map((l) =>
+      this._hass.connection
+        .subscribeMessage((msg) => {
+          this._items[l.entity] = msg.items || [];
+          this._renderTabs();
+          this._renderItems();
+        }, { type: "todo/item/subscribe", entity_id: l.entity })
+        .catch(() => null)
+    );
+  }
+  _build() {
+    this._built = true;
+    this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}
+      :host { height: 100%; }
+      ha-card { height: 100%; display:flex; flex-direction:column; padding: 14px 14px 12px; box-sizing:border-box; }
+      .tabs { display:flex; gap: 6px; margin-bottom: 8px; }
+      .tab { display:flex; align-items:center; gap: 6px; padding: 7px 12px; border-radius: 99px; font-size: 14px; font-weight: 600;
+        color: var(--secondary-text-color); }
+      .tab ha-icon { --mdc-icon-size: 18px; }
+      .tab.on { background: color-mix(in srgb, var(--primary-text-color) 12%, transparent); color: var(--primary-text-color); }
+      .tab .n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; font-size: 11.5px; display:grid; place-items:center;
+        background: color-mix(in srgb, var(--primary-text-color) 12%, transparent); }
+      .tab.on .n { background: var(--lc, #34D399); color: #062b1d; }
+      .items { flex:1; min-height: 0; overflow-y:auto; scrollbar-width:none; }
+      .items::-webkit-scrollbar { display:none; }
+      .it { display:flex; align-items:center; gap: 12px; padding: 7px 4px; border-radius: 12px; cursor:pointer; }
+      .it:hover { background: color-mix(in srgb, var(--primary-text-color) 5%, transparent); }
+      .box { width: 24px; height: 24px; border-radius: 50%; flex:none; border: 2px solid color-mix(in srgb, var(--primary-text-color) 40%, transparent);
+        display:grid; place-items:center; }
+      .box ha-icon { --mdc-icon-size: 16px; display:none; color: #062b1d; }
+      .it.done .box { background: var(--lc, #34D399); border-color: transparent; } .it.done .box ha-icon { display:block; }
+      .it.done span { color: var(--secondary-text-color); text-decoration: line-through; }
+      .it span { font-size: 15px; line-height: 1.25; flex:1; min-width:0; }
+      .it em { font-style: normal; font-size: 12px; color: var(--secondary-text-color); }
+      .empty { color: var(--secondary-text-color); font-size: 14px; padding: 10px 4px; }
+      .done-row { font-size: 12.5px; color: var(--secondary-text-color); padding: 6px 4px 2px; }
+      .add { display:flex; gap: 8px; margin-top: 8px; }
+      .add input { flex:1; min-width:0; font: inherit; font-size: 15px; color: var(--primary-text-color); border: 0; outline: none;
+        padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
+      .add input::placeholder { color: var(--secondary-text-color); }
+      .add button { width: 42px; height: 42px; border-radius: 50%; display:grid; place-items:center; background: var(--lc, #34D399); flex:none; }
+      .add button ha-icon { --mdc-icon-size: 22px; color: #062b1d; }
+    </style>
+    <ha-card><div class="tabs"></div><div class="items"></div>
+      <form class="add"><input enterkeyhint="done" autocomplete="off" /><button type="submit" title="Add"><ha-icon icon="mdi:plus"></ha-icon></button></form>
+    </ha-card>`;
+    const form = this.shadowRoot.querySelector("form");
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const inp = form.querySelector("input");
+      const text = inp.value.trim();
+      if (!text) return;
+      this._hass.callService("todo", "add_item", { item: text }, { entity_id: this._list().entity });
+      inp.value = "";
+    });
+    this.shadowRoot.querySelector(".tabs").addEventListener("click", (e) => {
+      const t = e.target.closest("[data-tab]");
+      if (!t) return;
+      this._tab = +t.dataset.tab;
+      this._renderTabs();
+      this._renderItems();
+    });
+    this.shadowRoot.querySelector(".items").addEventListener("click", (e) => {
+      const r = e.target.closest("[data-uid]");
+      if (!r) return;
+      const done = r.classList.contains("done");
+      r.classList.toggle("done");
+      this._hass.callService("todo", "update_item",
+        { item: r.dataset.uid, status: done ? "needs_action" : "completed" }, { entity_id: this._list().entity });
+    });
+  }
+  _list() { return this._config.lists[this._tab] || this._config.lists[0]; }
+  _renderTabs() {
+    if (!this._built) return;
+    const l = this._list();
+    this.shadowRoot.querySelector("ha-card").style.setProperty("--lc", l.color || "#34D399");
+    this.shadowRoot.querySelector("input").placeholder = `Add to ${l.name || "list"}…`;
+    const tabs = this._config.lists.map((x, i) => {
+      const open = (this._items[x.entity] || []).filter((it) => it.status !== "completed").length;
+      const n = this._items[x.entity] ? open : this._hass?.states[x.entity]?.state ?? "";
+      return `<button class="tab ${i === this._tab ? "on" : ""}" data-tab="${i}"><ha-icon icon="${x.icon || "mdi:format-list-checks"}"></ha-icon>${x.name}${n !== "" && n !== "0" && n !== 0 ? `<span class="n">${n}</span>` : ""}</button>`;
+    }).join("");
+    const el = this.shadowRoot.querySelector(".tabs");
+    if (el.innerHTML !== tabs) el.innerHTML = tabs;
+  }
+  _renderItems() {
+    if (!this._built) return;
+    const items = this._items[this._list().entity] || [];
+    const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+    const open = items.filter((i) => i.status !== "completed");
+    const done = items.filter((i) => i.status === "completed");
+    const row = (i) => `<div class="it ${i.status === "completed" ? "done" : ""}" data-uid="${esc(i.uid)}">
+        <div class="box"><ha-icon icon="mdi:check-bold"></ha-icon></div><span>${esc(i.summary)}</span>
+        ${i.due ? `<em>${esc(String(i.due).slice(5, 10).replace("-", "/"))}</em>` : ""}</div>`;
+    this.shadowRoot.querySelector(".items").innerHTML =
+      (open.length ? open.map(row).join("") : `<div class="empty">All done. Add something below.</div>`) +
+      (done.length && this._config.show_completed !== false
+        ? `<div class="done-row">Done</div>${done.slice(0, this._config.completed_limit ?? 3).map(row).join("")}` : "");
+  }
+}
+
+/* --------------------------------------------------------------- thermostats */
+/* custom:house-climate-card  zones: [{ entity, name }]  — big, clear setpoints for each thermostat */
+const HC_HEAT = "#FF8C1A", HC_COOL = "#4FB3FF";
+class HouseClimateCard extends HTMLElement {
+  setConfig(config) {
+    if (!config.zones?.length) throw new Error("zones is required");
+    this._config = { ...config };
+    this._pending = {};
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+  }
+  set hass(hass) {
+    this._hass = hass;
+    const key = this._config.zones.map((z) => hass.states[z.entity]?.last_updated).join("|");
+    if (key !== this._key) {
+      this._key = key;
+      this._render();
+    }
+  }
+  getCardSize() { return 3; }
+  getGridOptions() { return { columns: 12, min_columns: 6 }; }
+
+  _targets(z) {
+    const st = this._hass.states[z.entity];
+    const p = this._pending[z.entity];
+    const a = st.attributes;
+    return {
+      t: p?.t ?? a.temperature,
+      low: p?.low ?? a.target_temp_low,
+      high: p?.high ?? a.target_temp_high,
+    };
+  }
+  _bump(entity, key, dir) {
+    const st = this._hass.states[entity];
+    const a = st.attributes;
+    const step = a.target_temp_step || (a.temperature_unit === "°C" ? 0.5 : 1);
+    const cur = this._targets({ entity });
+    const p = (this._pending[entity] = { ...this._pending[entity], t: cur.t, low: cur.low, high: cur.high });
+    let v = Math.round(((p[key] ?? 70) + dir * step) * 10) / 10;
+    if (a.min_temp != null) v = Math.max(a.min_temp, v);
+    if (a.max_temp != null) v = Math.min(a.max_temp, v);
+    p[key] = v;
+    this._render();
+    clearTimeout(p.timer);
+    p.timer = setTimeout(() => {
+      const data = key === "t" ? { temperature: p.t } : { target_temp_low: p.low, target_temp_high: p.high };
+      this._hass.callService("climate", "set_temperature", data, { entity_id: entity });
+      setTimeout(() => { delete this._pending[entity]; this._key = null; this.hass = this._hass; }, 4000);
+    }, 900);
+  }
+
+  _zone(z) {
+    const st = this._hass.states[z.entity];
+    const name = z.name || st?.attributes.friendly_name || z.entity;
+    if (!st || st.state === "unavailable")
+      return `<div class="zone"><div class="zh"><b>${name}</b><em>Unavailable</em></div></div>`;
+    const a = st.attributes;
+    const mode = st.state;
+    const act = a.hvac_action;
+    const { t, low, high } = this._targets(z);
+    const cur = hcNum(a.current_temperature);
+    const fmt = (v) => (v == null ? "–" : `${Math.round(v * 10) / 10}°`);
+    const col = act === "heating" ? HC_HEAT : act === "cooling" ? HC_COOL : mode === "heat" ? HC_HEAT : mode === "cool" ? HC_COOL : mode === "heat_cool" ? "#A78BFA" : "var(--secondary-text-color)";
+    const status =
+      act === "heating" ? `Heating to ${fmt(mode === "heat_cool" ? low : t)}`
+      : act === "cooling" ? `Cooling to ${fmt(mode === "heat_cool" ? high : t)}`
+      : mode === "off" ? "Off"
+      : mode === "heat_cool" ? `Holding ${fmt(low)}–${fmt(high)}`
+      : `Idle · set to ${fmt(t)}`;
+    const step = (key, v, label) => `<div class="step">
+        ${label ? `<i>${label}</i>` : ""}
+        <button data-e="${z.entity}" data-k="${key}" data-d="-1" title="Cooler"><ha-icon icon="mdi:minus"></ha-icon></button>
+        <span class="set">${fmt(v)}</span>
+        <button data-e="${z.entity}" data-k="${key}" data-d="1" title="Warmer"><ha-icon icon="mdi:plus"></ha-icon></button></div>`;
+    const controls = mode === "off"
+      ? `<div class="offnote">Tap Heat${(a.hvac_modes || []).includes("cool") ? " or Cool" : ""} to turn on</div>`
+      : mode === "heat_cool" ? `<div class="pair">${step("low", low, "Heat")}${step("high", high, "Cool")}</div>`
+      : step("t", t);
+    const labels = { heat: "Heat", cool: "Cool", heat_cool: "Auto", auto: "Auto", off: "Off", fan_only: "Fan", dry: "Dry" };
+    const modes = (a.hvac_modes || []).filter((m) => labels[m]).map((m) =>
+      `<button class="mode ${m === mode ? "on" : ""}" data-e="${z.entity}" data-m="${m}">${labels[m]}</button>`).join("");
+    return `<div class="zone" style="--zc:${col}">
+      <div class="left">
+        <div class="zh"><b>${name}</b><em class="${act === "heating" || act === "cooling" ? "live" : ""}">${act === "heating" ? '<ha-icon icon="mdi:fire"></ha-icon>' : act === "cooling" ? '<ha-icon icon="mdi:snowflake"></ha-icon>' : ""}${status}</em></div>
+        <div class="now"><span>${cur == null ? "–" : Math.round(cur)}°</span><i>inside</i></div>
+        <div class="modes">${modes}</div>
+      </div>
+      <div class="right">${controls}</div>
+    </div>`;
+  }
+
+  _render() {
+    if (!this._hass) return;
+    this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}
+      ha-card { padding: 14px; box-sizing:border-box; height: 100%; }
+      .zones { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; height: 100%; }
+      .zone { display:flex; align-items:center; gap: 12px; padding: 12px 14px; border-radius: 20px; min-width: 0;
+        background: color-mix(in srgb, var(--zc) 7%, color-mix(in srgb, var(--primary-text-color) 5%, transparent));
+        border: 1px solid color-mix(in srgb, var(--zc) 22%, transparent); }
+      .left { flex:1; min-width:0; display:flex; flex-direction:column; gap: 4px; }
+      .zh { display:flex; flex-direction:column; line-height: 1.2; }
+      .zh b { font-size: 16px; }
+      .zh em { font-style: normal; font-size: 12.5px; color: var(--secondary-text-color); display:flex; align-items:center; gap: 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .zh em.live { color: color-mix(in srgb, var(--zc) 75%, white); font-weight: 700; }
+      .zh em ha-icon { --mdc-icon-size: 15px; }
+      .now { display:flex; align-items:baseline; gap: 6px; }
+      .now span { font-size: 34px; font-weight: 300; letter-spacing: -.02em; line-height: 1; }
+      .now i { font-style: normal; font-size: 12px; color: var(--secondary-text-color); }
+      .modes { display:flex; gap: 4px; margin-top: 2px; }
+      .mode { padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; color: var(--secondary-text-color);
+        background: color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
+      .mode.on { background: var(--zc); color: #111; }
+      .right { flex:none; }
+      .step { display:flex; align-items:center; gap: 6px; }
+      .step i { font-style: normal; font-size: 11px; font-weight: 700; color: var(--secondary-text-color); width: 30px; text-transform: uppercase; }
+      .step button { width: 46px; height: 46px; border-radius: 50%; display:grid; place-items:center; flex:none;
+        background: color-mix(in srgb, var(--primary-text-color) 10%, transparent); }
+      .step button:active { transform: scale(.94); }
+      .step button ha-icon { --mdc-icon-size: 24px; }
+      .set { min-width: 64px; text-align:center; font-size: 30px; font-weight: 700; color: var(--zc); }
+      .pair { display:flex; flex-direction:column; gap: 6px; }
+      .pair .step button { width: 38px; height: 38px; } .pair .set { font-size: 22px; min-width: 52px; }
+      .offnote { font-size: 13px; color: var(--secondary-text-color); max-width: 120px; text-align: right; }
+    </style><ha-card><div class="zones">${this._config.zones.map((z) => this._zone(z)).join("")}</div></ha-card>`;
+    this.shadowRoot.querySelectorAll("button[data-k]").forEach((b) =>
+      b.addEventListener("click", () => this._bump(b.dataset.e, b.dataset.k, +b.dataset.d)));
+    this.shadowRoot.querySelectorAll("button[data-m]").forEach((b) =>
+      b.addEventListener("click", () => this._hass.callService("climate", "set_hvac_mode", { hvac_mode: b.dataset.m }, { entity_id: b.dataset.e })));
+    this.shadowRoot.querySelectorAll(".zh b").forEach((b, i) =>
+      b.addEventListener("click", () => hcMoreInfo(this, this._config.zones[i].entity)));
+  }
+}
+
+/* ------------------------------------------------------------- quick actions */
+/* custom:house-actions-card  actions: [{ name, icon, entity?, service?, navigate?, color }]  — compact 2-column pills */
+class HouseActionsCard extends HTMLElement {
+  setConfig(config) {
+    this._config = { columns: 2, ...config };
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+  }
+  set hass(hass) {
+    this._hass = hass;
+    const key = this._config.actions.map((x) => x.entity && hass.states[x.entity]?.state).join("|");
+    if (key !== this._key) { this._key = key; this._render(); }
+  }
+  getCardSize() { return 2; }
+  _render() {
+    const h = this._hass;
+    this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}
+      ha-card { padding: 10px; height: 100%; box-sizing: border-box; }
+      .g { display:grid; grid-template-columns: repeat(${this._config.columns}, minmax(0,1fr)); gap: 8px; height: 100%; align-content: center; }
+      .a { display:flex; align-items:center; gap: 10px; padding: 8px 10px; border-radius: 16px; min-width:0;
+        background: color-mix(in srgb, var(--primary-text-color) 6%, transparent); }
+      .a .i { width: 34px; height: 34px; border-radius: 50%; display:grid; place-items:center; flex:none;
+        background: color-mix(in srgb, var(--c) 20%, transparent); }
+      .a .i ha-icon { --mdc-icon-size: 19px; color: var(--c); }
+      .a b { font-size: 13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .a.on { background: color-mix(in srgb, var(--c) 26%, transparent); }
+      .a.on .i { background: var(--c); } .a.on .i ha-icon { color: #1f1300; }
+    </style><ha-card><div class="g">${this._config.actions.map((x, i) => {
+      const on = x.entity && h.states[x.entity]?.state === "on";
+      return `<button class="a ${on ? "on" : ""}" data-i="${i}" style="--c:${x.color || HC.light}"><span class="i"><ha-icon icon="${x.icon}"></ha-icon></span><b>${x.name}</b></button>`;
+    }).join("")}</div></ha-card>`;
+    this.shadowRoot.querySelectorAll("[data-i]").forEach((b) => b.addEventListener("click", () => {
+      const x = this._config.actions[+b.dataset.i];
+      if (x.navigate) return hcNavigate(x.navigate);
+      if (x.service) {
+        const [d, s] = x.service.split(".");
+        return h.callService(d, s, x.data || {});
+      }
+      if (x.entity) h.callService("homeassistant", "toggle", { entity_id: x.entity });
+    }));
+  }
+}
+
 /* Fixed, no-scroll wall layout: CSS grid areas sized to the screen.
    breakpoints: [{ min_width, columns, rows, areas }], widest first. */
 class HousePanelCard extends HTMLElement {
@@ -1194,11 +1503,17 @@ customElements.define("house-header-card", HouseHeaderCard);
 customElements.define("house-weather-card", HouseWeatherCard);
 customElements.define("house-rooms-card", HouseRoomsCard);
 customElements.define("house-nav-card", HouseNavCard);
+customElements.define("house-list-card", HouseListCard);
+customElements.define("house-climate-card", HouseClimateCard);
+customElements.define("house-actions-card", HouseActionsCard);
 window.customCards = window.customCards || [];
 window.customCards.push(
   { type: "house-hero-card", name: "House hero", description: "Living illustration of the house" },
   { type: "house-header-card", name: "House header", description: "Greeting, clock, who's home and live chips" },
   { type: "house-weather-card", name: "House weather", description: "Now, hourly and daily forecast" },
   { type: "house-rooms-card", name: "House rooms", description: "Rooms with live summaries" },
-  { type: "house-nav-card", name: "House nav bar", description: "Floating bottom tab bar" }
+  { type: "house-nav-card", name: "House nav bar", description: "Floating bottom tab bar" },
+  { type: "house-list-card", name: "House lists", description: "Groceries and to-do lists with quick add" },
+  { type: "house-climate-card", name: "House thermostats", description: "Big, clear setpoints for each thermostat" },
+  { type: "house-actions-card", name: "House quick actions", description: "Compact scene and toggle buttons" }
 );

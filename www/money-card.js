@@ -319,7 +319,7 @@ class MoneyCard extends HTMLElement {
             <em>${this._revealed && chg ? this._chip(chg, "30d") : "30 days"}</em>
           </div>
           <div class="m2 grow">
-            <div class="mrow"><span class="label">${monthName} spending</span><b>${spTxt}</b></div>
+            <div class="mrow"><span class="label">${monthName}</span><b>${spTxt}</b></div>
             ${this._budgetBar(spent, planned, pace, 6)}
             <div class="mrow small"><span>${Math.round(pace)}% of month gone</span><span>FIRE ${firePct.toFixed(1)}%</span></div>
           </div>
@@ -577,7 +577,10 @@ class MoneyCard extends HTMLElement {
       .m2.grow b { font-size: 15px; }
       .mini { margin-top: 12px; display:grid; gap: 7px; }
       .mrow { display:flex; justify-content:space-between; font-size: 13px; }
-      .mrow.small { font-size: 12px; color: var(--secondary-text-color); }
+      .mrow.small { font-size: 12px; color: var(--secondary-text-color); gap: 8px; }
+      .mrow .label { white-space: nowrap; }
+      @container (max-width: 720px) { .long { display:none; } .mini2 { gap: 14px; } }
+      .mrow.small span { white-space: nowrap; }
     `;
   }
 }

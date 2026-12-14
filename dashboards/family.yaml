@@ -28,13 +28,14 @@ views:
       gap: 14
       breakpoints:
       - min_width: 1000
-        columns: 1.3fr 1fr 0.9fr
-        rows: auto minmax(0, 1fr) auto auto
+        columns: 1.25fr 1fr 0.9fr
+        rows: auto minmax(0, 0.85fr) minmax(0, 1fr) auto auto
         areas:
         - header header header
         - car today rooms
-        - money today rooms
-        - quick comfort rooms
+        - lists today rooms
+        - lists money rooms
+        - climate climate quick
       cards:
       - area: header
         card: &id002
@@ -42,7 +43,7 @@ views:
           status: sensor.house_status
           family_name: Herrmann Family
           weather: weather.forecast_home
-          nav: &id013
+          nav: &id007
           - name: Home
             icon: mdi:home-variant
             navigate: /family-home/home
@@ -194,7 +195,7 @@ views:
         card:
           type: custom:calendar-card-pro
           config_version: 6
-          entities: &id014
+          entities: &id008
           - entity: calendar.family
             accent_color: '#14B8A6'
             name: Family
@@ -220,11 +221,25 @@ views:
             action: navigate
             navigation_path: /family-home/calendar
         scroll: true
+      - area: lists
+        card: &id005
+          type: custom:house-list-card
+          lists:
+          - entity: todo.groceries
+            name: Groceries
+            icon: mdi:cart-outline
+            color: '#34D399'
+          - entity: todo.family_to_do
+            name: To-do
+            icon: mdi:format-list-checks
+            color: '#60A5FA'
+          grid_options:
+            columns: 12
       - area: rooms
         card:
           type: custom:house-rooms-card
           title: Rooms
-          floors: &id012
+          floors: &id006
           - name: First floor
             rooms:
             - name: Kitchen
@@ -369,162 +384,37 @@ views:
                 show: state
                 label: Feeder
           compact: true
+      - area: climate
+        card: &id004
+          type: custom:house-climate-card
+          zones:
+          - entity: climate.downstairs
+            name: Downstairs
+          - entity: climate.upstairs
+            name: Upstairs
+          grid_options:
+            columns: 12
+        fit: auto
       - area: quick
         card:
-          type: grid
-          columns: 2
-          square: false
-          cards:
-          - &id004
-            type: custom:bubble-card
-            card_type: button
-            button_type: switch
-            entity: light.all_inside_lights
-            name: All lights
+          type: custom:house-actions-card
+          actions:
+          - name: All lights
             icon: mdi:home-lightbulb
-            show_state: true
-            styles: |-
-              .bubble-icon { color: ${(state === 'on') ? '#FBBF24' : ''} !important; }
-              .bubble-button-card-container { background: ${(state === 'on') ? 'color-mix(in srgb, #FBBF24 22%, var(--bubble-main-background-color))' : ''} !important; }
-              .bubble-button-background { background-color: ${(state === 'on') ? '#FBBF24' : ''} !important; opacity: .45 !important; }
-            grid_options:
-              columns: 6
-          - &id005
-            type: custom:bubble-card
-            card_type: button
-            button_type: switch
-            entity: light.outside_lights
-            name: Outside
+            entity: light.all_inside_lights
+            color: '#FBBF24'
+          - name: Outside
             icon: mdi:outdoor-lamp
-            show_state: true
-            styles: |-
-              .bubble-icon { color: ${(state === 'on') ? '#FBBF24' : ''} !important; }
-              .bubble-button-card-container { background: ${(state === 'on') ? 'color-mix(in srgb, #FBBF24 22%, var(--bubble-main-background-color))' : ''} !important; }
-              .bubble-button-background { background-color: ${(state === 'on') ? '#FBBF24' : ''} !important; opacity: .45 !important; }
-            grid_options:
-              columns: 6
-          - &id006
-            type: custom:bubble-card
-            card_type: button
-            button_type: name
-            name: Goodnight
+            entity: light.outside_lights
+            color: '#FBBF24'
+          - name: Goodnight
             icon: mdi:weather-night
-            tap_action:
-              action: perform-action
-              perform_action: script.goodnight
-            styles: '.bubble-icon { color: #8D7BFF !important; }'
-            grid_options:
-              columns: 6
-          - &id007
-            type: custom:bubble-card
-            card_type: button
-            button_type: name
-            name: Good morning
+            service: script.goodnight
+            color: '#8D7BFF'
+          - name: Good morning
             icon: mdi:weather-sunny
-            tap_action:
-              action: perform-action
-              perform_action: script.good_morning
-            styles: '.bubble-icon { color: #FBBF24 !important; }'
-            grid_options:
-              columns: 6
-          - &id008
-            type: custom:bubble-card
-            card_type: button
-            button_type: switch
-            entity: switch.holiday_lights
-            name: Holiday
-            icon: mdi:pine-tree
-            show_state: true
-            styles: |-
-              .bubble-icon { color: ${(state === 'on') ? '#EF4444' : ''} !important; }
-              .bubble-button-card-container { background: ${(state === 'on') ? 'color-mix(in srgb, #EF4444 22%, var(--bubble-main-background-color))' : ''} !important; }
-              .bubble-button-background { background-color: ${(state === 'on') ? '#EF4444' : ''} !important; opacity: .45 !important; }
-            grid_options:
-              columns: 6
-          - &id009
-            type: custom:bubble-card
-            card_type: button
-            button_type: state
-            entity: lock.man_door
-            name: Man door
-            icon: mdi:lock
-            show_state: true
-            styles: '.bubble-icon { color: ${state === ''locked'' ? ''#34D399'' : ''#FF5D7A''} !important; }'
-            tap_action:
-              action: more-info
-            grid_options:
-              columns: 6
-          - &id010
-            type: custom:bubble-card
-            card_type: button
-            button_type: state
-            entity: vacuum.robot_vacuum
-            name: Vacuum
-            icon: mdi:robot-vacuum
-            show_state: true
-            styles: '.bubble-icon { color: #8D7BFF !important; }'
-            tap_action:
-              action: more-info
-            grid_options:
-              columns: 6
-          - &id011
-            type: custom:bubble-card
-            card_type: button
-            button_type: name
-            name: Star Jar
-            icon: mdi:star-face
-            tap_action:
-              action: navigate
-              navigation_path: /family-home/star-jar
-            styles: '.bubble-icon { color: #F5A524 !important; }'
-            grid_options:
-              columns: 6
-        fit: auto
-      - area: comfort
-        card:
-          type: vertical-stack
-          cards:
-          - type: custom:bubble-card
-            card_type: select
-            entity: input_select.house_mode
-            name: House mode
-            icon: mdi:home-switch
-            styles: '.bubble-icon { color: #8D7BFF !important; }'
-          - type: grid
-            columns: 2
-            square: false
-            cards:
-            - type: custom:bubble-card
-              card_type: button
-              button_type: state
-              entity: sensor.snoo_state
-              name: SNOO
-              icon: mdi:cradle
-              show_state: true
-              styles: '.bubble-icon { color: #A855F7 !important; }'
-            - type: custom:bubble-card
-              card_type: button
-              button_type: state
-              entity: switch.sophie_sound_machine
-              name: White noise
-              icon: mdi:music-note
-              show_state: true
-              styles: '.bubble-icon { color: #A855F7 !important; }'
-              tap_action:
-                action: toggle
-          - type: custom:bubble-card
-            card_type: climate
-            entity: climate.downstairs
-            name: Downstairs
-            show_state: true
-            styles: '.bubble-icon { color: #38BDF8 !important; }'
-          - type: custom:bubble-card
-            card_type: climate
-            entity: climate.upstairs
-            name: Upstairs
-            show_state: true
-            styles: '.bubble-icon { color: #38BDF8 !important; }'
-        fit: auto
+            service: script.good_morning
+            color: '#FBBF24'
       grid_options:
         columns: full
     column_span: 4
@@ -570,17 +460,121 @@ views:
   - type: grid
     cards:
     - type: heading
+      heading: Climate
+      heading_style: title
+      icon: mdi:thermostat
+    - *id004
+    visibility: *id003
+  - type: grid
+    cards:
+    - type: heading
+      heading: Lists
+      heading_style: title
+      icon: mdi:cart-outline
+    - *id005
+    visibility: *id003
+  - type: grid
+    cards:
+    - type: heading
       heading: Quick actions
       heading_style: title
       icon: mdi:flash
-    - *id004
-    - *id005
-    - *id006
-    - *id007
-    - *id008
-    - *id009
-    - *id010
-    - *id011
+    - type: custom:bubble-card
+      card_type: button
+      button_type: switch
+      entity: light.all_inside_lights
+      name: All lights
+      icon: mdi:home-lightbulb
+      show_state: true
+      styles: |-
+        .bubble-icon { color: ${(state === 'on') ? '#FBBF24' : ''} !important; }
+        .bubble-button-card-container { background: ${(state === 'on') ? 'color-mix(in srgb, #FBBF24 22%, var(--bubble-main-background-color))' : ''} !important; }
+        .bubble-button-background { background-color: ${(state === 'on') ? '#FBBF24' : ''} !important; opacity: .45 !important; }
+      grid_options:
+        columns: 6
+    - type: custom:bubble-card
+      card_type: button
+      button_type: switch
+      entity: light.outside_lights
+      name: Outside
+      icon: mdi:outdoor-lamp
+      show_state: true
+      styles: |-
+        .bubble-icon { color: ${(state === 'on') ? '#FBBF24' : ''} !important; }
+        .bubble-button-card-container { background: ${(state === 'on') ? 'color-mix(in srgb, #FBBF24 22%, var(--bubble-main-background-color))' : ''} !important; }
+        .bubble-button-background { background-color: ${(state === 'on') ? '#FBBF24' : ''} !important; opacity: .45 !important; }
+      grid_options:
+        columns: 6
+    - type: custom:bubble-card
+      card_type: button
+      button_type: name
+      name: Goodnight
+      icon: mdi:weather-night
+      tap_action:
+        action: perform-action
+        perform_action: script.goodnight
+      styles: '.bubble-icon { color: #8D7BFF !important; }'
+      grid_options:
+        columns: 6
+    - type: custom:bubble-card
+      card_type: button
+      button_type: name
+      name: Good morning
+      icon: mdi:weather-sunny
+      tap_action:
+        action: perform-action
+        perform_action: script.good_morning
+      styles: '.bubble-icon { color: #FBBF24 !important; }'
+      grid_options:
+        columns: 6
+    - type: custom:bubble-card
+      card_type: button
+      button_type: switch
+      entity: switch.holiday_lights
+      name: Holiday
+      icon: mdi:pine-tree
+      show_state: true
+      styles: |-
+        .bubble-icon { color: ${(state === 'on') ? '#EF4444' : ''} !important; }
+        .bubble-button-card-container { background: ${(state === 'on') ? 'color-mix(in srgb, #EF4444 22%, var(--bubble-main-background-color))' : ''} !important; }
+        .bubble-button-background { background-color: ${(state === 'on') ? '#EF4444' : ''} !important; opacity: .45 !important; }
+      grid_options:
+        columns: 6
+    - type: custom:bubble-card
+      card_type: button
+      button_type: state
+      entity: lock.man_door
+      name: Man door
+      icon: mdi:lock
+      show_state: true
+      styles: '.bubble-icon { color: ${state === ''locked'' ? ''#34D399'' : ''#FF5D7A''} !important; }'
+      tap_action:
+        action: more-info
+      grid_options:
+        columns: 6
+    - type: custom:bubble-card
+      card_type: button
+      button_type: state
+      entity: vacuum.robot_vacuum
+      name: Vacuum
+      icon: mdi:robot-vacuum
+      show_state: true
+      styles: '.bubble-icon { color: #8D7BFF !important; }'
+      tap_action:
+        action: more-info
+      grid_options:
+        columns: 6
+    - type: custom:bubble-card
+      card_type: button
+      button_type: name
+      name: Star Jar
+      icon: mdi:star-face
+      tap_action:
+        action: navigate
+        navigation_path: /family-home/star-jar
+      styles: '.bubble-icon { color: #F5A524 !important; }'
+      grid_options:
+        columns: 6
     visibility: *id003
   - type: grid
     cards:
@@ -630,7 +624,7 @@ views:
     cards:
     - type: custom:house-rooms-card
       title: Rooms
-      floors: *id012
+      floors: *id006
       grid_options:
         columns: 12
     visibility: *id003
@@ -696,29 +690,6 @@ views:
         navigation_path: /family-home/calendar
       grid_options:
         columns: 6
-    visibility: *id003
-  - type: grid
-    cards:
-    - type: heading
-      heading: Climate
-      heading_style: title
-      icon: mdi:thermostat
-    - type: custom:bubble-card
-      card_type: climate
-      entity: climate.downstairs
-      name: Downstairs
-      show_state: true
-      styles: '.bubble-icon { color: #38BDF8 !important; }'
-      grid_options:
-        columns: 12
-    - type: custom:bubble-card
-      card_type: climate
-      entity: climate.upstairs
-      name: Upstairs
-      show_state: true
-      styles: '.bubble-icon { color: #38BDF8 !important; }'
-      grid_options:
-        columns: 12
     visibility: *id003
   - type: grid
     cards:
@@ -1675,7 +1646,7 @@ views:
         columns: 12
     - type: custom:house-nav-card
       base: /family-home
-      items: *id013
+      items: *id007
       hide_min_width: 1000
       grid_options:
         columns: 12
@@ -1692,7 +1663,7 @@ views:
       days: 7
     - type: custom:calendar-card-pro
       config_version: 6
-      entities: *id014
+      entities: *id008
       view: column
       days_to_show: 7
       start_date: start_of_week
@@ -1760,10 +1731,10 @@ views:
           action: url
           url_path: https://claude.ai/artifact/GoWUmCecTf1ykWQFtJiaq9
         styles: '.bubble-icon { color: #EF4444 !important; }'
-    - &id015
+    - &id009
       type: custom:house-nav-card
       base: /family-home
-      items: *id013
+      items: *id007
       grid_options:
         columns: full
 - title: Star Jar
@@ -1820,5 +1791,5 @@ views:
         columns: 12
   - type: grid
     cards:
-    - *id015
+    - *id009
     column_span: 3
