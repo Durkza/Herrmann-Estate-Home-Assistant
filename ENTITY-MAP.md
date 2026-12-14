@@ -35,7 +35,7 @@ Label: **Holiday** for all Christmas devices.
 | Parker's Room Lights | `light.parker_room_lights` | Parker's Room | |
 | Preston's Room lights | `light.preston_room_lights` | Preston's Room | 2 fixtures in Google; group if separate |
 | Outside Lights (uplighting) | `light.outside_lights` | Outside | Drives sunset-to-midnight automation |
-| Garage sconces + lamp post | `light.front_lights` | Outside | Separate switch, not in HA yet; the house picture uses it |
+| Garage sconces | `light.front_lights` | Outside | Separate switch, not in HA yet; the house picture uses it. The lamp post is on its own dusk sensor (not controllable) |
 
 Created by config: `light.main_floor_lights`, `light.upstairs_lights`, `light.all_inside_lights`.
 

@@ -755,9 +755,10 @@ class HouseHeroCard extends HTMLElement {
       .join("");
 
     const lampsOn = c.lamps_entity ? this._on(c.lamps_entity) : outside;
-    const lamps = lampsOn && dark
-      ? (c.photo_lamps || []).map(([x, y]) => `<div class="lamp" style="${box(x - 90, y - 90, 180, 180)}"></div><div class="bulbc" style="${box(x - 9, y - 9, 18, 18)}"></div>`).join("")
-      : "";
+    const lamp = ([x, y]) => `<div class="lamp" style="${box(x - 90, y - 90, 180, 180)}"></div><div class="bulbc" style="${box(x - 9, y - 9, 18, 18)}"></div>`;
+    // photo_dusk_lamps: on their own dusk sensor, so lit whenever it's dark out
+    const lamps = (lampsOn && dark ? (c.photo_lamps || []).map(lamp).join("") : "")
+      + (dark ? (c.photo_dusk_lamps || []).map(lamp).join("") : "");
 
     const garland = holiday
       ? (c.photo_garlands || [])

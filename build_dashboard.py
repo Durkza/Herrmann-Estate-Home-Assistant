@@ -321,9 +321,11 @@ HERO = {"type": "custom:house-hero-card", "caption": "Herrmann Estate", "height"
 
         "photo_facade": [[676, 990], [668, 688], [968, 402], [1205, 640], [1198, 488], [1384, 306],
                          [1563, 482], [1712, 482], [1886, 300], [2088, 490], [2072, 500], [2072, 990]],
-        # garage sconces + lamp post are on their own switch; set it here once it's in HA
+        # garage sconces are on their own switch; set it here once it's in HA
         "lamps_entity": "light.front_lights",
-        "photo_lamps": [[705, 790], [1205, 795], [1523, 800], [1695, 768]],
+        "photo_lamps": [[705, 790], [1205, 795], [1523, 800]],
+        # the lamp post runs on its own dusk sensor: always lit after dark
+        "photo_dusk_lamps": [[1695, 768]],
         # holiday lights: twinkle in the front beds + glow on the door wreath
         "photo_twinkle": [[1790, 900, 2110, 1000, 26], [560, 930, 700, 990, 8], [1560, 930, 1640, 990, 6]],
         "photo_wreath": [1640, 822, 34],
