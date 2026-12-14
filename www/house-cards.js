@@ -809,6 +809,7 @@ class HouseDoorCard extends HTMLElement {
   }
   getCardSize() { return 3; }
   _build() {
+    if (this._config.snapshot === false) return this._buildGlass();
     this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}
       :host { height: 100%; }
       ha-card { height: 100%; position: relative; cursor: pointer; min-height: 120px; background: #111; }
@@ -829,7 +830,28 @@ class HouseDoorCard extends HTMLElement {
     img.addEventListener("error", () => { img.hidden = true; });
     this.shadowRoot.querySelector("ha-card").addEventListener("click", () => this._hass && hcDoorOpen(this._hass, this._config, false));
   }
+  // glass tile, no camera picture: bell, name, last ring, Live button
+  _buildGlass() {
+    this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}
+      :host { height: 100%; }
+      ha-card { height: 100%; box-sizing: border-box; padding: 14px 16px; cursor: pointer; display:flex; flex-direction:column; justify-content:center; gap: 12px; }
+      .row { display:flex; align-items:center; gap: 12px; min-width: 0; }
+      .bell { width: 48px; height: 48px; border-radius: 50%; display:grid; place-items:center; flex:none;
+        background: color-mix(in srgb, #FBBF24 22%, transparent); }
+      .bell ha-icon { --mdc-icon-size: 26px; color: #FBBF24; }
+      .t { display:flex; flex-direction:column; line-height: 1.2; min-width: 0; }
+      .t b { font-size: 17px; } .t em { font-style: normal; font-size: 13px; color: var(--secondary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .live { display:flex; align-items:center; justify-content:center; gap: 6px; padding: 10px 14px; border-radius: 16px; font-size: 14px; font-weight: 700;
+        background: color-mix(in srgb, var(--primary-text-color) 9%, transparent); }
+      .live ha-icon { --mdc-icon-size: 18px; }
+      .live .dot { width: 8px; height: 8px; border-radius: 50%; background: #FF5D7A; box-shadow: 0 0 8px #FF5D7A; }
+    </style><ha-card><div class="row"><span class="bell"><ha-icon icon="mdi:doorbell-video"></ha-icon></span>
+      <span class="t"><b>${this._config.name}</b><em class="shade-em"></em></span></div>
+      <div class="live"><span class="dot"></span>View live camera</div></ha-card>`;
+    this.shadowRoot.querySelector("ha-card").addEventListener("click", () => this._hass && hcDoorOpen(this._hass, this._config, false));  this._label();
+  }
   _snap() {
+    if (this._config.snapshot === false) return;
     const pic = this._hass?.states[this._config.camera]?.attributes?.entity_picture;
     if (!pic) return;
     this.shadowRoot.querySelector("img").src = pic + (pic.includes("?") ? "&" : "?") + "t=" + Date.now();
@@ -843,7 +865,8 @@ class HouseDoorCard extends HTMLElement {
       const t = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
       txt = today ? `Last ring ${t}` : `Last ring ${d.toLocaleDateString([], { weekday: "short" })} ${t}`;
     }
-    this.shadowRoot.querySelector(".shade em").textContent = txt;
+    const el = this.shadowRoot.querySelector(".shade em, .shade-em");
+    if (el) el.textContent = txt;
   }
 }
 

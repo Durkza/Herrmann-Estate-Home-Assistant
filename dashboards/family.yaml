@@ -402,6 +402,7 @@ views:
           name: Front door
           popup_min_width: 1000
           popup_seconds: 90
+          snapshot: false
       - area: quick
         card:
           type: custom:house-actions-card

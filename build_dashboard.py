@@ -614,7 +614,7 @@ WALL_ACTIONS = {"type": "custom:house-actions-card", "columns": 3, "tiles": True
 # on the wall iPads (any tab, via the nav bar) for 90 seconds. Phones get the push notification.
 DOORBELL = {"camera": "camera.front_doorbell", "ring": "event.front_doorbell_chime", "name": "Front door",
             "popup_min_width": 1000, "popup_seconds": 90}
-DOOR_TILE = {"type": "custom:house-door-card", **DOORBELL}
+DOOR_TILE = {"type": "custom:house-door-card", **DOORBELL, "snapshot": False}  # glass tile; camera only on tap or ring
 THERMOSTATS_WALL = dict(THERMOSTATS, compact=True)
 
 ROOMS_COMPACT = dict(ROOMS_CARD, compact=True)
