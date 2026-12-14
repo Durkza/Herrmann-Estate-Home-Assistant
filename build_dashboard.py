@@ -849,13 +849,11 @@ VACUUM = {"type": "custom:house-vacuum-card", "name": "Roborock", "entity": "vac
           "rooms": [{"name": "Kitchen", "area": "kitchen"}, {"name": "Living room", "area": "living_room"},
                     {"name": "Dining", "area": "dining_room"}, {"name": "Entryway", "area": "entryway"},
                     {"name": "Offices", "area": "paul_s_office"}],
+          # live floor plan: Roborock "Map" image; turn on Vacuum position, Cleaned area and Path in its options
+          "map": "image.robot_vacuum_map", "map_select": "select.robot_vacuum_selected_map",
           "consumables": [{"entity": "sensor.robot_vacuum_main_brush_time_left", "name": "Main brush"},
                           {"entity": "sensor.robot_vacuum_side_brush_time_left", "name": "Side brush"},
                           {"entity": "sensor.robot_vacuum_filter_time_left", "name": "Filter"}]}
-# Roborock's live map (image entity "Map"; turn on the vacuum position / cleaned area / path layers in its options)
-VACMAP = {"type": "custom:house-vacmap-card", "name": "Floor plan", "entity": "vacuum.robot_vacuum",
-          "map": "image.robot_vacuum_map", "map_select": "select.robot_vacuum_selected_map",
-          "area": "sensor.robot_vacuum_cleaning_area"}
 LAUNDRY_KITCHEN = {"type": GROUP, "title": "Laundry & kitchen", "icon": "mdi:washing-machine", "color": C["climate"], "rows": [
     {"entity": "sensor.washer_status", "name": "Washer", "icon": "mdi:washing-machine", "detail": "sensor.washer_remaining_time"},
     {"entity": "sensor.dryer_status", "name": "Dryer", "icon": "mdi:tumble-dryer", "detail": "sensor.dryer_remaining_time"},
@@ -908,15 +906,15 @@ DETAIL_PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
                                  "areas": ["header header header header", "c1 c2 c3 c4"]}],
                 "cards": [
                     {"area": "header", "card": HEADER_PLAIN, "fit": "auto"},
-                    {"area": "c1", "stack": stack((VACUUM, "auto"), (LAUNDRY_KITCHEN, 1))},
+                    {"area": "c1", "card": VACUUM},
                     {"area": "c2", "stack": stack((AIR, "auto"), (SAFETY, 1))},
                     {"area": "c3", "stack": stack((KIDS_ROOMS, "auto"), (OUTSIDE, 1))},
-                    {"area": "c4", "stack": stack((MUSIC, "auto"), (VACMAP, 1))},
+                    {"area": "c4", "stack": stack((MUSIC, "auto"), (LAUNDRY_KITCHEN, 1))},
                 ]}
 detail_sections = [
     span({"type": "grid", "visibility": WIDE, "cards": [full(DETAIL_PANEL)]}, 4),
     narrow({"type": "grid", "cards": [full(HEADER_PLAIN)]}),
-    *[narrow({"type": "grid", "cards": [full(c)]}) for c in (VACUUM, VACMAP, LAUNDRY_KITCHEN, AIR, KIDS_ROOMS, MUSIC, OUTSIDE, SAFETY)],
+    *[narrow({"type": "grid", "cards": [full(c)]}) for c in (VACUUM, LAUNDRY_KITCHEN, AIR, KIDS_ROOMS, MUSIC, OUTSIDE, SAFETY)],
     {"type": "grid", "cards": [full(NAV_HOME)]},
 ]
 
