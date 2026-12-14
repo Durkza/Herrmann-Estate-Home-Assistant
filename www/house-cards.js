@@ -777,6 +777,20 @@ class HouseHeroCard extends HTMLElement {
           .join("")
       : "";
 
+    const up = outside && dark
+      ? (c.photo_uplights || []).map(([x, yb, hh]) => `<div class="upl" style="${box(x - hh * 0.32, yb - hh, hh * 0.64, hh)}"></div>
+          <div class="upsrc" style="${box(x - 10, yb - 6, 20, 10)}"></div>`).join("")
+      : "";
+    const twinkle = holiday
+      ? (c.photo_twinkle || []).flatMap(([x1, y1, x2, y2, n]) =>
+          Array.from({ length: n }, (_, i) => {
+            const rx = x1 + (((i * 7919) % 1000) / 1000) * (x2 - x1);
+            const ry = y1 + (((i * 104729) % 1000) / 1000) * (y2 - y1);
+            const col = ["#fff1c9", "#ffd27a", "#ffe9a8"][i % 3];
+            return `<i class="t" style="left:${pct(rx, IW)};top:${pct(ry, IH)};background:${col};color:${col};animation-delay:-${(i % 9) * 0.27}s"></i>`;
+          })).join("")
+        + (c.photo_wreath ? `<div class="wreath" style="${box(c.photo_wreath[0] - c.photo_wreath[2], c.photo_wreath[1] - c.photo_wreath[2], c.photo_wreath[2] * 2, c.photo_wreath[2] * 2)}"></div>` : "")
+      : "";
     const ev = charging && c.photo_ev
       ? `<div class="ev" style="${box(...c.photo_ev)}"></div>`
       : "";
@@ -797,6 +811,14 @@ class HouseHeroCard extends HTMLElement {
           background: radial-gradient(closest-side, rgba(255,186,90,.40), rgba(255,170,70,.12) 55%, transparent 72%); }
         .lamp { position:absolute; border-radius:50%; mix-blend-mode: screen; pointer-events:none;
           background: radial-gradient(closest-side, rgba(255,205,120,.85), rgba(255,170,80,.25) 45%, transparent 75%); }
+        .upl { position:absolute; pointer-events:none; mix-blend-mode: screen; filter: blur(4px);
+          background: radial-gradient(42% 100% at 50% 100%, rgba(255,220,160,.95), rgba(255,200,125,.5) 38%, rgba(255,190,110,.16) 68%, transparent 88%); }
+        .upsrc { position:absolute; border-radius:50%; background: rgba(255,235,190,.8); box-shadow: 0 0 8px 3px rgba(255,210,140,.6); }
+        .t { position:absolute; width:5px; height:5px; margin:-2.5px 0 0 -2.5px; border-radius:50%;
+          box-shadow: 0 0 6px 2px currentColor; animation: tw 1.9s ease-in-out infinite; }
+        .wreath { position:absolute; border-radius:50%; mix-blend-mode: screen; pointer-events:none;
+          background: radial-gradient(closest-side, rgba(255,214,140,.30), rgba(255,190,110,.12) 60%, transparent 100%);
+          animation: tw 2.6s ease-in-out infinite; }
         .bulbc { position:absolute; border-radius:50%; background:#fff3cf; box-shadow: 0 0 8px 3px rgba(255,210,130,.9); }
         .b { position:absolute; width:7px; height:7px; margin:-3.5px 0 0 -3.5px; border-radius:50%;
           box-shadow: 0 0 7px 2px currentColor; animation: tw 2.2s ease-in-out infinite; color: inherit; }
@@ -822,7 +844,7 @@ class HouseHeroCard extends HTMLElement {
         <div class="stage">
           <img src="${c.image}" alt="">
           <div class="tint"></div>
-          ${wins}${lamps}${ev}${garland}
+          ${up}${wins}${lamps}${ev}${garland}${twinkle}
         </div>
         ${precip}
         <div class="shade"></div>
@@ -844,10 +866,14 @@ class HouseHeroCard extends HTMLElement {
     const stage = this.shadowRoot?.querySelector(".stage");
     if (!card || !stage) return;
     const [IW, IH] = this._config.image_size || [2576, 1450];
-    const [fx, fy] = this._config.focus || [0.5, 0.5];
+    const view0 = this._config.view;
+    const [fx, fy] = view0 ? [(view0[0] + view0[2]) / 2 / IW, (view0[1] + view0[3]) / 2 / IH] : this._config.focus || [0.5, 0.5];
     const W = card.clientWidth, H = card.clientHeight;
     if (!W || !H) return;
-    const k = Math.max(W / IW, H / IH) * (this._config.zoom || 1);
+    const view = this._config.view; // [x1, y1, x2, y2] region to keep in frame
+    let k = Math.max(W / IW, H / IH);
+    if (view) k = Math.max(k, Math.min(W / (view[2] - view[0]), H / (view[3] - view[1])));
+    k *= this._config.zoom || 1;
     const sw = IW * k, sh = IH * k;
     const left = Math.min(0, Math.max(W - sw, W / 2 - fx * sw));
     const top = Math.min(0, Math.max(H - sh, H / 2 - fy * sh));

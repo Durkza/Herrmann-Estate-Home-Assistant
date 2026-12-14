@@ -126,14 +126,16 @@ views:
     cards:
     - type: custom:house-hero-card
       caption: Herrmann Estate
-      height: 330
+      height: 360
       image: /local/house.jpg
       image_size:
       - 2576
       - 1450
-      focus:
-      - 0.53
-      - 0.47
+      view:
+      - 560
+      - 270
+      - 2200
+      - 1000
       holiday: switch.holiday_lights
       outside: light.outside_lights
       car: sensor.car_charging_status
@@ -181,40 +183,42 @@ views:
         y: 745
         w: 174
         h: 140
-      photo_lamps:
+      photo_uplights:
       - - 705
-        - 790
-      - - 1205
-        - 795
-      - - 1523
-        - 800
-      - - 1695
-        - 768
-      photo_garlands:
-      - - - 665
-          - 682
-        - - 970
-          - 402
-        - - 1247
-          - 682
-      - - - 1190
-          - 486
-        - - 1384
-          - 307
-        - - 1565
-          - 482
-        - - 1712
-          - 482
-        - - 1886
-          - 302
-        - - 2087
-          - 488
-      - - - 1528
-          - 690
-        - - 1690
-          - 604
-        - - 1860
-          - 690
+        - 985
+        - 340
+      - - 1222
+        - 985
+        - 380
+      - - 1512
+        - 985
+        - 340
+      - - 1795
+        - 960
+        - 360
+      - - 2068
+        - 960
+        - 380
+      photo_twinkle:
+      - - 1790
+        - 900
+        - 2110
+        - 1000
+        - 26
+      - - 560
+        - 930
+        - 700
+        - 990
+        - 8
+      - - 1560
+        - 930
+        - 1640
+        - 990
+        - 6
+      photo_wreath:
+      - 1640
+      - 822
+      - 34
       photo_ev:
       - 1240
       - 950
