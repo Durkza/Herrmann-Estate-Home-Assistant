@@ -812,9 +812,17 @@ MONEY_PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
                "cards": [
                    {"area": "header", "card": HEADER_PLAIN, "fit": "auto"},
                    {"area": "worth", "card": dict(MONEY_BASE, parts=["hero", "investments"], fill=True, chart_height=90)},
-                   {"area": "month", "card": dict(MONEY_BASE, parts=["flow", "budget", "fire", "assets"], fill=True)},
-                   {"area": "side", "card": dict(MONEY_BASE, parts=["rentals", "bills", "accounts", "foot"], fill=True,
-                                                     accounts_open=True, accounts_skip=["invested"])},  # investments are on the left
+                   # 13": room for what-we-own and the full account list
+                   {"area": "month", "show_from": 1300,
+                    "card": dict(MONEY_BASE, parts=["flow", "budget", "fire", "assets"], fill=True)},
+                   {"area": "side", "show_from": 1300,
+                    "card": dict(MONEY_BASE, parts=["rentals", "bills", "accounts"], fill=True,
+                                 accounts_open=True, accounts_skip=["invested"])},
+                   # 11": same page, tighter: balances as one line per group (tap to see the accounts)
+                   {"area": "month", "show_below": 1300, "card": dict(MONEY_BASE, parts=["flow", "budget", "fire"], fill=True)},
+                   {"area": "side", "show_below": 1300,
+                    "card": dict(MONEY_BASE, parts=["rentals", "bills", "balances"], fill=True, bills_count=4,
+                                 accounts_skip=["invested"])},
                ]}
 
 money_sections = [

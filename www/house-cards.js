@@ -1877,7 +1877,8 @@ class HousePanelCard extends HTMLElement {
             grid-template-areas: ${b.areas.map((r) => `"${r}"`).join(" ")}; } }`)
           .join("\n")}
         ${this._config.cards
-          .map((x, i) => (x.show_from ? `@media (max-width: ${x.show_from - 1}px) { .cell[data-i="${i}"] { display:none; } }` : ""))
+          .map((x, i) => (x.show_from ? `@media (max-width: ${x.show_from - 1}px) { .cell[data-i="${i}"] { display:none; } }` : "")
+            + (x.show_below ? `@media (min-width: ${x.show_below}px) { .cell[data-i="${i}"] { display:none; } }` : ""))
           .join("\n")}
       </style><div class="grid"></div>`;
     const grid = root.querySelector(".grid");

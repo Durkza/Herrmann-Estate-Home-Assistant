@@ -13,7 +13,7 @@
  *     - { key: 234_maple_ridge_income, name: 234 Maple Ridge }
  *
  *   parts: [hero, assets]  # full mode: which sections to draw (default: all, in order)
- *                          # hero, assets, flow, budget, rentals, bills, fire, investments, accounts, foot
+ *                          # hero, assets, flow, budget, rentals, bills, fire, investments, balances, accounts, foot
  *   bills: calendar.bills  # upcoming bills (amount in the event description, e.g. "$2,450")
  *   reveal_users: [Paul, Lyss]  # only these logins get the eye button; everyone else
  *                          # (the wall-tablet login) always sees percentages
@@ -469,7 +469,7 @@ class MoneyCard extends HTMLElement {
           <div class="stack">${seg(equity, MC.other)}${seg(loans, "color-mix(in srgb, var(--primary-text-color) 22%, transparent)")}</div>
           <div class="legend">${legend("Equity", equity, MC.other, other)}
             <div class="leg"><span class="dot" style="background:color-mix(in srgb, var(--primary-text-color) 40%, transparent)"></span><span>Mortgage & loans</span><b>${this._amt(loans, other, { compact: true, both: true })}</b></div></div>` : ""}
-          ${cardsOwed > 50 ? `<div class="crow cardrow"><span><span class="dot" style="background:${MC.debt}"></span>Credit cards</span>
+          ${cardsOwed > 50 && !c.fill ? `<div class="crow cardrow"><span><span class="dot" style="background:${MC.debt}"></span>Credit cards</span>
             <b class="neg">${this._revealed ? this._money(-cardsOwed) : "balance due"}</b></div>` : ""}
         </div>`;
 
@@ -550,6 +550,24 @@ class MoneyCard extends HTMLElement {
         }
       }
 
+      // balances: one line per group (tap a line to list its accounts) plus home equity
+      {
+        const g = this._accounts();
+        const groups = [["cash", "Cash", MC.cash, assets], ["other", "Home & property", MC.other, assets],
+          ["cards", "Credit cards", MC.debt, liab], ["loans", "Mortgages & loans", "color-mix(in srgb, var(--primary-text-color) 45%, transparent)", liab]]
+          .filter(([k]) => g[k].length && !(c.accounts_skip || []).includes(k));
+        const lines = groups.map(([k, label, col, tot]) => {
+          const sum = g[k].reduce((n, a) => n + a.v, 0);
+          const open = this._openGroup === k;
+          const items = open ? g[k].map((a) => `<div class="bsub"><span>${a.name}</span><b class="${a.v < 0 ? "neg" : ""}">${this._amt(a.v, tot)}</b></div>`).join("") : "";
+          return `<button class="bline" data-group="${k}"><span class="dot" style="background:${col}"></span><span class="bl">${label} <i>· ${g[k].length}</i></span>
+              <b class="${sum < 0 && k === "cards" ? "neg" : ""}">${this._amt(sum, tot, { compact: true, both: true })}</b></button>${items}`;
+        }).join("");
+        const eq = other > 0 ? `<div class="bline static"><span class="dot" style="background:${MC.other}"></span><span class="bl">Home equity</span>
+            <b>${this._revealed ? `${this._money(equity, { compact: true })} <i>${this._share(equity, other)} owned</i>` : `${this._share(equity, other)} <i>owned</i>`}</b></div>` : "";
+        P.balances = `<div class="section"><div class="shead"><span>Balances</span><b>${this._revealed ? this._money(nw, { compact: true }) : ""}</b></div>${lines}${eq}</div>`;
+      }
+
       P.accounts = this._accountsHtml(assets, liab);
       P.foot = `<div class="foot"><ha-icon icon="mdi:cloud-sync-outline"></ha-icon><span>Monarch · ${synced}</span>
         ${this._canReveal || !c.privacy ? "" : `<span class="lock"><ha-icon icon="mdi:lock-outline"></ha-icon>Amounts hidden on this screen</span>`}</div>`;
@@ -612,6 +630,10 @@ class MoneyCard extends HTMLElement {
         this._maybeFetch();
       })
     );
+    root.querySelectorAll("[data-group]").forEach((b) => b.addEventListener("click", () => {
+      this._openGroup = this._openGroup === b.dataset.group ? null : b.dataset.group;
+      this._render();
+    }));
     root.querySelector("[data-accts]")?.addEventListener("click", () => {
       this._showAccts = !this._showAccts;
       this._render();
@@ -756,6 +778,18 @@ class MoneyCard extends HTMLElement {
       .bill.soon .bdate { color: ${MC.warn}; }
       .bname { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight: 600; }
       .small { font-size: 12.5px; }
+      .bline { width:100%; display:flex; align-items:center; gap: 9px; padding: 5px 0; font-size: 13.5px; text-align:left;
+        border-bottom: 1px solid color-mix(in srgb, var(--primary-text-color) 6%, transparent); }
+      .bline .bl { flex:1; min-width:0; font-weight: 600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .bline b { white-space: nowrap; }
+      .bline.static { border-bottom: 0; }
+      .bsub { display:flex; justify-content:space-between; gap: 8px; padding: 4px 0 4px 17px; font-size: 12.5px; color: var(--secondary-text-color); }
+      .bsub b { color: var(--primary-text-color); font-weight: 600; }
+      ha-card.fill .rtile { padding: 9px 11px; }
+      ha-card.fill .rstat { margin-top: 5px; font-size: 13px; }
+      ha-card.fill .rtop { white-space: nowrap; overflow: hidden; }
+      ha-card.fill .rtop span { overflow:hidden; text-overflow: ellipsis; }
+      ha-card.fill .bill { padding: 5px 0; }
       .invs { display:grid; gap: 9px; }
       .inv { display:grid; grid-template-columns: minmax(0, 1.2fr) minmax(40px, 1fr) auto; align-items:center; gap: 10px; font-size: 13.5px; }
       .iname { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight: 600; }

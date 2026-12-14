@@ -2087,6 +2087,7 @@ views:
           fill: true
           chart_height: 90
       - area: month
+        show_from: 1300
         card:
           type: custom:money-card
           mode: full
@@ -2103,6 +2104,7 @@ views:
           - assets
           fill: true
       - area: side
+        show_from: 1300
         card:
           type: custom:money-card
           mode: full
@@ -2116,9 +2118,43 @@ views:
           - rentals
           - bills
           - accounts
-          - foot
           fill: true
           accounts_open: true
+          accounts_skip:
+          - invested
+      - area: month
+        show_below: 1300
+        card:
+          type: custom:money-card
+          mode: full
+          privacy: true
+          reveal_users: *id033
+          reveal_default: true
+          categories: *id034
+          rentals: *id035
+          bills: calendar.bills
+          parts:
+          - flow
+          - budget
+          - fire
+          fill: true
+      - area: side
+        show_below: 1300
+        card:
+          type: custom:money-card
+          mode: full
+          privacy: true
+          reveal_users: *id033
+          reveal_default: true
+          categories: *id034
+          rentals: *id035
+          bills: calendar.bills
+          parts:
+          - rentals
+          - bills
+          - balances
+          fill: true
+          bills_count: 4
           accounts_skip:
           - invested
       grid_options:
