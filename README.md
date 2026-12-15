@@ -108,7 +108,7 @@ have Home, Calendar, Star Jar, Money and Hedwig in the bottom bar, and everythin
 Pickup is Tuesday morning; recycling every other week. Nothing goes on the calendar: `packages/trash.yaml`
 works out the weeks. Monday from 4 pm the heads-up pill and a "Trash night" chip show (tap the chip once
 it's at the curb), and both phones get a 7 pm reminder with an "It's at the curb" button. If it ever says
-"Trash only" on a recycling week, flip **Recycling on even weeks** (Settings > Helpers). On a holiday week
+"Trash only" on a recycling week, flip **Swap recycling week** (Settings > Helpers); it counts every other Tuesday from Dec 22, 2026. On a holiday week
 turn on **Holiday week** and everything moves to Wednesday; it turns itself off after pickup.
 
 ## Countdowns (Calendar page)

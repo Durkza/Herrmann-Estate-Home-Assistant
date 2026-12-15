@@ -218,7 +218,7 @@ If a Monarch account or category is renamed, update the keyword lists in `money.
 `sensor.events_left_today`, `input_select.house_mode`, `script.goodnight`, `script.good_morning`,
 light groups and `switch.holiday_lights`, `sensor.unraid_containers`, `sensor.wifi_clients`,
 `input_boolean.basement_ready`, `sensor.trash_day`, `binary_sensor.trash_tonight`,
-`input_boolean.recycling_on_even_weeks`, `input_boolean.trash_holiday_week`, `input_boolean.trash_at_curb`,
+`input_boolean.swap_recycling_week`, `input_boolean.trash_holiday_week`, `input_boolean.trash_at_curb`,
 `input_boolean.pause_night_screen`, `sensor.internet_this_week`, `script.movie_time`, `script.intermission`, `script.lights_up`.
 
 ## Phones and tablets (Companion app device names)
