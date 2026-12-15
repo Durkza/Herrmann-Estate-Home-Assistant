@@ -114,7 +114,7 @@ turn on **Holiday week** and everything moves to Wednesday; it turns itself off 
 ## Countdowns (Calendar page)
 
 Christmas and the other big holidays are built in. Birthdays are in `COUNTDOWN` in `build_dashboard.py`
-(Preston's and Lyss's need their exact days). For anything else (a trip, a party), make a Google calendar
+(everyone's is in). For anything else (a trip, a party), make a Google calendar
 called **Special days** and add an all-day event; start the title with an emoji to pick the icon
 ("🏖️ Beach trip").
 

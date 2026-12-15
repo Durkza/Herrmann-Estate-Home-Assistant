@@ -756,10 +756,9 @@ CAL_HEADER = HEADER_PLAIN  # the calendar's own chips are the color key
 COUNTDOWN = {"type": "custom:house-countdown-card", "calendar": "calendar.special_days", "max": 6, "items": [
     {"name": "Parker", "date": "01-09", "born": 2023, "icon": "🏎️"},
     {"name": "Sophie", "date": "12-01", "born": 2026, "icon": "🎀"},
+    {"name": "Preston", "date": "04-04", "born": 2024, "icon": "🦖"},
     {"name": "Paul's birthday", "date": "09-21", "icon": "🎂"},
-    # add the exact days:
-    # {"name": "Preston", "date": "04-DD", "born": 2024, "icon": "🦖"},
-    # {"name": "Lyss's birthday", "date": "MM-DD", "icon": "🎂"},
+    {"name": "Lyss's birthday", "date": "12-05", "icon": "🎂"},
     # {"name": "Our anniversary", "date": "MM-DD", "icon": "💍"},
 ]}
 CAL_PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,

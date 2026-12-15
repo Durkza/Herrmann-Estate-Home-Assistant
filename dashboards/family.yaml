@@ -2024,8 +2024,15 @@ views:
             date: 12-01
             born: 2026
             icon: 🎀
+          - name: Preston
+            date: 04-04
+            born: 2024
+            icon: 🦖
           - name: Paul's birthday
             date: 09-21
+            icon: 🎂
+          - name: Lyss's birthday
+            date: 12-05
             icon: 🎂
           grid_options:
             columns: 12
