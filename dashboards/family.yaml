@@ -159,7 +159,7 @@ views:
             color: '#EF4444'
             tap: /family-home/calendar
           - entity: switch.holiday_lights
-            name: Holiday lights
+            name: Christmas lights
             sub: 'On'
             icon: mdi:pine-tree
             color: '#EF4444'
@@ -415,7 +415,7 @@ views:
               light: light.outside_lights
               extras:
               - entity: switch.holiday_lights
-                label: Holiday lights
+                label: Christmas lights
               - entity: switch.left_drip_zone
                 label: Left drip
               - entity: switch.right_drip_zone
@@ -619,7 +619,7 @@ views:
       card_type: button
       button_type: switch
       entity: switch.holiday_lights
-      name: Holiday
+      name: Christmas lights
       icon: mdi:pine-tree
       show_state: true
       styles: |-
@@ -1588,7 +1588,7 @@ views:
           card_type: button
           button_type: switch
           entity: switch.holiday_lights
-          name: All holiday
+          name: All Christmas
           icon: mdi:pine-tree
           show_state: true
           styles: |-
@@ -1899,7 +1899,7 @@ views:
               - switch.outside_christmas_1
               - switch.outside_christmas_2
               - switch.downstairs_tree
-              name: Holiday lights
+              name: Christmas lights
               icon: mdi:pine-tree-variant
               color: '#EF4444'
               names:

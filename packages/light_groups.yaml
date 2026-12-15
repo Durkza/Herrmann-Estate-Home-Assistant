@@ -50,7 +50,7 @@ switch:
   # Holiday: every Christmas wreath, the tree and the outside Christmas switches.
   # One button turns the season on or off. Add wreath 3 if it turns up.
   - platform: group
-    name: Holiday Lights
+    name: Christmas Lights
     unique_id: group_holiday_lights
     entities:
       - switch.christmas_wreath_1
