@@ -1,0 +1,112 @@
+# =============================================================================
+# Trash and recycling: pickup Tuesday mornings, recycling every other week
+# -----------------------------------------------------------------------------
+# No calendar needed: the week math lives here.
+# - "Recycling on even weeks" picks which Tuesdays get recycling. If the wall
+#   says "trash only" on a recycling week, flip it once (Settings > Helpers).
+# - "Holiday week" pushes pickup to Wednesday for that week (turns itself off).
+# - Monday 7 pm the phones get a reminder with an "It's at the curb" button;
+#   the heads-up pill shows Monday evening until it's out or pickup is over.
+# =============================================================================
+
+input_boolean:
+  recycling_on_even_weeks:
+    name: Recycling on even weeks
+    icon: mdi:recycle
+  trash_holiday_week:
+    name: Holiday week (pickup a day late)
+    icon: mdi:calendar-alert
+  trash_at_curb:
+    name: Trash is at the curb
+    icon: mdi:delete-circle
+
+template:
+  - sensor:
+      - name: Trash day
+        unique_id: trash_day
+        icon: mdi:delete-empty
+        # the next pickup morning, as a date (today counts until noon)
+        state: >-
+          {% set wd = 2 if is_state('input_boolean.trash_holiday_week', 'on') else 1 %}
+          {% set ahead = (wd - now().weekday()) % 7 %}
+          {% if ahead == 0 and now().hour >= 12 %}{% set ahead = 7 %}{% endif %}
+          {{ (now().date() + timedelta(days=ahead)).isoformat() }}
+        attributes:
+          recycling: >-
+            {% set d = as_datetime(this.state).date() if this.state is defined and this.state not in ['unknown', 'unavailable'] else now().date() %}
+            {% set even = (d.isocalendar()[1] % 2 == 0) %}
+            {{ even if is_state('input_boolean.recycling_on_even_weeks', 'on') else not even }}
+          label: >-
+            {% set wd = 2 if is_state('input_boolean.trash_holiday_week', 'on') else 1 %}
+            {% set ahead = (wd - now().weekday()) % 7 %}
+            {% if ahead == 0 and now().hour >= 12 %}{% set ahead = 7 %}{% endif %}
+            {% set d = now().date() + timedelta(days=ahead) %}
+            {% set even = (d.isocalendar()[1] % 2 == 0) %}
+            {% set rec = even if is_state('input_boolean.recycling_on_even_weeks', 'on') else not even %}
+            {{ 'Today' if ahead == 0 else 'Tomorrow' if ahead == 1 else d.strftime('%A') }} · {{ 'Trash + recycling' if rec else 'Trash only' }}
+  - binary_sensor:
+      # the evening before pickup (4 pm) until the truck has been (noon) or it's out
+      - name: Trash tonight
+        unique_id: trash_tonight
+        icon: mdi:delete-alert
+        state: >-
+          {% set s = states('sensor.trash_day') %}
+          {% if s in ['unknown', 'unavailable'] %}false{% else %}
+          {% set d = as_datetime(s).date() %}
+          {% set n = (d - now().date()).days %}
+          {{ ((n == 1 and now().hour >= 16) or (n == 0 and now().hour < 12)) and is_state('input_boolean.trash_at_curb', 'off') }}{% endif %}
+        attributes:
+          recycling: "{{ state_attr('sensor.trash_day', 'recycling') }}"
+          what: "{{ 'Trash + recycling' if state_attr('sensor.trash_day', 'recycling') else 'Trash only' }}"
+
+automation:
+  - alias: Trash night reminder
+    id: trash_night_reminder
+    triggers:
+      - trigger: time
+        at: "19:00:00"
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ (as_datetime(states('sensor.trash_day')).date() - now().date()).days == 1
+             and is_state('input_boolean.trash_at_curb', 'off') }}
+    actions:
+      - action: notify.family_phones
+        data:
+          title: "Trash night 🗑️"
+          message: >-
+            {{ 'Trash and recycling go out tonight.' if state_attr('sensor.trash_day', 'recycling')
+               else 'Trash goes out tonight (no recycling this week).' }}
+          data:
+            tag: trash_night
+            actions:
+              - action: TRASH_AT_CURB
+                title: "It's at the curb"
+  - alias: Trash marked out
+    id: trash_marked_out
+    triggers:
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data: {action: TRASH_AT_CURB}
+    actions:
+      - action: input_boolean.turn_on
+        target: {entity_id: input_boolean.trash_at_curb}
+      - action: notify.family_phones
+        data: {message: clear_notification, data: {tag: trash_night}}
+  - alias: Trash reset after pickup
+    id: trash_reset
+    triggers:
+      - trigger: time
+        at: "12:30:00"
+    conditions:
+      - condition: time
+        weekday: [tue, wed]
+    actions:
+      - action: input_boolean.turn_off
+        target: {entity_id: input_boolean.trash_at_curb}
+      - if:
+          - condition: time
+            weekday: wed
+        then:
+          - action: input_boolean.turn_off
+            target: {entity_id: input_boolean.trash_holiday_week}

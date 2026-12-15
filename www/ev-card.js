@@ -598,6 +598,7 @@ class EvCard extends HTMLElement {
       .app { display:flex; flex-direction:column; }
       .app.compact { cursor:pointer; height: 100%; min-height: 0; }
       .app.compact .stage { min-height: 80px; margin-bottom: -18px; }
+      .app.compact .actl { display: none; }
       :host([fill]) ha-card { container-type: size; }
       @container (min-aspect-ratio: 19/10) {
         .app.compact { display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: 1fr; }
@@ -787,6 +788,7 @@ class EvCard extends HTMLElement {
       .hfacts span { font-size: 12px; color: var(--secondary-text-color); font-weight: 600; white-space: nowrap; }
       .hfacts b { font-size: 16px; white-space: nowrap; overflow:hidden; text-overflow: ellipsis; }
       .hfacts .lowt b { color: #FBBF24; }
+      @container (max-width: 420px) { .hfacts { grid-template-columns: 1fr 1fr; } }
       .ptiles { display:grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
       :host([fill]) .pctl .ptiles { flex: 1 1 auto; grid-auto-rows: minmax(0, 1fr); max-height: 440px; }
       :host([fill]) .ptile { justify-content: center; }

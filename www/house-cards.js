@@ -13,6 +13,7 @@
  *   custom:house-group-card    a card of device rows (Home Detail, Network, Basement)
  *   custom:house-vacuum-card   robot vacuum: status, clean all / dock, one room
  *   custom:house-media-card    Spotify now playing + TVs and speakers
+ *   custom:house-countdown-card days until Christmas, birthdays and special days
  */
 
 const HC = {
@@ -49,7 +50,8 @@ function hcNavigate(path) {
 // tabs: show_if (an input_boolean that must be on) and bar: false (header tabs only, not the phone bar)
 function hcNavShown(it, hass, where) {
   if (it.show_if && hass?.states[it.show_if]?.state !== "on") return false;
-  if (where === "bar" && it.bar === false) return false;
+  if (where === "bar" && (it.bar === false || it.bar === "more")) return false;
+  if (where === "more" && it.bar !== "more") return false;
   return true;
 }
 
@@ -228,7 +230,7 @@ class HouseHeaderCard extends HTMLElement {
         </div>
         <div class="chiprow"><div class="chips">${chips
           .map((x, i) => `<button class="chip" data-i="${i}" ${x.strong ? `style="--strong:${x.strong}"` : ""}>${x.html}</button>`)
-          .join("")}</div>${c.key ? `<div class="key">${c.key_hint ? `<span class="khint">${c.key_hint}</span>` : ""}${c.key
+          .join("")}</div><div class="people people2">${people}</div>${c.key ? `<div class="key">${c.key_hint ? `<span class="khint">${c.key_hint}</span>` : ""}${c.key
             .map((k) => `<span class="kchip" style="--kc:${k.color}"><i></i>${k.name}</span>`).join("")}</div>` : ""}</div>
       </div>`;
     this._chipTaps = chips.map((x) => x.tap);
@@ -247,7 +249,7 @@ class HouseHeaderCard extends HTMLElement {
         const ch = c.chips[+t.slice(5)];
         const tap = ch.tap || "more-info";
         if (tap === "more-info") hcMoreInfo(this, ch.entity);
-        else if (tap === "toggle") h.callService("homeassistant", "toggle", { entity_id: ch.entity });
+        else if (tap === "toggle") h.callService("homeassistant", "toggle", { entity_id: ch.toggle_entity || ch.entity });
         else hcNavigate(tap);
       })
     );
@@ -260,14 +262,17 @@ class HouseHeaderCard extends HTMLElement {
       const right = this.shadowRoot.querySelector(".right");
       if (!nav || !right || getComputedStyle(nav).display === "none") return;
       const top = this.shadowRoot.querySelector(".top");
+      const wrap = this.shadowRoot.querySelector(".wrap");
       nav.classList.remove("tight", "icons");
       top.classList.remove("longtabs");
+      wrap.classList.remove("longtabs");
       const fits = () => nav.getBoundingClientRect().right <= (top.classList.contains("longtabs")
         ? top.getBoundingClientRect().right : right.getBoundingClientRect().left - 18);
       if (fits()) return;
       nav.classList.add("tight");
       if (fits()) return;
-      top.classList.add("longtabs");   // the tabs run on under the clock; who's-home moves out of the way
+      top.classList.add("longtabs");   // the tabs run on under the clock; who's-home moves down beside the chips
+      wrap.classList.add("longtabs");
       if (fits()) return;
       nav.classList.add("icons");
     };
@@ -375,6 +380,11 @@ class HouseHeaderCard extends HTMLElement {
       .chips { display:flex; gap: 10px; margin-top: 16px; overflow-x:auto; padding: 2px 2px 6px; scrollbar-width: none; }
       .chiprow { display:flex; align-items:flex-end; gap: 14px; }
       .chiprow .chips { flex: 0 1 auto; min-width: 0; }
+      .people2 { display:none; } .wrap.longtabs .people2 { display:flex; gap: 8px; margin-left: auto; align-self: center; flex: none; padding-top: 10px; }
+      .people2 .pname { display:none; }
+      /* the heads-up pill gets two lines when the message is long */
+      .chip[style*="--strong"] .ctext { white-space: normal; }
+      .chip[style*="--strong"] .ctext em { display:-webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; max-width: 300px; white-space: normal; }
       .key { margin-left:auto; display:flex; flex-wrap: wrap; justify-content:flex-end; align-items:center; gap: 6px; padding-bottom: 8px; }
       .kchip { display:flex; align-items:center; gap: 6px; padding: 6px 11px; border-radius: 99px; font-size: 13px; font-weight: 600;
         background: color-mix(in srgb, var(--kc) 24%, rgba(40,40,40,.35)); border: 1px solid color-mix(in srgb, var(--kc) 45%, transparent);
@@ -764,7 +774,116 @@ function hcDoorWatch(hass, cfg) {
   hcDoorOpen(hass, cfg, true);
 }
 
+/* ------------------------------------------------------------- night screen */
+/* Wall iPads only (1000px+). After `start` (e.g. 22:00) and until `end` (06:00), once nobody has touched
+   the screen for `idle_minutes`, a dim clock covers the dashboard; with photos in the HA media folder
+   `photos` they fade by slowly behind it. A touch wakes it; a doorbell ring still pops on top.
+   input_boolean.pause_night_screen (on) turns it off. Configured on the nav card: night: {...} */
+const HC_NIGHT = { cfg: null, hass: null, last: Date.now(), el: null, photos: null, timer: null, pi: 0 };
+function hcNightInit(hass, cfg) {
+  HC_NIGHT.hass = hass;
+  if (HC_NIGHT.cfg) { HC_NIGHT.cfg = cfg; return; }
+  HC_NIGHT.cfg = cfg;
+  const poke = () => { HC_NIGHT.last = Date.now(); if (HC_NIGHT.el) hcNightHide(); };
+  ["pointerdown", "touchstart", "keydown", "wheel"].forEach((t) => window.addEventListener(t, poke, { capture: true, passive: true }));
+  setInterval(hcNightTick, 15000);
+}
+function hcNightMins(t) { const [h, m] = String(t || "0:0").split(":").map(Number); return h * 60 + (m || 0); }
+function hcNightNow() {
+  const c = HC_NIGHT.cfg, h = HC_NIGHT.hass;
+  if (!c || !h || window.innerWidth < (c.min_width || 1000)) return false;
+  if (c.pause && h.states[c.pause]?.state === "on") return false;
+  const d = new Date(), now = d.getHours() * 60 + d.getMinutes();
+  const a = hcNightMins(c.start || "22:00"), b = hcNightMins(c.end || "06:00");
+  return a <= b ? now >= a && now < b : now >= a || now < b;
+}
+function hcNightTick() {
+  const c = HC_NIGHT.cfg;
+  if (!c) return;
+  const idle = (Date.now() - HC_NIGHT.last) / 60000 >= (c.idle_minutes ?? 2);
+  const force = location.hash === "#night";   // for trying it out
+  if ((hcNightNow() && idle) || force) { if (!HC_NIGHT.el && !document.getElementById("house-door-overlay")) hcNightShow(); }
+  else if (HC_NIGHT.el && !hcNightNow()) hcNightHide();
+  if (HC_NIGHT.el) hcNightPaint();
+}
+async function hcNightPhotos() {
+  const c = HC_NIGHT.cfg, h = HC_NIGHT.hass;
+  if (HC_NIGHT.photos || !c.photos) return HC_NIGHT.photos || [];
+  HC_NIGHT.photos = [];
+  try {
+    const res = await h.callWS({ type: "media_source/browse_media", media_content_id: c.photos });
+    const kids = (res.children || []).filter((x) => x.media_class === "image" || /^image\//.test(x.media_content_type || "")).slice(0, 200);
+    for (let i = kids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [kids[i], kids[j]] = [kids[j], kids[i]]; }
+    HC_NIGHT.photos = kids.map((x) => x.media_content_id);
+  } catch (e) {}
+  return HC_NIGHT.photos;
+}
+async function hcNightNextPhoto() {
+  const el = HC_NIGHT.el, h = HC_NIGHT.hass;
+  const list = await hcNightPhotos();
+  if (!el || !list.length) return;
+  try {
+    const r = await h.callWS({ type: "media_source/resolve_media", media_content_id: list[HC_NIGHT.pi++ % list.length] });
+    const root = el.shadowRoot;
+    const img = document.createElement("img");
+    img.src = r.url;
+    img.onload = () => {
+      root.querySelectorAll(".ph img").forEach((o) => { o.classList.add("out"); setTimeout(() => o.remove(), 2600); });
+      root.querySelector(".ph").appendChild(img);
+      requestAnimationFrame(() => img.classList.add("in"));
+    };
+  } catch (e) {}
+}
+function hcNightShow() {
+  const c = HC_NIGHT.cfg;
+  const host = document.createElement("div");
+  host.id = "house-night-overlay";
+  host.attachShadow({ mode: "open" }).innerHTML = `<style>
+    :host { position: fixed; inset: 0; z-index: 9000; background: #000; color: #b8bcc4; font-family: var(--ha-font-family-body, Roboto, sans-serif);
+      animation: nfade 1.2s ease; cursor: none; }
+    @keyframes nfade { from { opacity: 0 } to { opacity: 1 } }
+    .ph { position:absolute; inset: 0; overflow:hidden; }
+    .ph img { position:absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 2.5s ease; transform: scale(1.04);
+      animation: kb 40s ease-in-out infinite alternate; }
+    .ph img.in { opacity: ${c.photo_opacity ?? 0.38}; } .ph img.out { opacity: 0; }
+    @keyframes kb { to { transform: scale(1.12) translate(-1.5%, -1%); } }
+    .shade { position:absolute; inset: 0; background: radial-gradient(ellipse at 30% 70%, rgba(0,0,0,.15), rgba(0,0,0,.65)); }
+    .clock { position:absolute; left: 6vw; bottom: 9vh; transition: transform 2s ease; }
+    .t { font-size: clamp(90px, 15vw, 210px); font-weight: 200; letter-spacing: -.04em; line-height: .9; color: #c9ccd2; }
+    .d { font-size: 26px; margin-top: 14px; color: #8b9099; }
+    .w { font-size: 22px; margin-top: 6px; color: #7c818a; }
+    .hint { position:absolute; right: 4vw; bottom: 5vh; font-size: 14px; color: #4b4f56; }
+  </style><div class="ph"></div><div class="shade"></div>
+  <div class="clock"><div class="t"></div><div class="d"></div><div class="w"></div></div><div class="hint">Tap to wake</div>`;
+  document.body.appendChild(host);
+  HC_NIGHT.el = host;
+  host.addEventListener("pointerdown", () => { HC_NIGHT.last = Date.now(); hcNightHide(); });
+  hcNightPaint();
+  hcNightNextPhoto();
+  HC_NIGHT.timer = setInterval(hcNightNextPhoto, (c.photo_seconds || 20) * 1000);
+}
+function hcNightPaint() {
+  const el = HC_NIGHT.el, h = HC_NIGHT.hass, c = HC_NIGHT.cfg;
+  if (!el) return;
+  const r = el.shadowRoot, d = new Date();
+  r.querySelector(".t").textContent = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/\s?[AP]M$/i, "");
+  r.querySelector(".d").textContent = d.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+  const w = c.weather && h.states[c.weather];
+  const t = hcNum(w?.attributes?.temperature);
+  r.querySelector(".w").textContent = w ? `${t === null ? "" : Math.round(t) + "° · "}${wxLabel(w.state)}` : "";
+  // drift a little every few minutes so nothing sits in one spot all night
+  const k = Math.floor(Date.now() / 300000);
+  r.querySelector(".clock").style.transform = `translate(${(k * 37) % 60}px, ${-((k * 23) % 50)}px)`;
+}
+function hcNightHide() {
+  if (HC_NIGHT.el) HC_NIGHT.el.remove();
+  HC_NIGHT.el = null;
+  clearInterval(HC_NIGHT.timer);
+  if (location.hash === "#night") history.replaceState(null, "", location.pathname + location.search);
+}
+
 function hcDoorOpen(hass, cfg, rang) {
+  hcNightHide();
   hcDoorClose();
   const host = document.createElement("div");
   host.id = "house-door-overlay";
@@ -1077,6 +1196,7 @@ class HouseNavCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     if (this._config.doorbell) hcDoorWatch(hass, this._config.doorbell);
+    if (this._config.night) hcNightInit(hass, this._config.night);
     this._render();
   }
   getCardSize() {
@@ -1143,16 +1263,23 @@ class HouseNavCard extends HTMLElement {
     const popupOpen = !!location.hash && location.hash.length > 1;
     const onDash = path.startsWith(c.base || "/");
     const items = c.items.filter((it) => hcNavShown(it, h, "bar"));
-    if (c.settings && h?.user?.is_admin) items.push({ name: "Settings", icon: "mdi:cog-outline", navigate: "/config/dashboard" });
+    // phones: the rest live behind "More" (Home Detail, Network, Basement, Settings)
+    const more = c.items.filter((it) => hcNavShown(it, h, "more"));
+    if (c.settings && h?.user?.is_admin) more.push({ name: "Settings", icon: "mdi:cog-outline", navigate: "/config/dashboard" });
+    const moreActive = more.some((it) => it.navigate === path);
+    if (more.length) items.push({ name: "More", icon: "mdi:dots-horizontal-circle-outline", more: true });
     const html = items
       .map((it, i) => {
-        const active = it.navigate && !it.navigate.startsWith("#") && path === it.navigate;
+        const active = it.more ? moreActive : it.navigate && !it.navigate.startsWith("#") && path === it.navigate;
         const badgeVal = it.badge ? hcNum(h?.states[it.badge]?.state) : null;
         return `<button class="it ${active ? "on" : ""}" data-i="${i}"><ha-icon icon="${it.icon}"></ha-icon>
           <span>${it.name}</span>${badgeVal ? `<i style="background:${it.badge_color || HC.light}">${badgeVal}</i>` : ""}</button>`;
       })
       .join("");
-    const key = html + popupOpen + onDash;
+    const sheet = more.length ? `<div class="sheet ${this._moreOpen ? "open" : ""}">${more
+      .map((it, i) => `<button class="mi ${it.navigate === path ? "on" : ""}" data-m="${i}"><ha-icon icon="${it.icon}"></ha-icon><span>${it.name}</span></button>`)
+      .join("")}</div>` : "";
+    const key = html + sheet + popupOpen + onDash;
     const bar = this._bar();
     if (bar._key === key) return;
     bar._key = key;
@@ -1168,12 +1295,24 @@ class HouseNavCard extends HTMLElement {
         button.on { background: rgba(255,255,255,.92); color: #111; }
         i { font-style:normal; font-size: 11px; font-weight: 700; color:#1f1300; min-width: 18px; height: 18px; border-radius: 99px;
           display:grid; place-items:center; padding: 0 5px; }
-        @media (max-width: 560px) { button span { display:none; } button { padding: 12px 14px; } }
+        .sheet { position:absolute; right: 0; bottom: calc(100% + 10px); min-width: 210px; padding: 8px; border-radius: 22px; display:none; flex-direction:column; gap: 2px;
+          font-family: var(--paper-font-body1_-_font-family, Roboto, system-ui, sans-serif);
+          background: rgba(30,30,34,.82); backdrop-filter: blur(24px) saturate(1.4); -webkit-backdrop-filter: blur(24px) saturate(1.4);
+          border: 1px solid rgba(255,255,255,.12); box-shadow: 0 14px 34px rgba(0,0,0,.45); }
+        .sheet.open { display:flex; }
+        .sheet .mi { padding: 13px 14px; border-radius: 14px; font-size: 15px; gap: 12px; }
+        .sheet .mi ha-icon { --mdc-icon-size: 22px; }
+        @media (max-width: 560px) { nav button span { display:none; } nav button { padding: 12px 14px; } }
         ${c.hide_min_width ? `@media (min-width: ${c.hide_min_width}px) { :host { display:none !important; } }` : ""}
-      </style><nav>${html}</nav>`;
-    bar.shadowRoot.querySelectorAll("button").forEach((b) =>
+      </style>${sheet}<nav>${html}</nav>`;
+    bar.shadowRoot.querySelectorAll("[data-m]").forEach((b) =>
+      b.addEventListener("click", () => { this._moreOpen = false; hcNavigate(more[+b.dataset.m].navigate); })
+    );
+    bar.shadowRoot.querySelectorAll("nav button").forEach((b) =>
       b.addEventListener("click", () => {
         const it = items[+b.dataset.i];
+        if (it.more) { this._moreOpen = !this._moreOpen; bar._key = null; return this._render(); }
+        this._moreOpen = false;
         hcNavigate(it.navigate);
       })
     );
@@ -2137,7 +2276,8 @@ class HouseGroupCard extends HTMLElement {
       if (!ds || ["unknown", "unavailable"].includes(ds.state)) return "";
       return ds.attributes.device_class === "timestamp" ? hgAgo(ds) : hgText(ds);
     }).filter(Boolean);
-    const sub = r.sub || [r.note, hgWords(r, st) + (r.unit ? " " + r.unit : ""), ...details].filter(Boolean).join(" · ");
+    const main = r.attr ? String(st.attributes[r.attr] ?? "") : hgWords(r, st);
+    const sub = r.sub || [r.note, main + (r.unit ? " " + r.unit : ""), ...details].filter(Boolean).join(" · ");
     const kind = r.control || hgCtl(r.entity);
     return `<div class="row ${alert ? "alert" : ""}" style="--c:${color}">
         <span class="ic ${hgOn(st) ? "lit" : ""}"><ha-icon icon="${r.icon || st.attributes.icon || "mdi:circle-outline"}"></ha-icon></span>
@@ -2358,6 +2498,7 @@ class HouseVacuumCard extends HTMLElement {
       .floors button { padding: 6px 12px; border-radius: 99px; font-size: 12.5px; font-weight: 600; background: color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
       .floors button.on { background: #f1f5f9; color: #111; }
       @media (max-height: 900px) { ha-card { gap: 8px; padding: 12px 14px; } .bot { width: 52px; height: 52px; } .btns button { padding: 9px 8px; } }
+      @media (max-width: 999px) { .map { min-height: 230px; } }
     </style><ha-card>
       <div class="head"><ha-icon icon="mdi:robot-vacuum"></ha-icon>${c.name || "Vacuum"}</div>
       <div class="top" data-more="${c.entity}"><span class="bot ${running ? "run" : ""}"></span>
@@ -2463,7 +2604,99 @@ class HouseMediaCard extends HTMLElement {
   }
 }
 
+/* ------------------------------------------------------------- countdowns */
+/* custom:house-countdown-card  Days until the next special things, as a row of chips.
+     items: [{ name, date: "MM-DD", icon: "🎂", born: 2023 }]  yearly (born adds "turns 4")
+     holidays: true      Christmas, New Year's, Valentine's, Easter, 4th of July, Halloween, Thanksgiving
+     calendar: calendar.special_days   optional: all-day events there count down too (trips, parties)
+     max: 6 */
+function hcEaster(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  return new Date(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1);
+}
+function hcHolidays(y) {
+  const thx = new Date(y, 10, 1); thx.setDate(1 + ((11 - thx.getDay()) % 7) + 21);
+  return [
+    { name: "New Year's", icon: "🎆", d: new Date(y, 0, 1) }, { name: "Valentine's", icon: "💝", d: new Date(y, 1, 14) },
+    { name: "Easter", icon: "🐣", d: hcEaster(y) }, { name: "4th of July", icon: "🎇", d: new Date(y, 6, 4) },
+    { name: "Halloween", icon: "🎃", d: new Date(y, 9, 31) }, { name: "Thanksgiving", icon: "🦃", d: thx },
+    { name: "Christmas", icon: "🎄", d: new Date(y, 11, 25) },
+  ];
+}
+class HouseCountdownCard extends HTMLElement {
+  setConfig(config) {
+    this._config = { items: [], holidays: true, max: 6, ...config };
+    this._cal = [];
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+  }
+  getCardSize() { return 1; }
+  set hass(hass) {
+    this._hass = hass;
+    const day = new Date().toDateString();
+    if (this._config.calendar && Date.now() - (this._fetched || 0) > 3600e3) this._fetch();
+    if (day !== this._day) { this._day = day; this._render(); }
+  }
+  _fetch() {
+    this._fetched = Date.now();
+    const s = new Date(); s.setHours(0, 0, 0, 0);
+    const e = new Date(s.getTime() + 370 * 864e5);
+    this._hass.callApi("GET", `calendars/${this._config.calendar}?start=${s.toISOString()}&end=${e.toISOString()}`)
+      .then((evs) => {
+        this._cal = (evs || []).map((x) => {
+          const d = x.start?.date ? new Date(x.start.date + "T00:00:00") : new Date(x.start?.dateTime);
+          const m = /^(\p{Extended_Pictographic}️?)\s*(.*)$/u.exec(x.summary || "");
+          return { name: m ? m[2] : x.summary, icon: m ? m[1] : "⭐", d };
+        });
+        this._render();
+      }).catch(() => {});
+  }
+  _list() {
+    const c = this._config;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const y = today.getFullYear();
+    const out = [];
+    const next = (mmdd) => { const [m, d] = mmdd.split("-").map(Number); let t = new Date(y, m - 1, d); if (t < today) t = new Date(y + 1, m - 1, d); return t; };
+    for (const it of c.items) {
+      if (!it.date) continue;
+      const d = next(it.date);
+      const age = it.born ? d.getFullYear() - it.born : null;
+      out.push({ name: age ? `${it.name} turns ${age}` : it.name, icon: it.icon || "🎂", d });
+    }
+    if (c.holidays) for (const yr of [y, y + 1]) hcHolidays(yr).forEach((x) => { if (x.d >= today) out.push(x); });
+    for (const x of this._cal) if (x.d >= today) out.push(x);
+    const seen = new Set();
+    return out.sort((a, b) => a.d - b.d).filter((x) => { const k = x.name + x.d.toDateString(); if (seen.has(k)) return false; seen.add(k); return true; })
+      .slice(0, c.max).map((x) => ({ ...x, n: Math.round((x.d - today) / 864e5) }));
+  }
+  _render() {
+    if (!this._hass) return;
+    const list = this._list();
+    const when = (n) => (n === 0 ? "Today! 🎉" : n === 1 ? "Tomorrow" : `${n} days`);
+    this.shadowRoot.innerHTML = `<style>${HC_BASE_CSS}
+      ha-card { padding: 10px 12px; display:flex; align-items:center; gap: 10px; }
+      .lbl { display:flex; flex-direction:column; align-items:center; gap: 2px; padding: 0 8px 0 4px; flex: none; }
+      .lbl ha-icon { --mdc-icon-size: 22px; color: #F472B6; } .lbl span { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--secondary-text-color); }
+      .row { display:flex; gap: 8px; flex: 1; min-width: 0; overflow: hidden; }
+      .cd { flex: 1 1 0; min-width: 0; display:flex; align-items:center; gap: 10px; padding: 8px 12px; border-radius: 16px;
+        background: color-mix(in srgb, var(--primary-text-color) 6%, transparent); }
+      .cd.first { background: color-mix(in srgb, #F472B6 22%, transparent); }
+      .cd .e { font-size: 26px; line-height: 1; flex: none; }
+      .cd span { display:flex; flex-direction:column; min-width: 0; line-height: 1.2; }
+      .cd b { font-size: 15px; white-space: nowrap; } .cd em { font-style: normal; font-size: 12.5px; color: var(--secondary-text-color); white-space: nowrap; overflow:hidden; text-overflow: ellipsis; }
+      @container (max-width: 700px) { .lbl { display:none; } .row { flex-wrap: wrap; } .cd { flex: 1 1 45%; } }
+      @media (max-width: 1250px) { .cd:nth-child(n+6) { display:none; } }
+    </style><ha-card>
+      <div class="lbl"><ha-icon icon="mdi:party-popper"></ha-icon><span>Coming up</span></div>
+      <div class="row">${list.map((x, i) => `<div class="cd ${i === 0 ? "first" : ""}"><span class="e">${x.icon}</span>
+        <span><b>${when(x.n)}</b><em>${x.name}</em></span></div>`).join("")}</div>
+    </ha-card>`;
+  }
+}
+
 customElements.define("house-group-card", HouseGroupCard);
+customElements.define("house-countdown-card", HouseCountdownCard);
 customElements.define("house-vacuum-card", HouseVacuumCard);
 customElements.define("house-media-card", HouseMediaCard);
 customElements.define("house-panel-card", HousePanelCard);

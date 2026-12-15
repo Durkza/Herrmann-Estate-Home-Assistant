@@ -1,0 +1,13 @@
+# =============================================================================
+# Wall iPads: night screen
+# -----------------------------------------------------------------------------
+# After 10 pm (until 6 am) and 2 minutes without a touch, the wall iPads show a
+# dim clock, with family photos fading behind it if there are any in the media
+# folder "slideshow" (see README: Night screen and photos). Tap to wake.
+# Times and fade speed are on the nav card in build_dashboard.py (NAV["night"]).
+# =============================================================================
+
+input_boolean:
+  pause_night_screen:
+    name: Pause night screen
+    icon: mdi:weather-night

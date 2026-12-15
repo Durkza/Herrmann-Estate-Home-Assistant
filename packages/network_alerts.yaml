@@ -1,0 +1,149 @@
+# =============================================================================
+# Network alerts: to Paul's phone only (notify.network_admin)
+# -----------------------------------------------------------------------------
+# - Internet back after an outage (a phone can't be told while it's down)
+# - Speed tests slow for 2+ hours
+# - A new device joins the network (UniFi client tracking must be on)
+# - Gateway, switch or an access point offline for 5 minutes
+# - A server disk running hot, storage over 90%, or the array stopped
+# - Sunday morning: firmware updates waiting
+# Thresholds are at the top of each alert; change them freely.
+# =============================================================================
+
+notify:
+  - platform: group
+    name: network_admin
+    services:
+      - action: mobile_app_paul_iphone
+
+automation:
+  - alias: "Network: internet back"
+    id: net_internet_back
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.internet
+        from: "off"
+        to: "on"
+    conditions:
+      - condition: template
+        value_template: "{{ (now() - trigger.from_state.last_changed).total_seconds() > 120 }}"
+    actions:
+      - action: notify.network_admin
+        data:
+          title: "Internet is back"
+          message: >-
+            It was down for {{ ((now() - trigger.from_state.last_changed).total_seconds() / 60) | round(0) | int }} min
+            (since {{ as_local(trigger.from_state.last_changed).strftime('%-I:%M %p') }}).
+          data: {tag: net_outage}
+
+  - alias: "Network: slow internet"
+    id: net_slow
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.speedtest_download
+        below: 300          # Mbps
+        for: "02:00:00"
+    actions:
+      - action: notify.network_admin
+        data:
+          title: "Internet is slow"
+          message: "Speed tests have been under 300 Mbps for 2 hours (now {{ states('sensor.speedtest_download') | round(0) }} Mbps)."
+          data: {tag: net_slow}
+
+  - alias: "Network: new device"
+    id: net_new_device
+    mode: queued
+    triggers:
+      - trigger: event
+        event_type: entity_registry_updated
+        event_data: {action: create}
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.event.data.entity_id.startswith('device_tracker.')
+             and trigger.event.data.entity_id in integration_entities('unifi') }}
+    actions:
+      - delay: "00:00:20"   # let the tracker fill in its name and network
+      - action: notify.network_admin
+        data:
+          title: "New device on the network"
+          message: >-
+            {% set e = trigger.event.data.entity_id %}
+            {{ state_attr(e, 'friendly_name') or e }}{% if state_attr(e, 'essid') %} joined {{ state_attr(e, 'essid') }}{% endif %}.
+            Not yours? Block it in UniFi.
+
+  - alias: "Network: UniFi device offline"
+    id: net_unifi_offline
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: [sensor.udm_state, sensor.core_switch_state, sensor.upstairs_ap_state, sensor.downstairs_ap_state]
+        for: "00:05:00"
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.to_state.state | lower not in ['connected', 'unknown', 'unavailable'] }}"
+    actions:
+      - action: notify.network_admin
+        data:
+          title: "UniFi device offline"
+          message: "{{ trigger.to_state.name | replace(' State', '') | replace(' state', '') }} has been {{ trigger.to_state.state | lower }} for 5 minutes."
+
+  - alias: "Network: hot disk"
+    id: net_hot_disk
+    mode: queued
+    triggers:
+      - trigger: numeric_state
+        entity_id: [sensor.unraid_parity_temperature, sensor.unraid_disk1_temperature, sensor.unraid_disk2_temperature,
+                    sensor.unraid_disk3_temperature, sensor.unraid_cache_temperature]
+        above: 122          # °F (50 °C)
+        for: "00:10:00"
+    actions:
+      - action: notify.network_admin
+        data:
+          title: "Server disk running hot"
+          message: "{{ trigger.to_state.name }} is at {{ trigger.to_state.state }}°."
+
+  - alias: "Network: server storage"
+    id: net_storage
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.unraid_array_usage
+        above: 90
+    actions:
+      - action: notify.network_admin
+        data:
+          title: "Server storage over 90%"
+          message: "The Unraid array is {{ states('sensor.unraid_array_usage') | round(0) }}% full."
+
+  - alias: "Network: array stopped"
+    id: net_array_stopped
+    triggers:
+      - trigger: state
+        entity_id: sensor.unraid_array_state
+        for: "00:05:00"
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.to_state.state | lower not in ['started', 'unknown', 'unavailable'] }}"
+    actions:
+      - action: notify.network_admin
+        data:
+          title: "Unraid array {{ trigger.to_state.state | lower }}"
+          message: "The server array has been {{ trigger.to_state.state | lower }} for 5 minutes."
+
+  - alias: "Network: firmware updates"
+    id: net_firmware
+    triggers:
+      - trigger: time
+        at: "10:00:00"
+    conditions:
+      - condition: time
+        weekday: sun
+      - condition: template
+        value_template: "{{ integration_entities('unifi') | select('match', 'update\\.') | select('is_state', 'on') | list | count > 0 }}"
+    actions:
+      - action: notify.network_admin
+        data:
+          title: "UniFi updates waiting"
+          message: >-
+            {{ integration_entities('unifi') | select('match', 'update\\.') | select('is_state', 'on')
+               | map('state_attr', 'friendly_name') | join(', ') }}

@@ -175,6 +175,13 @@ If a Monarch account or category is renamed, update the keyword lists in `money.
 | Pura diffusers | `switch.living_room_pura`, `switch.master_bedroom_pura` (one per diffuser) | HACS: Pura |
 | Spotify | `media_player.spotify_paul` | Spotify integration (Paul's account; it lists the speakers to play on) |
 
+## Countdowns and backups
+
+| Thing | Entity ID | How it's added |
+| --- | --- | --- |
+| Special days (trips, parties) | `calendar.special_days` | Google calendar named "Special days"; all-day events count down on the Calendar page |
+| Last / next HA backup | `sensor.backup_last_successful_automatic_backup`, `sensor.backup_next_scheduled_automatic_backup` | Built in once automatic backups are on |
+
 ## Network (UniFi, internet, Unraid)
 
 | Thing | Entity ID | How it's added |
@@ -210,7 +217,9 @@ If a Monarch account or category is renamed, update the keyword lists in `money.
 `sensor.star_jar_history`, `sensor.house_status`, `sensor.people_home`, `sensor.tonights_dinner`,
 `sensor.events_left_today`, `input_select.house_mode`, `script.goodnight`, `script.good_morning`,
 light groups and `switch.holiday_lights`, `sensor.unraid_containers`, `sensor.wifi_clients`,
-`input_boolean.basement_ready`, `script.movie_time`, `script.intermission`, `script.lights_up`.
+`input_boolean.basement_ready`, `sensor.trash_day`, `binary_sensor.trash_tonight`,
+`input_boolean.recycling_on_even_weeks`, `input_boolean.trash_holiday_week`, `input_boolean.trash_at_curb`,
+`input_boolean.pause_night_screen`, `sensor.internet_this_week`, `script.movie_time`, `script.intermission`, `script.lights_up`.
 
 ## Phones and tablets (Companion app device names)
 

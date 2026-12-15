@@ -7,6 +7,8 @@
 #                      a prize waiting to be handed out,
 #                      laundry finished, rent not in after the 5th,
 #                      Tesla not plugged in after 9 pm,
+#                      trash night (Monday evening until it's out),
+#                      Home Assistant's nightly backup overdue,
 #                      internet down, vacuum stuck, server array stopped or nearly full
 #   ok        (green): "All good"
 # Missing devices are ignored, so this works before everything is connected.
@@ -37,7 +39,10 @@ template:
           {% set vac = is_state('vacuum.robot_vacuum', 'error') %}
           {% set server = states('sensor.unraid_array_state') | lower not in ['started', 'unknown', 'unavailable']
                           or states('sensor.unraid_array_usage') | float(0) > 90 %}
-          {% if alerts %}alert{% elif door or prizes > 0 or laundry or rent_late or car or net or vac or server %}attention{% else %}ok{% endif %}
+          {% set trash = is_state('binary_sensor.trash_tonight', 'on') %}
+          {% set bk = states('sensor.backup_last_successful_automatic_backup') %}
+          {% set backup = bk not in ['unknown', 'unavailable', 'none', ''] and (now() - as_datetime(bk)).total_seconds() > 2.5 * 86400 %}
+          {% if alerts %}alert{% elif door or prizes > 0 or laundry or rent_late or car or net or vac or server or trash or backup %}attention{% else %}ok{% endif %}
         attributes:
           message: >-
             {% set names = {'binary_sensor.entryway_co_detector': 'CO detected!',
@@ -69,11 +74,18 @@ template:
                   and (now().hour >= 21 or now().hour < 5) %}
               {% set ns.m = ns.m + ['Tesla not plugged in'] %}
             {% endif %}
+            {% if is_state('binary_sensor.trash_tonight', 'on') %}
+              {% set ns.m = ['Trash tonight' ~ (' + recycling' if state_attr('binary_sensor.trash_tonight', 'recycling') else '')] + ns.m %}
+            {% endif %}
             {% if is_state('binary_sensor.internet', 'off') %}{% set ns.m = ns.m + ['Internet is down'] %}{% endif %}
             {% if is_state('vacuum.robot_vacuum', 'error') %}{% set ns.m = ns.m + ['Vacuum needs help'] %}{% endif %}
             {% if states('sensor.unraid_array_state') | lower not in ['started', 'unknown', 'unavailable'] %}
               {% set ns.m = ns.m + ['Server array is ' ~ states('sensor.unraid_array_state') | lower] %}
             {% elif states('sensor.unraid_array_usage') | float(0) > 90 %}
               {% set ns.m = ns.m + ['Server storage over 90% full'] %}
+            {% endif %}
+            {% set bk = states('sensor.backup_last_successful_automatic_backup') %}
+            {% if bk not in ['unknown', 'unavailable', 'none', ''] and (now() - as_datetime(bk)).total_seconds() > 2.5 * 86400 %}
+              {% set ns.m = ns.m + ['Home Assistant backup is overdue'] %}
             {% endif %}
             {{ ns.m | join(' · ') if ns.m else 'All good' }}

@@ -284,21 +284,26 @@ MONEY_BASE = {"type": "custom:money-card", "mode": "full", "privacy": True, "rev
 # ---------------------------------------------------------------- v1.1 home layout
 NAV_ITEMS = [
     {"name": "Home", "icon": "mdi:home-variant", "navigate": "/family-home/home"},
-    {"name": "Home Detail", "icon": "mdi:home-search-outline", "navigate": "/family-home/home-detail"},
+    {"name": "Home Detail", "icon": "mdi:home-search-outline", "navigate": "/family-home/home-detail", "bar": "more"},
     {"name": "Calendar", "icon": "mdi:calendar-heart", "navigate": "/family-home/calendar",
      "badge": "sensor.events_left_today", "badge_color": C["family"]},
     {"name": "Star Jar", "icon": "mdi:star-face", "navigate": "/family-home/star-jar",
      "badge": "sensor.prizes_waiting", "badge_color": "#F5A524"},
     {"name": "Money", "icon": "mdi:cash", "navigate": "/family-home/money"},
     {"name": CAR_NAME, "icon": "mdi:car-electric", "navigate": CAR_PAGE},
-    # wall iPads only (the phone bar has no room); Basement stays hidden until the finish is done
-    {"name": "Network", "icon": "mdi:lan", "navigate": "/family-home/network", "bar": False},
-    {"name": "Basement", "icon": "mdi:home-floor-b", "navigate": "/family-home/basement", "bar": False,
+    # on phones these sit behind "More"; Basement stays hidden until the finish is done
+    {"name": "Network", "icon": "mdi:lan", "navigate": "/family-home/network", "bar": "more"},
+    {"name": "Basement", "icon": "mdi:home-floor-b", "navigate": "/family-home/basement", "bar": "more",
      "show_if": "input_boolean.basement_ready"},
 ]
 # wall iPads (1000px+) show these tabs in the header; phones keep the floating bottom bar
 NAV = {"type": "custom:house-nav-card", "base": "/family-home", "items": NAV_ITEMS,
        "doorbell": {"camera": "camera.front_doorbell", "ring": "event.front_doorbell_chime", "name": "Front door"}}
+# Night screen on the wall iPads: dim clock (and photos from Media > slideshow, if any) after 10 pm
+# once nobody has touched it for 2 minutes; tap to wake. "Pause night screen" helper turns it off.
+NAV["night"] = {"start": "22:00", "end": "06:00", "idle_minutes": 2, "weather": "weather.forecast_home",
+                "photos": "media-source://media_source/local/slideshow", "photo_seconds": 20,
+                "pause": "input_boolean.pause_night_screen"}
 NAV_HOME = dict(NAV, hide_min_width=1000)
 
 HEADER_CARD = {
@@ -319,6 +324,9 @@ HEADER_CARD = {
         {"entity": "sensor.car_charging_status", "active": ["Charging"], "name": "Charging",
          "sub": CAR_NAME + " · {s:sensor.car_charging_power} kW", "icon": "mdi:ev-station",
          "color": C["ev"], "tap": CAR_PAGE},
+        {"entity": "binary_sensor.trash_tonight", "active": ["on"], "name": "Trash night",
+         "sub": "{s:binary_sensor.trash_tonight:what} · tap when out", "icon": "mdi:delete-empty", "color": "#94A3B8",
+         "tap": "toggle", "toggle_entity": "input_boolean.trash_at_curb"},
         {"entity": "sensor.washer_status", "inactive": ["off", "power_off", "Power off", "idle", "Off"],
          "name": "Washer", "sub": "{state}", "icon": "mdi:washing-machine", "color": C["climate"], "tap": "#laundry"},
         {"entity": "sensor.dryer_status", "inactive": ["off", "power_off", "Power off", "idle", "Off"],
@@ -680,16 +688,17 @@ home_sections = [
     span({"type": "grid", "visibility": WIDE, "cards": [full(PANEL)]}, 4),
     # phones: one scrolling column, most-used first
     narrow({"type": "grid", "cards": [full(HEADER_CARD)]}),
-    narrow(today),
+    # phones: same calendars as the wall (kids, Events, meals), just the next two days
+    narrow({"type": "grid", "cards": [heading("Today", "mdi:calendar-today"),
+                                      full({k: v for k, v in TODAY_LIST.items() if k != "card_height"})]}),
+    # front door + Sophie, same rows as the wall (Live buttons); weather lives in the header
+    narrow({"type": "grid", "cards": [full(WATCH)]}),
     narrow({"type": "grid", "cards": [heading("Climate", "mdi:thermostat"), full(THERMOSTATS)]}),
     narrow({"type": "grid", "cards": [heading("Lists", "mdi:cart-outline"), full(LISTS)]}),
     narrow(quick),
-    narrow(car),
-    narrow({"type": "grid", "cards": [heading("Front door", "mdi:doorbell-video"), full(DOOR_CAM)]}),
-    narrow({"type": "grid", "cards": [full(ROOMS_CARD)]}),
-    narrow(household),
-    narrow({"type": "grid", "cards": [full(WEATHER)]}),
+    narrow({"type": "grid", "cards": [full({k: v for k, v in EV_TILE.items() if k != "fill"})]}),
     narrow(money),
+    narrow({"type": "grid", "cards": [full(ROOMS_CARD)]}),
     # pop-ups + nav (always present)
     {"type": "grid", "cards": [full(p) for p in popups] + [full(NAV_HOME)]},
 ]
@@ -742,13 +751,25 @@ CAL_HEADER = HEADER_PLAIN  # the calendar's own chips are the color key
 
 # Wall iPads: header and tabs exactly where they sit on Home, the week fills the middle,
 # dinners along the bottom. Same panel offset as Home so nothing shifts between tabs.
+# Countdowns: birthdays here (yearly), holidays built in, and any all-day event on the
+# "Special days" Google calendar (trips, parties: start the title with an emoji to pick the icon).
+COUNTDOWN = {"type": "custom:house-countdown-card", "calendar": "calendar.special_days", "max": 6, "items": [
+    {"name": "Parker", "date": "01-09", "born": 2023, "icon": "🏎️"},
+    {"name": "Sophie", "date": "12-01", "born": 2026, "icon": "🎀"},
+    {"name": "Paul's birthday", "date": "09-21", "icon": "🎂"},
+    # add the exact days:
+    # {"name": "Preston", "date": "04-DD", "born": 2024, "icon": "🦖"},
+    # {"name": "Lyss's birthday", "date": "MM-DD", "icon": "🎂"},
+    # {"name": "Our anniversary", "date": "MM-DD", "icon": "💍"},
+]}
 CAL_PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
-             "breakpoints": [{"min_width": 1000, "columns": "1fr", "rows": "auto minmax(0, 1fr) auto",
-                              "areas": ["header", "cal", "dinners"]}],
+             "breakpoints": [{"min_width": 1000, "columns": "1fr", "rows": "auto minmax(0, 1fr) auto auto",
+                              "areas": ["header", "cal", "countdown", "dinners"]}],
              "cards": [
                  {"area": "header", "card": CAL_HEADER, "fit": "auto"},
                  # hide the "No events" placeholders so empty days are just open space
                  {"area": "cal", "card": WEEK_CAL, "card_css": ".event:has(.empty-day-title) { display: none !important; }"},
+                 {"area": "countdown", "card": COUNTDOWN, "fit": "auto"},
                  {"area": "dinners", "card": DINNERS, "fit": "auto"},
              ]}
 
@@ -757,6 +778,7 @@ calendar_sections = [
     # phones: header, the week as a list, dinners, bottom bar
     narrow({"type": "grid", "cards": [full(CAL_HEADER)]}),
     narrow({"type": "grid", "cards": [full(dict(WEEK_CAL, view="list", card_height="auto"))]}),
+    narrow({"type": "grid", "cards": [full(COUNTDOWN)]}),
     narrow({"type": "grid", "cards": [full(DINNERS)]}),
     {"type": "grid", "cards": [full(NAV_HOME)]},
 ]
@@ -887,6 +909,8 @@ OUTSIDE = {"type": GROUP, "title": "Outside", "icon": "mdi:pine-tree", "color": 
                   "switch.christmas_wreath_5", "switch.outside_christmas_1", "switch.outside_christmas_2",
                   "switch.downstairs_tree"], "name": "Christmas lights", "icon": "mdi:pine-tree-variant", "color": "#EF4444",
      "names": ["Wreath 1", "Wreath 2", "Wreath 4", "Wreath 5", "Outside 1", "Outside 2", "Downstairs tree"]},
+    {"entity": "sensor.trash_day", "name": "Trash day", "icon": "mdi:delete-empty", "color": "#94A3B8",
+     "attr": "label", "control": "none"},
     {"entity": "sensor.pet_feeder_status", "name": "Pet feeder", "icon": "mdi:bowl-mix", "control": "more"},
 ]}
 SAFETY = {"type": GROUP, "title": "Safety", "icon": "mdi:shield-home", "color": C["ok"] if "ok" in C else "#34D399", "rows": [
@@ -983,7 +1007,11 @@ SERVER = {"type": GROUP, "title": "Unraid", "icon": "mdi:server", "color": "#F97
                    {"entity": "sensor.unraid_parity_check", "name": "Parity check", "icon": "mdi:shield-check-outline",
                     "control": "none", "detail": "sensor.unraid_last_parity_check"},
                    {"entity": "switch.unraid_vm_home_assistant", "name": "Home Assistant VM", "icon": "mdi:home-assistant",
-                    "control": "none", "planned": True, "planned_text": "After the move to a VM"}]}
+                    "control": "none", "planned": True, "planned_text": "After the move to a VM"},
+                   # HA's own nightly backup (Settings > System > Backups, saved to an Unraid share)
+                   {"entity": "sensor.backup_last_successful_automatic_backup", "name": "HA backup", "icon": "mdi:backup-restore",
+                    "control": "none", "note": "Last good", "detail": "sensor.backup_next_scheduled_automatic_backup",
+                    "planned": True, "planned_text": "Turn on nightly backups after the move"}]}
 NETWORK_PANEL = {"type": "custom:house-panel-card", "offset": 28, "gap": 14,
                  "breakpoints": [{"min_width": 1000, "columns": "1fr 1fr 1fr 1fr", "rows": "auto minmax(0, 1fr)",
                                   "areas": ["header header header header", "net wifi unifi server"]}],

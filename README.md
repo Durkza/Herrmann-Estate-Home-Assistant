@@ -100,8 +100,46 @@ on the screen, and they all hide again after 2 minutes.
 
 Home, Home Detail, Calendar, Star Jar, Money, Hedwig, Network (and Basement once it's turned on), plus Settings for
 admins. When there are more tabs than room, they tighten up and the tab row runs under the clock (the who's-home
-circles step aside on that screen); if that still isn't enough, only the open tab keeps its label. Phones keep the
-bottom bar without Network and Basement.
+circles move down next to the heads-up pill); if that still isn't enough, only the open tab keeps its label. Phones
+have Home, Calendar, Star Jar, Money and Hedwig in the bottom bar, and everything else behind **More**.
+
+## Trash and recycling
+
+Pickup is Tuesday morning; recycling every other week. Nothing goes on the calendar: `packages/trash.yaml`
+works out the weeks. Monday from 4 pm the heads-up pill and a "Trash night" chip show (tap the chip once
+it's at the curb), and both phones get a 7 pm reminder with an "It's at the curb" button. If it ever says
+"Trash only" on a recycling week, flip **Recycling on even weeks** (Settings > Helpers). On a holiday week
+turn on **Holiday week** and everything moves to Wednesday; it turns itself off after pickup.
+
+## Countdowns (Calendar page)
+
+Christmas and the other big holidays are built in. Birthdays are in `COUNTDOWN` in `build_dashboard.py`
+(Preston's and Lyss's need their exact days). For anything else (a trip, a party), make a Google calendar
+called **Special days** and add an all-day event; start the title with an emoji to pick the icon
+("🏖️ Beach trip").
+
+## Night screen and photos
+
+From 10 pm to 6 am, after 2 minutes without a touch, the wall iPads show a dim clock, date and weather;
+tap anywhere to wake. A doorbell ring still pops the camera. Photos: put them in a folder named
+**slideshow** in Home Assistant's media folder, or add an Unraid share (Settings > System > Storage >
+Add network storage, usage **Media**, name it `slideshow`), and they fade by behind the clock every
+20 seconds. **Pause night screen** (Helpers) turns it off. An iPad can't switch its own screen off from
+a web page, so the screen stays lit, just nearly black.
+
+## Network alerts (Paul's phone)
+
+Internet back after an outage (with how long it was down), speed tests under 300 Mbps for 2 hours, a new
+device on the network, the gateway / switch / an access point offline for 5 minutes, a server disk over
+122 °F, storage over 90 %, the array stopped, and a Sunday note when UniFi firmware is waiting.
+`packages/network_alerts.yaml`.
+
+## Backups (after the move to the VM)
+
+Settings > System > Storage > Add network storage: an Unraid share, usage **Backup**. Then Settings >
+System > Backups > Set up automatic backups: daily, keep 14, location = that share (plus Home Assistant
+Cloud if you use it). Save the encryption key in your password manager. The Network page shows the last
+good backup, and the heads-up pill turns amber if none has finished in 2½ days.
 
 ## Later: the Basement tab
 
